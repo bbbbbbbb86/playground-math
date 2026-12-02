@@ -19,7 +19,7 @@
   var RS_MOVE = { walk: 5, run: 1.7, accel: 10, decel: 14, turn: 12, maxTurn: 14, dead: 0.12, minJoy: 0.35, stride: 1.3 };
   var ut = {
     name: "操場中的數學",
-    appVersion: "3.8.0",
+    appVersion: "3.9.0",
     teacherPassword: "8642",
     questionsPerSession: 9,
     questionsPerSessionOptions: [8, 9, 10],
@@ -7995,22 +7995,12 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
   function rs6hL3(ex, ans) {
     let tok = rs6hTok(ex);
     if (!tok) return null;
-    // v3.6.0：「圓周長或圓面積×幾分之幾」，先看出它是幾×3.14，再用 ×3.14 小卡算（不用做小數除法）
-    if (tok.length === 3 && tok[1].op === "×" && tok[2].f && !Number.isInteger(tok[0].v)) {
-      let X = tok[0].v,
-        k = Math.round((X / 3.14) * 1e6) / 1e6,
-        [n, d] = tok[2].f,
-        m = Math.round(((k * n) / d) * 1e6) / 1e6;
-      if (Number.isInteger(k) && Math.abs(m * 3.14 - ans) < 1e-6) {
-        let v = k,
-          z = 0;
-        while (v > 10 && v % 10 === 0) ((v /= 10), z++);
-        return [
-          z ? `查 ×3.14 小卡：${v}×3.14＝${RS6H_N(v * 3.14)}，所以 ${RS6H_N(X)}＝${k}×3.14` : `查 ×3.14 小卡：${RS6H_N(X)}＝${k}×3.14`,
-          `${k}×${rs6hF(n, d)}＝${RS6H_N(m)}`,
-          ...rs6hPiLines(m),
-        ].join("\n");
-      }
+    // v3.9.0：「圓周長或圓面積×幾分之幾」第 3 層直接寫算式（老師 12/2）：62.8÷4＝□、50.24÷4×3＝□
+    // （3.6.0～3.8.0 是先看出它是幾×3.14，再用 ×3.14 小卡算）
+    if (tok.length === 3 && tok[1].op === "×" && tok[2].f && !tok[0].f) {
+      let X = RS6H_N(tok[0].v),
+        [n, d] = tok[2].f;
+      if (Math.abs((tok[0].v * n) / d - ans) < 1e-6) return n === 1 ? `${X}÷${d}＝□` : `${X}÷${d}×${n}＝□`;
     }
     let R = rs6hSteps(tok);
     if (Math.abs(R.value - ans) > 1e-6 || !R.steps.length) return null;
@@ -8172,7 +8162,8 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     if (id === "S7" && /哪些部分/.test(p)) return ["看圖：牆角有大灑水器，牆另一頭還有小灑水器。", "大灑水器被牆擋住 90°，澆到 360°－90°。", rs6hTwo("大灑水器澆到 270° 的大扇形。", "小灑水器也有澆到，兩塊都要算。")];
     if (/澆到的面積要怎麼算/.test(p)) {
       let A = N(r * r * 3.14);
-      return [`整個圓的面積是 ${A}。`, "牆擋住 1 塊 90°，澆得到的是另外 3 塊 90°。", rs6hTwo(`澆到的面積＝${A}×□`, "□ 是 4 塊裡的 3 塊。")];
+      // v3.9.0（老師 12/2）：原本第 3 層移到第 2 層，第 3 層直接給算式
+      return [`整個圓的面積是 ${A}。`, rs6hTwo(`澆到的面積＝${A}×□`, "□ 是 4 塊裡的 3 塊。"), `澆到的面積＝${A}×${rs6hF(3, 4)}`];
     }
     if (/半圓合起來/.test(p)) return ["看圖：兩端各有一個半圓。", "兩個半圓拼在一起，就是一個整圓。", `半徑還是 ${r} 公尺，所以是一個半徑 □ 公尺的圓。`];
     if (/分成哪兩部分/.test(p)) return ["看圖：一邊是方的，一邊是彎的。", "方的部分是長方形，彎的部分是半圓。", "圖上只有一端是彎的，所以只有一個半圓。"];
@@ -39234,8 +39225,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       b.speed ? `走路、賽跑快 ${Math.round(b.speed * 100)}%` : "",
       b.sense ? `${b.sense} 公尺內有藏起來的貼紙會提醒` : "",
       b.start ? `完美起跑比較容易${b.start >= 0.15 ? "（很多）" : b.start >= 0.1 ? "（多一點）" : ""}` : "",
-      b.slot ? `400 公尺可以多帶 ${b.slot} 個道具` : "",
-      b.timing ? "100 公尺衝刺時機比較好按" : "",
+      b.slot ? "400 公尺撿星星、道具的範圍比較大（隔壁一道的也撿得到）" : "", // v3.9.0：道具撿到就生效，背包改成撿的範圍
+      b.timing ? `點著跑的時候，最快再快 ${Math.round(b.timing * 100)}%` : "", // v3.9.0：沒有衝刺條了，頭帶改成點著跑的加成
       b.drink ? `能量飲多 ${b.drink} 秒` : "",
     ]
       .filter(Boolean)
@@ -39934,8 +39925,166 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   }
   var rsFpNum = (v) => String(Math.round(v * 100) / 100);
 
-  // ---------- 賽跑：100 公尺（半圈）、400 公尺（兩圈）；終點都在司令臺前的起跑線 ----------
-  // 跑道一圈 200 公尺。s＝從司令臺前那條線往跑步方向量的距離；r＝離跑道圓心的距離（第幾道）
+  // ---------- 賽跑（v3.9.0 改版，老師 12/2：「用盡全力改到超好玩」，玩法由老師勾選） ----------
+  // 100 公尺（半圈）、400 公尺（兩圈）；終點都在司令臺前的起跑線。跑道一圈 200 公尺。
+  // 兩種都有：點越快跑越快（按住不放也能跑）、和自己的影子比、電腦同學超車與播報、終點慢動作與衝線照片、自己的獎牌（不加代幣）
+  // 400 公尺另外有：換道、跳過欄架和水坑、一串串星星連擊加速、道具撿到就生效、最後 100 公尺連點衝刺
+  // 3.3.0～3.8.0 的問題（老師 12/2 回報「撿道具有時候撿不到」）：第二圈的道具第一圈就看得到（兩圈擺在幾乎同一個地方）、
+  // 道具欄只能放 1 個而且滿了沒有提示。3.9.0：只看得到這一圈前面的東西，道具撿到就生效。
+  var RS_RACE = {
+    v100: 5.6, // 公尺／秒：100 公尺按住或一直點時的基本速度（只按住大約 18～19 秒）
+    v400: 5.4, // 400 公尺自動往前跑的速度
+    idle: 0.72, // 100 公尺手完全放開時，速度剩幾成
+    tapMax: 0.4, // 點得很快時最多再快幾成
+    tapLo: 2, // 每秒點幾下開始加速
+    tapHi: 7, // 每秒點幾下到最快
+    medal: { 100: [14.6, 15.8, 17.2], 400: [66, 70, 75] }, // 金、銀、銅（比這個秒數快就拿到）
+    first: { 100: [15.2, 16.2, 17.4], 400: [67, 71, 76] }, // 第一次跑時，三位電腦同學大約的秒數
+    sprintAt: 300, // 400 公尺：最後 100 公尺開始連點衝刺
+    jumpT: 0.62, // 跳起來多久（秒）
+    jumpH: 0.8, // 跳多高（公尺）
+    combo: 0.12, // 星星連擊最多快幾成（連擊 20 以上）
+    reach: 0.7, // 撿星星、道具：離那一道的中線多近算撿到（公尺）；背包加大到 1.35（隔壁一道的也撿得到）
+    hit: 0.5, // 障礙：離中線多近算撞到
+    see: 95, // 只看得到前面幾公尺內（這一圈）的東西
+  };
+  // 三位電腦同學的跑法：小風起跑快後段慢、小雷後段衝、小雲中段會加速（才會互相超車）
+  var RS_RACE_STYLE = [
+    (x) => (x < 0.4 ? 1.06 : 0.965),
+    (x) => (x < 0.66 ? 0.965 : 1.075),
+    (x) => (x > 0.42 && x < 0.6 ? 1.08 : 0.985),
+  ];
+  function rsRaceMedal(len, t) {
+    let m = RS_RACE.medal[len] || [0, 0, 0];
+    return t < m[0] ? { k: "gold", i: "🥇", n: "金牌" } : t < m[1] ? { k: "silver", i: "🥈", n: "銀牌" } : t < m[2] ? { k: "bronze", i: "🥉", n: "銅牌" } : { k: "done", i: "🏅", n: "完賽" };
+  }
+  // 音效（音效關掉時不出聲）
+  function rsRaceNoise(dur, freq, gain, q = 0.8) {
+    let c = Bc();
+    if (!c || dr()) return;
+    let n = Math.floor(c.sampleRate * dur),
+      b = c.createBuffer(1, n, c.sampleRate),
+      d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    let src = c.createBufferSource(),
+      f = c.createBiquadFilter(),
+      g = c.createGain(),
+      t = c.currentTime;
+    ((src.buffer = b), (f.type = "bandpass"), (f.frequency.value = freq), (f.Q.value = q));
+    (g.gain.setValueAtTime(1e-4, t), g.gain.exponentialRampToValueAtTime(gain, t + Math.min(0.25, dur / 3)), g.gain.exponentialRampToValueAtTime(1e-4, t + dur));
+    (src.connect(f).connect(g).connect(c.destination), src.start(t), src.stop(t + dur + 0.05));
+  }
+  var rsRaceSfx = {
+    bang: () => rsRaceNoise(0.28, 900, 0.32, 0.4),
+    beep: (hi) => ls(hi ? 880 : 523, 0, 0.16, 0.08, "sine"),
+    star: (n) => ls(880 * Math.pow(2, Math.min(n, 24) / 24), 0, 0.09, 0.07, "triangle"),
+    jump: () => (ls(392, 0, 0.1, 0.07, "square"), ls(587, 0.05, 0.12, 0.05, "square")),
+    hit: () => (ls(150, 0, 0.22, 0.12, "sawtooth"), ls(95, 0.04, 0.2, 0.1, "sine")),
+    item: () => [659, 880, 1175].forEach((f, i) => ls(f, i * 0.06, 0.16, 0.08, "triangle")),
+    pass: () => (ls(740, 0, 0.1, 0.06, "triangle"), ls(988, 0.07, 0.14, 0.06, "triangle")),
+    cheer: () => (rsRaceNoise(1.8, 1400, 0.13, 0.5), rsRaceNoise(1.4, 2600, 0.06, 0.7)),
+  };
+  // 400 公尺的跑道配置：[{kind, s, lane, y}]；kind＝star、drink、shield、hurdle（欄架）、puddle（水坑）、cone（一排角錐）
+  // 每一段至少留一道不用跳也能過；星星排成一排、拱形（在欄架上面，要跳才拿得到）或之字形（要換道）
+  function rsRaceCourse(R = Math.random) {
+    let out = [],
+      put = (kind, s, lane, y = 1.0) => out.push({ kind, s, lane, y }),
+      it = () => (R() < 0.6 ? "drink" : "shield"),
+      s = 24,
+      last = "";
+    while (s < RS_RACE.sprintAt - 14) {
+      let L = rsFpShuffle([1, 2, 3, 4], R),
+        types = ["row", "arc", "block", "zig", "twin", "arc", "row"].filter((t) => t !== last),
+        t = types[Math.floor(R() * types.length)],
+        len = 12;
+      last = t;
+      if (t === "row") {
+        for (let i = 0; i < 6; i++) put("star", s + i * 2, L[0]);
+        R() < 0.55 && put(it(), s + 7, L[1]);
+        R() < 0.5 && put(R() < 0.5 ? "puddle" : "hurdle", s + 9, L[2]);
+        len = 13;
+      } else if (t === "arc") {
+        // 欄架上面一道拱形的星星：照著星星跳，剛好跳過欄架
+        put("hurdle", s + 6, L[0]);
+        for (let i = -3; i <= 3; i++) put("star", s + 6 + i * 1.1, L[0], 1.0 + 0.9 * (1 - (i * i) / 9));
+        R() < 0.6 && put("cone", s + 6, L[1]);
+        len = 14;
+      } else if (t === "block") {
+        put("puddle", s + 3, L[0]);
+        put("cone", s + 3, L[1]);
+        R() < 0.6 ? put(it(), s + 3, L[2]) : [0, 1, 2].forEach((i) => put("star", s + 1 + i * 2, L[2]));
+        len = 11;
+      } else if (t === "zig") {
+        let ln = L[0];
+        for (let i = 0; i < 8; i++) {
+          i && i % 2 === 0 && (ln = ln === 1 ? 2 : ln === 4 ? 3 : ln + (R() < 0.5 ? -1 : 1));
+          put("star", s + i * 2, ln);
+        }
+        len = 17;
+      } else {
+        // 兩道都是欄架：跳過去，或換到沒有東西的那兩道
+        put("hurdle", s + 4, L[0]);
+        put("hurdle", s + 4, L[1]);
+        R() < 0.5 && put(it(), s + 4, L[2]);
+        len = 10;
+      }
+      s += len + 5 + R() * 4;
+    }
+    return out;
+  }
+  // 半透明的「影子」（用自己的造型，照最佳紀錄的速度跑）
+  function rsRaceGhost(kit) {
+    let g = ic({ kit }),
+      mats = [];
+    g.traverse((o) => {
+      if (!o.isMesh) return;
+      let list = (Array.isArray(o.material) ? o.material : [o.material]).map((m) => {
+        let x = m.clone();
+        ((x.transparent = !0), (x.opacity = 0.38), (x.depthWrite = !1));
+        x.color && x.color.lerp(x.color.clone().setHex(0x9fd4ff), 0.55);
+        return (mats.push(x), x);
+      });
+      ((o.material = Array.isArray(o.material) ? list : list[0]), (o.castShadow = !1), (o.receiveShadow = !1), (o.userData.noOutline = !0));
+    });
+    return ((g.userData.ghostMats = mats), g);
+  }
+  // 影子跑到第 t 秒時跑了幾公尺（起跑反應 0.25 秒，速度慢慢加上去，剛好在最佳紀錄的秒數到終點）
+  function rsRaceGhostS(t, len, best) {
+    let k = 1.4,
+      r = 0.25,
+      tau = Math.max(0, t - r),
+      T = Math.max(1, best - r),
+      v = len / (T - (1 - Math.exp(-k * T)) / k);
+    return v * (tau - (1 - Math.exp(-k * tau)) / k);
+  }
+  function rsRaceCss() {
+    if (document.getElementById("rs-race-css")) return;
+    let st = document.createElement("style");
+    ((st.id = "rs-race-css"),
+      (st.textContent = [
+        ".play-ui > .fp-foot{position:absolute;bottom:calc(22px + env(safe-area-inset-bottom,0px));width:118px;height:118px;border-radius:50%;border:4px solid #fff;background:#e2483d;color:#fff;font:800 22px/1.1 system-ui,sans-serif;box-shadow:var(--shadow);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .06s}",
+        ".play-ui > .fp-foot b{font-size:40px;line-height:1}.play-ui > .fp-foot.l{left:calc(22px + env(safe-area-inset-left,0px))}.play-ui > .fp-foot.r{right:calc(22px + env(safe-area-inset-right,0px))}.play-ui > .fp-foot.r b{transform:scaleX(-1)}",
+        ".play-ui > .fp-foot.hit{transform:scale(.9);background:#f06a3f}.play-ui > .fp-foot.pulse{animation:fpFootP 1s ease-in-out infinite}",
+        "@keyframes fpFootP{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.7),var(--shadow)}50%{box-shadow:0 0 0 14px rgba(255,255,255,0),var(--shadow)}}",
+        ".play-ui > .fp-jump{position:absolute;right:calc(130px + env(safe-area-inset-right,0px));bottom:calc(22px + env(safe-area-inset-bottom,0px));width:104px;height:104px;border-radius:50%;border:4px solid #fff;background:#2f6fd0;color:#fff;font:800 22px/1.1 system-ui,sans-serif;box-shadow:var(--shadow);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}",
+        ".play-ui > .fp-jump b{display:block;font-size:34px}.play-ui > .fp-jump.hit{transform:scale(.9)}",
+        ".play-ui > .fp-call{position:absolute;top:calc(150px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:rgba(31,45,36,.86);color:#fff;font-weight:800;font-size:19px;padding:6px 16px;border-radius:999px;pointer-events:none;white-space:nowrap;opacity:0;transition:opacity .2s}",
+        ".play-ui > .fp-call.on{opacity:1}.play-ui > .fp-call.good{background:rgba(226,72,61,.92)}.play-ui > .fp-call.ghost{background:rgba(70,130,200,.92)}",
+        ".play-ui > .fp-combo{position:absolute;right:calc(18px + env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));background:#fff4c2;border:3px solid #f2b705;color:#7a5200;font-weight:900;font-size:24px;padding:4px 14px;border-radius:16px;pointer-events:none;box-shadow:var(--shadow)}",
+        ".play-ui > .fp-combo.pop{animation:fpComboP .25s ease-out}@keyframes fpComboP{0%{transform:scale(1.35)}100%{transform:scale(1)}}",
+        ".fp-prog i.ghost{background:rgba(110,170,235,.75);border:2px dashed #fff;box-sizing:border-box;line-height:18px}",
+        ".play-ui > .fp-lines{position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,0) 0deg 5deg,rgba(255,255,255,.55) 5deg 5.6deg);-webkit-mask:radial-gradient(circle at 50% 46%,transparent 0 34%,#000 70%);mask:radial-gradient(circle at 50% 46%,transparent 0 34%,#000 70%);transition:opacity .25s}",
+        ".play-ui > .fp-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}.play-ui > .fp-confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fpConf 1.9s linear forwards}",
+        "@keyframes fpConf{to{transform:translateY(105vh) rotate(720deg)}}",
+        ".fp-medal{display:flex;align-items:center;gap:10px;margin:0 0 6px}.fp-medal b{font-size:40px;line-height:1}.fp-medal span{font-size:19px;font-weight:800}",
+        ".fp-chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.fp-chips span{background:#eef6ea;border:1px solid #bcd8b2;border-radius:999px;padding:2px 10px;font-size:14px;font-weight:700}",
+        ".fp-res{display:flex;gap:12px;align-items:flex-start;margin:0 0 6px}.fp-res figure{margin:0;flex:0 0 46%;max-width:46%}.fp-res .tx{flex:1;min-width:0}",".fp-photo{display:block;width:100%;border-radius:10px;border:3px solid #fff;box-shadow:var(--shadow)}.fp-photo-cap{font-size:12px;color:#5b6b5e;margin:2px 0 0}","@media (max-width:520px){.fp-res{flex-direction:column}.fp-res figure{max-width:100%;flex-basis:auto}}",
+        "@media (max-width:480px){.play-ui > #fp-race-stat{font-size:14px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}.play-ui > .fp-combo{top:calc(190px + env(safe-area-inset-top,0px));font-size:18px}.play-ui > .fp-foot{bottom:calc(150px + env(safe-area-inset-bottom,0px));width:96px;height:96px}.play-ui > .fp-jump{bottom:calc(150px + env(safe-area-inset-bottom,0px));right:calc(110px + env(safe-area-inset-right,0px));width:88px;height:88px}}",
+        "@media (max-height:500px){.play-ui > .fp-call{top:calc(84px + env(safe-area-inset-top,0px));font-size:16px}.play-ui > .fp-foot{width:92px;height:92px}.play-ui > .fp-jump{width:84px;height:84px;right:calc(104px + env(safe-area-inset-right,0px))}.play-ui > .fp-combo{top:calc(64px + env(safe-area-inset-top,0px));right:auto;left:calc(12px + env(safe-area-inset-left,0px));font-size:18px}}",
+        "@media (prefers-reduced-motion:reduce){.play-ui > .fp-foot.pulse,.play-ui > .fp-combo.pop{animation:none}.play-ui > .fp-lines,.play-ui > .fp-confetti{display:none}}",
+      ].join("")),
+      document.head.append(st));
+  }
   function rsFpTrackPt(s, r) {
     let L = ln.straightLength,
       hx = L / 2,
@@ -39955,7 +40104,12 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     return { x: hx - u, z: -r };
   }
   var rsFpLaneR = (lane) => ln.innerRadius + (lane - 0.5) * ln.laneWidth,
-    rsFpGcd = (x, y) => (y ? rsFpGcd(y, x % y) : x);
+    rsFpGcd = (x, y) => (y ? rsFpGcd(y, x % y) : x),
+    rsRaceYaw = (s) => {
+      let p = rsFpTrackPt(s, rsFpLaneR(2.5)),
+        q = rsFpTrackPt(s + 0.6, rsFpLaneR(2.5));
+      return Math.atan2(q.x - p.x, q.z - p.z);
+    };
   class PlRace extends PlBase {
     constructor(w, tg, app) {
       super(w, tg, app);
@@ -39964,71 +40118,158 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         ab = rsFpAb(F.code),
         is4 = tg.len === 400;
       ((this.len = tg.len), (this.is4 = is4), (this.title = tg.name), (this.ab = ab), (this.F = F));
-      ((this.s0 = is4 ? 0 : 100), (this.base = (is4 ? 5.2 : 6.2) * (1 + ab.speed)));
-      ((this.lane = 3), (this.lat = rsFpLaneR(3)), (this.me = { s: 0, v: 0 }), (this.phase = "mark"), (this.pt = 0), (this.clock = 0));
-      ((this.boostT = 0), (this.boost = 0), (this.slowT = 0), (this.shieldT = 0), (this.bag = []), (this.slots = 1 + ab.slot), (this.sprint = null), (this.falseN = 0));
-      // 電腦同學：速度跟著自己的最佳紀錄調整（大約一半機會跑贏）；第一次用固定的時間
+      ((this.s0 = is4 ? 0 : 100), (this.base = (is4 ? RS_RACE.v400 : RS_RACE.v100) * (1 + ab.speed)));
+      ((this.lane = 3), (this.lat = rsFpLaneR(3)), (this.me = { s: 0, v: 0 }), (this.phase = "mark"), (this.pt = 0), (this.clock = 0), (this.ts = 1));
+      ((this.boostT = 0), (this.boost = 0), (this.slowT = 0), (this.shieldT = 0), (this.falseN = 0), (this.jumpT = 0), (this.jbT = 0), (this.combo = 0), (this.shakeT = 0));
+      ((this.taps = []), (this.tapK = 0), (this.lastTap = -1e9), (this.held = new Set()), (this.goAt = 0), (this.sprintOn = !1));
+      this.st = { stars: 0, maxCombo: 0, hits: 0, jumps: 0, items: 0, pass: 0 };
+      ((this.callQ = []), (this.callT = 0), (this.marks = {}));
+      // 電腦同學：速度跟著自己的最佳紀錄調整（大約一半機會跑贏）；第一次用固定的秒數
       let best = is4 ? f.best400 : f.best100,
-        T0 = best ? (is4 ? [best - 2, best + 1.5, best + 5] : [best - 0.5, best + 0.35, best + 1.2]) : is4 ? [74, 78.5, 83] : [15.9, 16.9, 17.9],
+        T0 = best ? (is4 ? [best - 2, best + 1.5, best + 5] : [best - 0.5, best + 0.35, best + 1.2]) : RS_RACE.first[this.len],
         me = app.session && app.session.attempt && app.session.attempt.avatar,
         pid = (Ai.find((x) => x.id === me) || Ai[0]).kit,
         pool = rsFpShuffle(CHAR_ORDER.filter((id) => id !== pid));
+      ((this.best = best || 0), (this.kit = pid));
       this.riv = RS_FP_RIVALS.map((name, i) => {
         let ch = Nh(ic({ kit: pool[i % pool.length] })),
-          T = Math.max(is4 ? 62 : 13.5, T0[i] + (Math.random() - 0.5) * (is4 ? 2 : 0.5));
+          T = Math.max(is4 ? 58 : 12.5, T0[i] + (Math.random() - 0.5) * (is4 ? 2 : 0.5)),
+          react = 0.18 + Math.random() * 0.2;
         w.scene.add(ch);
-        return { name, ch, lane: is4 ? 5 + i : [2, 4, 5][i], vT: this.len / (T - 0.75), s: 0, v: 0, t: 0, react: 0.18 + Math.random() * 0.2, ph: Math.random() * 6 };
+        return { name, ch, lane: is4 ? 5 + i : [2, 4, 5][i], vT: this.len / (T - react - 1 / 1.4), style: RS_RACE_STYLE[i], s: 0, v: 0, t: 0, react, ahead: !1 };
       });
-      // 400 公尺：跑道上的道具和障礙（玩家在第 1～4 道之間換道）
+      // 影子：有最佳紀錄才有（第一次跑完就會有）
+      if (this.best) ((this.ghost = rsRaceGhost(pid)), w.scene.add(this.ghost), (this.gAhead = !1), (this.gs = 0));
+      // 400 公尺：跑道上的星星、道具、障礙（玩家在第 1～4 道之間換道）
       this.things = [];
-      if (is4) {
-        let mk = (kind, s, lane) => {
-          let p = rsFpTrackPt(s, rsFpLaneR(lane)),
-            m;
-          if (kind === "cone") ((m = new ne(new Le(0.03, 0.2, 0.5, 12), Te(15752741))), (m.position.set(p.x, 0.27, p.z)));
-          else if (kind === "puddle") ((m = new ne(new sn(0.55, 20), new nt({ color: 5676252, transparent: !0, opacity: 0.85 }))), (m.rotation.x = -Math.PI / 2), m.position.set(p.x, 0.045, p.z));
-          else ((m = new ne(new sn(0.4, 24), new nt({ map: rsFpEmojiTex("it_" + kind, kind === "drink" ? "🧃" : "🛡️", "#2f6fd0", "#ffffff"), transparent: !0, side: _t, depthWrite: !1 }))), m.position.set(p.x, 1.0, p.z));
-          ((m.userData.noOutline = !0), w.scene.add(m), this.things.push({ kind, s, lane, m, used: !1 }));
-        };
-        for (let s = 28; s < 385; s += 22) {
-          let lanes = rsFpShuffle([1, 2, 3, 4]);
-          Math.random() < 0.5 ? mk(Math.random() < 0.6 ? "drink" : "shield", s, lanes[0]) : (mk(Math.random() < 0.5 ? "cone" : "puddle", s, lanes[0]), Math.random() < 0.45 && mk(Math.random() < 0.5 ? "cone" : "puddle", s + 3, lanes[1]));
-          Math.random() < 0.35 && mk(Math.random() < 0.5 ? "cone" : "puddle", s + 11, lanes[2]);
-        }
-      }
-      ((this.camK = 5), this.place(0, !0));
+      if (is4) for (let t of rsRaceCourse()) this.mk(t);
+      // 護盾的泡泡
+      ((this.bubble = new ne(new dt(0.85, 20, 14), new nt({ color: 0x6fd3ff, transparent: !0, opacity: 0.28, depthWrite: !1 }))), (this.bubble.userData.noOutline = !0), (this.bubble.visible = !1), w.scene.add(this.bubble));
+      ((this.camK = 5), (this.fov0 = vn.fov), this.place(0, !0));
       window.__fpRace = this; // 測試用
     }
+    // 做出跑道上的一樣東西
+    mk(t) {
+      let w = this.w,
+        p = rsFpTrackPt(this.s0 + t.s, rsFpLaneR(t.lane)),
+        yaw = rsRaceYaw(this.s0 + t.s),
+        m;
+      if (t.kind === "star") {
+        RS_RACE._starG || ((RS_RACE._starG = new Qe(0.5, 0.5)), (RS_RACE._starM = new nt({ map: rsTex("fpRaceStar", 128, 128, (g, W, H) => (g.clearRect(0, 0, W, H), (g.font = '104px "Apple Color Emoji","Noto Color Emoji","Segoe UI Emoji",sans-serif'), (g.textAlign = "center"), (g.textBaseline = "middle"), g.fillText("⭐", W / 2, H / 2 + 6))), transparent: !0, depthWrite: !1, side: _t })));
+        ((m = new ne(RS_RACE._starG, RS_RACE._starM)), m.position.set(p.x, t.y, p.z));
+      } else if (t.kind === "drink" || t.kind === "shield") {
+        m = new Re();
+        let d = new ne(new sn(0.48, 24), new nt({ map: rsFpEmojiTex("it_" + t.kind, t.kind === "drink" ? "🧃" : "🛡️", t.kind === "drink" ? "#e2483d" : "#2f6fd0", "#ffffff"), transparent: !0, side: _t, depthWrite: !1 })),
+          gl = new ne(new sn(0.62, 24), new nt({ color: t.kind === "drink" ? 0xffd27a : 0x9fd8ff, transparent: !0, opacity: 0.5, depthWrite: !1 }));
+        ((gl.rotation.x = -Math.PI / 2), (gl.position.y = -0.95), m.add(d, gl), (m.userData.face = d), m.position.set(p.x, 1.0, p.z));
+      } else if (t.kind === "hurdle") {
+        m = new Re();
+        let post = new Le(0.04, 0.05, 0.78, 8),
+          bar = new ne(new Ze(1.0, 0.12, 0.06), Te(0xf4f1e8)),
+          top = new ne(new Ze(1.0, 0.05, 0.065), Te(0xd9433a));
+        for (let x of [-0.47, 0.47]) {
+          let q = new ne(post, Te(0x8b96a3));
+          (q.position.set(x, 0.39, 0), m.add(q));
+        }
+        (bar.position.set(0, 0.7, 0), top.position.set(0, 0.79, 0), m.add(bar, top), m.position.set(p.x, 0, p.z), (m.rotation.order = "YXZ"), (m.rotation.y = yaw), (m.userData.bar = [bar, top]));
+      } else if (t.kind === "puddle") {
+        ((m = new ne(new sn(0.6, 22), new nt({ color: 5676252, transparent: !0, opacity: 0.85 }))), (m.rotation.x = -Math.PI / 2), (m.rotation.z = -yaw), m.scale.set(1.1, 1.35, 1), m.position.set(p.x, 0.045, p.z));
+      } else {
+        // 一排 3 個角錐（太長了，跳不過去，要換道）
+        m = new Re();
+        let g = new qi(0.17, 0.5, 10),
+          mt = Te(15752741);
+        for (let z of [-1.1, 0, 1.1]) {
+          let c = new ne(g, mt);
+          (c.position.set(0, 0.25, z), m.add(c));
+        }
+        (m.position.set(p.x, 0, p.z), (m.rotation.y = yaw));
+      }
+      (m.traverse((o) => (o.userData.noOutline = !0)), (m.visible = !1), w.scene.add(m), this.things.push(Object.assign(t, { m, used: !1, t0: Math.random() * 6 })));
+    }
     ui(u) {
+      rsRaceCss();
       this.u = u;
       let me = T("i", { class: "me" }, "你"),
-        prog = T("div", { class: "fp-prog", "aria-hidden": "true" }, ...this.riv.map((r) => (r.dot = T("i", {}, r.name.slice(1)))), me);
-      ((this.dot = me), (this.stat = T("div", { class: "play-stat", id: "fp-race-stat", role: "status" }, `${this.len} 公尺`)), (this.banner = T("div", { class: "fp-banner", id: "fp-race-banner", role: "status" }, "各就各位")));
-      u.root.append(this.stat, prog, this.banner);
-      ((this.act = T("button", { type: "button", class: "fp-act", id: "fp-race-act" }, "起跑！")), this.act.addEventListener("pointerdown", (e) => (e.preventDefault(), this.action())));
-      ((this.timing = T("div", { class: "fp-timing", id: "fp-race-timing", style: { display: "none" } }, T("span", { class: "y" }), T("span", { class: "g" }), T("span", { class: "p" }))), u.bottom.append(this.timing, this.act));
+        gd = this.ghost ? T("i", { class: "ghost", title: "影子" }, "影") : null,
+        prog = T("div", { class: "fp-prog", "aria-hidden": "true" }, ...this.riv.map((r) => (r.dot = T("i", {}, r.name.slice(1)))), ...(gd ? [gd] : []), me);
+      ((this.dot = me), (this.gdot = gd));
+      ((this.stat = T("div", { class: "play-stat", id: "fp-race-stat", role: "status" }, `${this.len} 公尺`)), (this.banner = T("div", { class: "fp-banner", id: "fp-race-banner", role: "status" }, "各就各位")));
+      ((this.callEl = T("div", { class: "fp-call", id: "fp-race-call", role: "status", "aria-live": "polite" })), (this.lines = T("div", { class: "fp-lines", "aria-hidden": "true" })));
+      u.root.prepend(this.lines);
+      u.root.append(this.stat, prog, this.banner, this.callEl);
+      ((this.act = T("button", { type: "button", class: "fp-act", id: "fp-race-act" }, "起跑！")), this.act.addEventListener("pointerdown", (e) => (e.preventDefault(), e.stopPropagation(), this.action())), u.bottom.append(this.act));
+      // 點著跑的兩個腳印（100 公尺全程、400 公尺最後 100 公尺）
+      let foot = (side, txt) => {
+        let b = T("button", { type: "button", class: "fp-foot " + side, id: "fp-race-foot-" + side, "aria-label": txt + "腳：一直點就會越跑越快", style: { display: "none" } }, T("b", { "aria-hidden": "true" }, "👟"), txt);
+        (b.addEventListener("pointerdown", (e) => (e.preventDefault(), e.stopPropagation(), this.press(e, side))), u.root.append(b));
+        return b;
+      };
+      this.feet = [foot("l", "左"), foot("r", "右")];
       if (this.is4) {
-        ((this.itemBtn = T("button", { type: "button", class: "fp-act item", id: "fp-race-item", style: { display: "none" }, disabled: !0 }, "道具")), this.itemBtn.addEventListener("pointerdown", (e) => (e.preventDefault(), this.useItem())), u.bottom.append(this.itemBtn));
         let lb = (cls, id, txt, d, lbl) => {
           let b = T("button", { type: "button", class: "fp-lane " + cls, id, "aria-label": lbl, style: { display: "none" } }, txt);
-          return (b.addEventListener("pointerdown", (e) => (e.preventDefault(), this.shift(d))), u.root.append(b), b);
+          return (b.addEventListener("pointerdown", (e) => (e.preventDefault(), e.stopPropagation(), this.shift(d))), u.root.append(b), b);
         };
         this.laneBtns = [lb("l", "fp-race-left", "◀", -1, "往左換一道"), lb("r", "fp-race-right", "▶", 1, "往右換一道")];
+        this.jumpBtn = T("button", { type: "button", class: "fp-jump", id: "fp-race-jump", "aria-label": "跳", style: { display: "none" } }, T("b", { "aria-hidden": "true" }, "⤴"), "跳");
+        (this.jumpBtn.addEventListener("pointerdown", (e) => (e.preventDefault(), e.stopPropagation(), this.jump())), u.root.append(this.jumpBtn));
+        ((this.comboEl = T("div", { class: "fp-combo", id: "fp-race-combo", style: { display: "none" } }, "⭐ 0")), u.root.append(this.comboEl));
       }
+      // 畫面：起跑前點哪裡都算按「起跑」；100 公尺點哪裡都算點著跑；400 公尺點左半邊、右半邊換道，往上滑跳，左右滑換道
       u.layer.style.cursor = "default";
       u.layer.onpointerdown = (e) => {
-        this.is4 && this.phase === "run" ? this.shift(e.clientX < this.w.w / 2 ? -1 : 1) : this.action();
+        if (this.phase === "mark" || this.phase === "set" || this.phase === "gun") return this.action();
+        if (this.phase !== "run") return;
+        if (this.tapMode()) return this.press(e, e.clientX < this.w.w / 2 ? "l" : "r");
+        this.swipe = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now() };
       };
-      this.app.playTip(this.is4 ? "聽到「砰！」就按「起跑」。跑的時候可以換道撿道具、閃障礙。" : "聽到「砰！」就按「起跑」，按得越快越好。太早按算搶跑，要重來。");
+      this.pu = (e) => {
+        this.held.delete(e.pointerId);
+        let S = this.swipe;
+        if (!S || S.id !== e.pointerId) return;
+        this.swipe = null;
+        if (this.phase !== "run" || this.tapMode()) return;
+        let dx = e.clientX - S.x,
+          dy = e.clientY - S.y;
+        Math.max(Math.abs(dx), Math.abs(dy)) < 36 ? this.shift(S.x < this.w.w / 2 ? -1 : 1) : -dy > Math.abs(dx) ? this.jump() : Math.abs(dx) > Math.abs(dy) && this.shift(dx < 0 ? -1 : 1);
+      };
+      (window.addEventListener("pointerup", this.pu), window.addEventListener("pointercancel", this.pu));
+      this.app.playTip(this.is4 ? "聽到「砰！」就按「起跑」。◀ ▶ 換道、⤴ 跳過欄架和水坑，連續撿星星會越跑越快。最後 100 公尺要一直點！" : "聽到「砰！」就按「起跑」。跑的時候一直點下面的腳印（左右輪流點最快），按住不放也能跑。");
+      this.ghost || this.call(`第一次跑${this.len} 公尺：跑完就會有自己的「影子」陪你跑`, "ghost", 3.2);
+    }
+    // 現在是「點著跑」嗎（100 公尺全程、400 公尺最後 100 公尺）
+    tapMode() {
+      return !this.is4 || this.sprintOn;
     }
     onKey(e, down) {
-      if (!down || e.repeat) return;
-      e.key === " " ? (e.preventDefault(), this.action()) : e.key === "ArrowLeft" ? this.shift(-1) : e.key === "ArrowRight" ? this.shift(1) : (e.key === "Enter" || e.key === "x") && this.useItem();
+      let k = e.key;
+      if (!down) {
+        (k === " " || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp") && this.held.delete("k" + k);
+        return;
+      }
+      if (e.repeat || Mi()) return;
+      if (this.phase === "mark" || this.phase === "set" || this.phase === "gun") return k === " " && (e.preventDefault(), this.action());
+      if (this.phase !== "run") return;
+      if (this.tapMode()) return (k === " " || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp") && (e.preventDefault(), this.press({ pointerId: "k" + k }, k === "ArrowLeft" ? "l" : "r"));
+      k === "ArrowLeft" ? this.shift(-1) : k === "ArrowRight" ? this.shift(1) : (k === "ArrowUp" || k === " ") && (e.preventDefault(), this.jump());
     }
     say(t, sub) {
       this.banner.innerHTML = t + (sub ? `<small>${sub}</small>` : "");
     }
-    // 「起跑」和「衝刺」是同一顆按鈕
+    // 播報（一次一句，排隊）
+    call(t, cls = "", dur = 1.5) {
+      (this.callQ.length < 3 || cls === "good") && this.callQ.push({ t, cls, dur });
+    }
+    callTick(e) {
+      if (!this.callEl) return;
+      this.callT -= e;
+      if (this.callT > 0) return;
+      let c = this.callQ.shift();
+      if (!c) return this.callEl.classList.remove("on");
+      ((this.callEl.textContent = c.t), (this.callEl.className = "fp-call on " + c.cls), (this.callT = c.dur));
+    }
+    // 起跑按鈕
     action() {
       if (this.phase === "set") {
         // 搶跑：不處罰，重新預備
@@ -40037,13 +40278,6 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           Ri.soft();
         } catch {}
       } else if (this.phase === "gun") this.go(this.pt);
-      else if (this.phase === "run" && this.sprint && !this.sprint.done) {
-        let S = this.sprint,
-          d = Math.abs(S.p - 0.5);
-        S.done = !0;
-        d <= S.g ? ((this.boost = 0.18), (this.boostT = 4), this.say("完美衝刺！"), this.flash()) : d <= S.y ? ((this.boost = 0.08), (this.boostT = 4), this.say("衝刺！")) : this.say("沒按準", "下次等指針到綠色再按");
-        ((this.sayT = 1.2), (this.timing.style.display = "none"), (this.act.style.display = "none"));
-      }
     }
     flash() {
       try {
@@ -40053,55 +40287,178 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     go(rt) {
       let win = 0.3 + this.ab.start,
         perfect = rt <= win;
-      ((this.phase = "run"), (this.react = rt), (this.perfect = perfect), (this.act.style.display = "none"));
+      ((this.phase = "run"), (this.react = rt), (this.perfect = perfect), (this.act.style.display = "none"), (this.goAt = this.clock));
       perfect ? ((this.boost = 0.15), (this.boostT = 3), this.say("完美起跑！"), this.flash()) : this.say(rt > 0.9 ? "出發！" : "起跑！");
       this.sayT = 1.1;
-      if (this.is4) (this.laneBtns.forEach((b) => (b.style.display = "")), (this.itemBtn.style.display = ""), this.app.playTip("按左右換道。撿到 🧃 能量飲或 🛡️ 護盾後，按「用道具」。"));
-      else this.app.playTip("跑到一半會出現衝刺條，指針到綠色時按「衝刺」。");
+      if (this.is4) {
+        (this.laneBtns.forEach((b) => (b.style.display = "")), (this.jumpBtn.style.display = ""), (this.comboEl.style.display = ""));
+        this.app.playTip("◀ ▶ 換道（也可以左右滑），⤴ 跳（也可以往上滑）。照著拱形的星星跳，剛好跳過欄架。");
+      } else {
+        this.feet.forEach((b) => ((b.style.display = ""), b.classList.add("pulse")));
+        this.app.playTip("一直點腳印！左右輪流點最快。按住不放也能跑，放開會變慢。");
+      }
+    }
+    // 點一下（點著跑）
+    press(e, side) {
+      if (this.phase !== "run" || !this.tapMode()) return;
+      let now = performance.now();
+      (this.taps.push(now), (this.lastTap = now), e && e.pointerId != null && this.held.add(e.pointerId));
+      let b = this.feet[side === "l" ? 0 : 1];
+      b && (b.classList.remove("pulse"), b.classList.add("hit"), clearTimeout(b._t), (b._t = setTimeout(() => b.classList.remove("hit"), 80)));
+      try {
+        Ri.step();
+      } catch {}
     }
     shift(d) {
-      if (this.phase !== "run" || !this.is4) return;
+      if (this.phase !== "run" || !this.is4 || this.sprintOn) return;
       this.lane = Math.max(1, Math.min(4, this.lane + d));
     }
-    useItem() {
-      if (this.phase !== "run" || !this.bag.length) return;
-      let k = this.bag.shift();
-      k === "drink" ? ((this.boost = 0.35), (this.boostT = 3 + this.ab.drink), this.say("能量飲！加速")) : ((this.shieldT = 12), this.say("護盾！", "可以擋一次障礙"));
-      ((this.sayT = 1.1), this.flash(), this.bagUi());
+    jump() {
+      if (this.phase !== "run" || !this.is4 || this.sprintOn || this.jumpT > 0) return;
+      ((this.jumpT = RS_RACE.jumpT), rsRaceSfx.jump());
+      let b = this.jumpBtn;
+      b && (b.classList.add("hit"), setTimeout(() => b.classList.remove("hit"), 90));
     }
-    bagUi() {
-      let ic = { drink: "🧃", shield: "🛡️" };
-      this.itemBtn && ((this.itemBtn.disabled = !this.bag.length), (this.itemBtn.textContent = this.bag.length ? "用道具 " + this.bag.map((k) => ic[k]).join("") : "道具"));
+    // 現在跳多高
+    jumpH() {
+      if (this.jumpT <= 0) return 0;
+      let p = 1 - this.jumpT / RS_RACE.jumpT;
+      return 4 * RS_RACE.jumpH * p * (1 - p);
     }
     // 把人放到跑道上（s＝已經跑的距離）
-    put(ch, s, r, e, v) {
+    put(ch, s, r, e, v, y = 0) {
       let p = rsFpTrackPt(this.s0 + s, r),
         q = rsFpTrackPt(this.s0 + s + 0.6, r),
         yaw = Math.atan2(q.x - p.x, q.z - p.z);
-      (ch.position.set(p.x, 0, p.z), ch.rotation.set(0, yaw, 0), sc(ch, e, v > 0.3, 1, { speed: v }));
+      (ch.position.set(p.x, y, p.z), ch.rotation.set(0, yaw, 0), sc(ch, e, v > 0.3, 1, { speed: v }));
       return { p, d: { x: Math.sin(yaw), z: Math.cos(yaw) } };
     }
+    // 終點：從終點線前面、跑道外側往回看（慢動作和衝線照片都用這個角度）
+    finishView() {
+      let S = this.s0 + this.len,
+        F = rsFpTrackPt(S, rsFpLaneR(3)),
+        yaw = rsRaceYaw(S),
+        d = { x: Math.sin(yaw), z: Math.cos(yaw) },
+        n = { x: d.z, z: -d.x };
+      F.x * n.x + F.z * n.z < 0 && ((n.x = -n.x), (n.z = -n.z));
+      return { p: plV(F.x + d.x * 5.2 + n.x * 5.4, 1.55, F.z + d.z * 5.2 + n.z * 5.4), l: plV(F.x - d.x * 1.2 - n.x * 0.6, 0.95, F.z - d.z * 1.2 - n.z * 0.6) };
+    }
     place(e, snap) {
-      let m = this.put(this.pl, this.me.s, this.lat, e, this.me.v);
+      let M = this.me,
+        m = this.put(this.pl, M.s, this.lat, e, M.v, this.jumpH());
       for (let r of this.riv) this.put(r.ch, r.s, rsFpLaneR(r.lane), e, r.v);
-      let { p, d } = m,
-        back = this.phase === "run" || this.phase === "after" ? 5.6 : 4.4;
-      this.cam(plV(p.x - d.x * back, 2.9, p.z - d.z * back), plV(p.x + d.x * 5, 1.0, p.z + d.z * 5), e, snap);
+      if (this.ghost) {
+        let gv = Math.max(0, (rsRaceGhostS(this.clock + 0.05, this.len, this.best) - this.gs) / 0.05);
+        this.put(this.ghost, Math.min(this.gs, this.len + 6), this.lat, e, this.phase === "mark" || this.phase === "set" ? 0 : gv);
+        // 和自己疊在一起時看不太到，離開一點才看得清楚
+        let op = 0.38 * Math.max(0, Math.min(1, (Math.abs(this.gs - M.s) - 0.5) / 1.5));
+        for (let x of this.ghost.userData.ghostMats) x.opacity = op;
+        this.ghost.visible = op > 0.01;
+      }
+      this.bubble.visible = this.shieldT > 0;
+      this.bubble.visible && this.bubble.position.set(m.p.x, 0.85 + this.jumpH(), m.p.z);
+      let { p, d } = m;
+      if (this.slowMo || this.phase === "after" || this.phase === "done") {
+        let V = this.finishView();
+        this.cam(V.p, V.l, e * 0.8, snap);
+      } else {
+        let back = this.phase === "run" ? (this.is4 ? 5.9 : 5.6) : 4.4,
+          hy = this.is4 && this.phase === "run" ? 3.2 : 2.9,
+          sx = 0,
+          sz = 0;
+        this.shakeT > 0 && !this.w.reduced && ((sx = (Math.random() - 0.5) * 0.22 * this.shakeT * 3), (sz = (Math.random() - 0.5) * 0.22 * this.shakeT * 3));
+        this.cam(plV(p.x - d.x * back + sx, hy, p.z - d.z * back + sz), plV(p.x + d.x * 5, 1.0, p.z + d.z * 5), e, snap);
+      }
+      // 跑得越快，視野越寬一點（「減少動態效果」時不變）
+      let sp = Math.max(0, Math.min(0.6, M.v / this.base - 1)),
+        cam = this.w.camera,
+        fov = this.w.reduced || this.slowMo ? this.fov0 : this.fov0 + sp * 14;
+      Math.abs(cam.fov - fov) > 0.05 && ((cam.fov += (fov - cam.fov) * Math.min(1, (e || 0.016) * 4)), cam.updateProjectionMatrix());
+      this.lines && (this.lines.style.opacity = this.w.reduced || this.phase !== "run" ? "0" : String(Math.min(0.85, sp * 2.2)));
       return m;
     }
-    update(e0) {
-      let e = Math.min(e0, 0.1),
+    // 衝線照片：畫一格終點的畫面存起來（讀不到畫面就不用）
+    photo() {
+      let w = this.w,
+        cam = w.camera,
+        P = cam.position.clone(),
+        Q = cam.quaternion.clone(),
+        f = cam.fov;
+      try {
+        let V = this.finishView();
+        (cam.position.copy(V.p), (cam.fov = 40), cam.updateProjectionMatrix(), cam.lookAt(V.l), w.draw(w.clock ? w.clock.elapsedTime : 0));
+        let src = w.renderer.domElement,
+          c = document.createElement("canvas");
+        ((c.width = 480), (c.height = Math.max(200, Math.round((480 * src.height) / Math.max(1, src.width)))));
+        let g = c.getContext("2d");
+        g.drawImage(src, 0, 0, c.width, c.height);
+        let d = g.getImageData(0, 0, c.width, c.height).data,
+          lit = 0;
+        for (let i = 0; i < d.length; i += 4 * 97) d[i] + d[i + 1] + d[i + 2] > 90 && lit++;
+        lit > 30 && (this.photoURL = c.toDataURL("image/jpeg", 0.82));
+      } catch (e) {}
+      (cam.position.copy(P), cam.quaternion.copy(Q), (cam.fov = f), cam.updateProjectionMatrix());
+    }
+    confetti() {
+      if (this.w.reduced || !this.u) return;
+      let box = T("div", { class: "fp-confetti", "aria-hidden": "true" }),
+        cols = ["#e2483d", "#f2b705", "#2fae62", "#2f6fd0", "#ff7eb6", "#ffffff"];
+      for (let i = 0; i < 46; i++) box.append(T("i", { style: { left: Math.random() * 100 + "%", background: cols[i % cols.length], animationDelay: Math.random() * 0.6 + "s", animationDuration: 1.4 + Math.random() * 1 + "s" } }));
+      (this.u.root.append(box), setTimeout(() => box.remove(), 3200));
+    }
+    // 撿到、撞到
+    touch(t, h) {
+      let M = this.me,
+        k = t.kind,
+        ds = t.s - M.s,
+        dl = Math.abs(rsFpLaneR(t.lane) - this.lat),
+        reach = this.ab.slot ? 1.35 : RS_RACE.reach;
+      if (k === "star") {
+        if (Math.abs(ds) > 0.8 || dl > reach || t.y > 1.25 + h) return;
+        ((t.used = !0), (t.m.visible = !1), this.combo++, this.st.stars++, (this.st.maxCombo = Math.max(this.st.maxCombo, this.combo)), rsRaceSfx.star(this.combo));
+        this.comboEl && ((this.comboEl.textContent = `⭐ ${this.st.stars}　連擊 ×${this.combo}`), this.comboEl.classList.remove("pop"), void this.comboEl.offsetWidth, this.comboEl.classList.add("pop"));
+        [10, 20, 30, 40].includes(this.combo) && this.call(`連擊 ${this.combo}！越跑越快 ⭐`, "good", 1.4);
+        return;
+      }
+      if (k === "drink" || k === "shield") {
+        if (Math.abs(ds) > 0.9 || dl > reach) return;
+        ((t.used = !0), (t.m.visible = !1), this.st.items++, rsRaceSfx.item(), this.flash());
+        k === "drink" ? ((this.boost = 0.35), (this.boostT = 3 + this.ab.drink), this.say("能量飲！加速 🧃")) : ((this.shieldT = 12), this.say("護盾！", "可以擋一次障礙 🛡️"));
+        this.sayT = 1.1;
+        return;
+      }
+      // 障礙：欄架、水坑可以跳過去；一排角錐太長，要換道
+      let zone = k === "cone" ? 1.45 : k === "puddle" ? 0.6 : 0.35,
+        clear = k === "cone" ? 0.42 : k === "puddle" ? 0.22 : 0.3;
+      if (Math.abs(ds) > zone || dl > RS_RACE.hit) return;
+      if (h >= clear) {
+        if (k === "cone") return; // 還在空中：等落地再判定
+        ((t.used = !0), this.st.jumps++, (this.jbT = 1.1), this.say(k === "hurdle" ? "跳過欄架！" : "跳過水坑！"), (this.sayT = 0.8));
+        return;
+      }
+      t.used = !0;
+      if (this.shieldT > 0) {
+        ((this.shieldT = 0), this.say("護盾擋住了！"), (this.sayT = 0.9), this.flash());
+        return;
+      }
+      ((this.slowT = 1.2), (this.boost = 0), (this.boostT = 0), (this.combo = 0), this.st.hits++, (this.shakeT = 0.3), rsRaceSfx.hit());
+      this.comboEl && (this.comboEl.textContent = `⭐ ${this.st.stars}　連擊 ×0`);
+      this.say(k === "cone" ? "撞到角錐！" : k === "puddle" ? "踩到水坑！" : "撞到欄架！", "連擊歸零");
+      this.sayT = 0.9;
+      // 欄架被撞倒
+      k === "hurdle" && t.m.userData.bar && (t.m.rotation.x = -1.2);
+    }
+    update(e0, tt) {
+      let real = Math.min(e0, 0.1),
+        e = real * this.ts,
         M = this.me;
       this.pt += e;
       if (this.phase === "mark") {
-        this.pt > 1.3 && ((this.phase = "set"), (this.pt = 0), (this.setFor = 1.2 + Math.random() * 1.4), this.say("預備……"));
-        this.pt > 0.9 && this.pt < 1.3 && this.say("各就各位");
+        this.pt > 0.9 && !this.marks.m && ((this.marks.m = 1), this.say("各就各位"), rsRaceSfx.beep());
+        this.pt > 1.3 && ((this.phase = "set"), (this.pt = 0), (this.marks.m = 0), (this.setFor = 1.2 + Math.random() * 1.4), this.say("預備……"), rsRaceSfx.beep());
       } else if (this.phase === "set") {
         if (this.pt > this.setFor) {
-          ((this.phase = "gun"), (this.pt = 0), (this.clock = 0), this.say("砰！"));
-          try {
-            Ri.accept();
-          } catch {}
+          ((this.phase = "gun"), (this.pt = 0), (this.clock = 0), this.say("砰！"), rsRaceSfx.bang());
         }
       } else if (this.phase === "gun") {
         this.clock += e;
@@ -40112,76 +40469,104 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         this.phase !== "gun" && (this.clock += e);
         for (let r of this.riv) {
           if (r.t) {
-            r.v += (0 - r.v) * Math.min(1, e * 2.5);
-            r.s += r.v * e;
+            ((r.v += (0 - r.v) * Math.min(1, e * 2.5)), (r.s += r.v * e));
             continue;
           }
-          let tgt = this.clock > r.react ? r.vT * (1 + 0.03 * Math.sin(this.clock * 0.7 + r.ph)) : 0;
+          let tgt = this.clock > r.react ? r.vT * r.style(r.s / this.len) : 0;
           ((r.v += (tgt - r.v) * Math.min(1, e * 1.4)), (r.s += r.v * e));
           r.s >= this.len && (r.t = this.clock - (r.s - this.len) / Math.max(r.v, 0.1));
         }
+        this.ghost && (this.gs = rsRaceGhostS(this.clock, this.len, this.best));
       }
       if (this.phase === "run") {
         this.boostT > 0 && ((this.boostT -= e), this.boostT <= 0 && (this.boost = 0));
-        (this.slowT > 0 && (this.slowT -= e), this.shieldT > 0 && (this.shieldT -= e));
-        let tgt = this.base * (1 + this.boost) * (this.slowT > 0 ? 0.55 : 1);
-        ((M.v += (tgt - M.v) * Math.min(1, e * 1.4)), (M.s += M.v * e));
-        this.lat += (rsFpLaneR(this.lane) - this.lat) * Math.min(1, e * 9);
-        // 100 公尺：中段的衝刺時機
+        (this.slowT > 0 && (this.slowT -= e), this.shieldT > 0 && (this.shieldT -= e), this.jbT > 0 && (this.jbT -= e), this.shakeT > 0 && (this.shakeT -= real));
+        this.jumpT > 0 && (this.jumpT = Math.max(0, this.jumpT - e));
+        // 點的速度：最近 1 秒點了幾下
+        let now = performance.now();
+        for (; this.taps.length && now - this.taps[0] > 1000; ) this.taps.shift();
+        let rate = this.taps.length,
+          want = Math.max(0, Math.min(1, (rate - RS_RACE.tapLo) / (RS_RACE.tapHi - RS_RACE.tapLo)));
+        this.tapK += (want - this.tapK) * Math.min(1, real * 5);
+        let tapPart = (RS_RACE.tapMax + this.ab.timing) * this.tapK,
+          comboK = this.is4 ? RS_RACE.combo * Math.min(1, this.combo / 20) : 0,
+          mult;
         if (!this.is4) {
-          if (!this.sprint && M.s > 40) {
-            ((this.sprint = { p: 0, g: 0.09 + this.ab.timing, y: 0.22 + this.ab.timing, done: !1 }), (this.timing.style.display = ""), (this.act.style.display = ""), (this.act.textContent = "衝刺！"));
-            let S = this.sprint,
-              [y, g] = this.timing.children;
-            ((y.style.left = (0.5 - S.y) * 100 + "%"), (y.style.width = S.y * 200 + "%"), (g.style.left = (0.5 - S.g) * 100 + "%"), (g.style.width = S.g * 200 + "%"));
+          // 100 公尺：按住或剛點過就用基本速度，點得越快越快；手放開會變慢（剛起跑的 1 秒不算）
+          let active = this.held.size > 0 || now - this.lastTap < 450 || this.clock - this.goAt < 1;
+          mult = active ? 1 + tapPart + this.boost : RS_RACE.idle + this.boost;
+        } else mult = 1 + comboK + this.boost + (this.jbT > 0 ? 0.08 : 0) + (this.sprintOn ? tapPart : 0);
+        let tgt = this.base * mult * (this.slowT > 0 ? 0.55 : 1);
+        ((M.v += (tgt - M.v) * Math.min(1, e * 1.6)), (M.s += M.v * e));
+        this.lat += (rsFpLaneR(this.lane) - this.lat) * Math.min(1, e * 12);
+        // 400 公尺：撿星星、道具，跳過或撞到障礙；只看得到這一圈前面的東西
+        if (this.is4) {
+          let h = this.jumpH();
+          for (let t of this.things) {
+            t.used || this.touch(t, h);
           }
-          if (this.sprint && !this.sprint.done) {
-            this.sprint.p = (M.s - 40) / 26;
-            this.timing.children[2].style.left = Math.min(100, this.sprint.p * 100) + "%";
-            this.sprint.p > 1 && ((this.sprint.done = !0), (this.timing.style.display = "none"), (this.act.style.display = "none"));
+          if (!this.sprintOn && M.s >= RS_RACE.sprintAt) {
+            ((this.sprintOn = !0), this.laneBtns.forEach((b) => (b.style.display = "none")), (this.jumpBtn.style.display = "none"), this.feet.forEach((b) => ((b.style.display = ""), b.classList.add("pulse"))));
+            (this.say("最後 100 公尺！", "一直點腳印，衝向終點"), (this.sayT = 1.6), this.app.playTip("最後衝刺！一直點腳印（左右輪流點最快）。"), rsRaceSfx.beep(!0));
           }
         }
-        // 400 公尺：撿道具、踩到障礙
-        for (let t of this.things) {
-          if (t.used || Math.abs(t.s - M.s) > 0.9 || Math.abs(rsFpLaneR(t.lane) - this.lat) > 0.62) continue;
-          if (t.kind === "drink" || t.kind === "shield") {
-            if (this.bag.length >= this.slots) continue; // 袋子滿了，撿不起來
-            ((t.used = !0), (t.m.visible = !1), this.bag.push(t.kind), this.bagUi(), this.say(t.kind === "drink" ? "撿到能量飲 🧃" : "撿到護盾 🛡️"), (this.sayT = 0.9));
-            try {
-              Ri.accept();
-            } catch {}
-          } else {
-            t.used = !0;
-            if (this.shieldT > 0) ((this.shieldT = 0), this.say("護盾擋住了！"), (this.sayT = 0.9));
-            else {
-              ((this.slowT = 1.6), (this.boost = 0), (this.boostT = 0), this.say(t.kind === "cone" ? "撞到角錐！" : "踩到水坑！"), (this.sayT = 0.9));
-              try {
-                Ri.soft();
-              } catch {}
+        // 播報：超車、影子、里程
+        if (this.clock - this.goAt > 1.4 && M.s < this.len) {
+          for (let r of this.riv) {
+            let a = r.s > M.s + (r.ahead ? -0.3 : 0.3);
+            if (a !== r.ahead) {
+              a ? this.call(`${r.name}超過你了！追上去！`, "", 1.3) : (this.call(`你超過${r.name}了！🔥`, "good", 1.3), this.st.pass++, rsRaceSfx.pass());
+              r.ahead = a;
             }
           }
+          if (this.ghost) {
+            let a = this.gs > M.s + (this.gAhead ? -0.4 : 0.4);
+            a !== this.gAhead && (this.call(a ? "影子跑到前面了，追上去！" : "超過自己的影子了！照這樣跑就是新紀錄 👻", "ghost", 1.6), (this.gAhead = a));
+          }
+          let mk = this.is4 ? [[200, "第 2 圈！"]] : [[50, "一半了！"], [80, "最後 20 公尺！"]];
+          for (let [d, txt] of mk) M.s >= d && !this.marks[d] && ((this.marks[d] = 1), this.call(txt, "", 1.3));
         }
+        // 快到終點：慢動作
+        !this.slowMo && M.s >= this.len - 4.5 && ((this.slowMo = !0), (this.slowEnd = 0));
         if (M.s >= this.len) {
-          ((this.time = this.clock - (M.s - this.len) / Math.max(M.v, 0.1)), (this.phase = "after"), (this.pt = 0));
-          (this.act.style.display = "none"), (this.timing.style.display = "none"), this.is4 && (this.laneBtns.forEach((b) => (b.style.display = "none")), (this.itemBtn.style.display = "none"));
-          this.say("到終點了！", `${this.time.toFixed(1)} 秒`);
-          this.flash();
+          ((this.time = this.clock - (M.s - this.len) / Math.max(M.v, 0.1)), (this.phase = "after"), (this.pt = 0), (this.slowEnd = this.clock + 0.55));
+          (this.feet.forEach((b) => (b.style.display = "none")), this.is4 && (this.laneBtns.forEach((b) => (b.style.display = "none")), (this.jumpBtn.style.display = "none")));
+          let rank = 1 + this.riv.filter((r) => r.t && r.t < this.time).length,
+            md = rsRaceMedal(this.len, this.time),
+            nb = !this.best || this.time < this.best;
+          (this.say(`${md.i} 到終點了！`, `${this.time.toFixed(1)} 秒｜第 ${rank} 名` + (nb ? "｜新紀錄！" : "")), (this.sayT = 9), this.flash(), rsRaceSfx.cheer());
+          (rank === 1 || nb) && this.confetti();
+          this.place(0);
+          this.photo();
         }
       } else if (this.phase === "after") {
         ((M.v += (0 - M.v) * Math.min(1, e * 2.2)), (M.s += M.v * e));
-        this.pt > 1.8 && ((this.phase = "done"), this.finish());
+        this.pt > 2.4 && ((this.phase = "done"), this.finish());
       }
+      // 慢動作：快到終點時變慢，過了終點一下子恢復
+      let want = this.slowMo && !(this.slowEnd && this.clock > this.slowEnd) ? 0.3 : 1;
+      this.ts += (want - this.ts) * Math.min(1, real * 6);
+      this.slowMo && this.slowEnd && this.clock > this.slowEnd + 0.4 && this.ts > 0.95 && ((this.slowMo = !1), (this.ts = 1));
       this.sayT > 0 && ((this.sayT -= e), this.sayT <= 0 && this.phase === "run" && this.say(""));
+      this.callTick(real);
       let m = this.place(e);
-      // 道具面向鏡頭
-      for (let t of this.things) (t.kind === "drink" || t.kind === "shield") && !t.used && t.m.quaternion.copy(this.w.camera.quaternion);
+      // 星星、道具面向鏡頭，輕輕上下浮
+      for (let t of this.things) {
+        let ahead = t.s - M.s;
+        t.m.visible = (!t.used || !(t.kind === "star" || t.kind === "drink" || t.kind === "shield")) && ahead > -3 && ahead < RS_RACE.see; // 障礙跳過、撞到後還在原地
+        if (!t.m.visible) continue;
+        t.kind === "star" ? (t.m.quaternion.copy(this.w.camera.quaternion), (t.m.position.y = t.y + Math.sin((tt || 0) * 4 + t.t0) * 0.06)) : (t.kind === "drink" || t.kind === "shield") && (t.m.userData.face.quaternion.copy(this.w.camera.quaternion), (t.m.position.y = 1.0 + Math.sin((tt || 0) * 3 + t.t0) * 0.08));
+      }
       rsFpTrail(this.app, e, m.p.x, 0, m.p.z, M.v > 1);
       // 進度條、文字
       let pc = (s) => Math.max(0, Math.min(100, (s / this.len) * 100)) + "%";
       this.dot.style.left = pc(M.s);
       for (let r of this.riv) r.dot.style.left = pc(r.s);
-      (this.phase === "run" || this.phase === "gun") &&
-        (this.stat.textContent = `${this.len} 公尺｜跑了 ${Math.min(this.len, Math.floor(M.s))} 公尺｜${this.clock.toFixed(1)} 秒` + (this.shieldT > 0 ? "｜🛡️" : "") + (this.boostT > 0 ? "｜加速中" : "") + (this.slowT > 0 ? "｜變慢了" : ""));
+      this.gdot && (this.gdot.style.left = pc(this.gs || 0));
+      if (this.phase === "run" || this.phase === "gun") {
+        let rank = 1 + this.riv.filter((r) => r.s > M.s).length;
+        this.stat.textContent = `跑了 ${Math.min(this.len, Math.floor(M.s))} 公尺｜${this.clock.toFixed(1)} 秒｜第 ${rank} 名` + (this.shieldT > 0 ? "｜🛡️" : "") + (this.boostT > 0 ? "｜加速中" : "") + (this.slowT > 0 ? "｜變慢了" : "");
+      }
     }
     async finish() {
       let a = this.app,
@@ -40189,22 +40574,45 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         len = this.len,
         is4 = this.is4,
         time = Math.round(this.time * 10) / 10,
-        key = is4 ? "best400" : "best100";
+        key = is4 ? "best400" : "best100",
+        S = this.st || {};
       if (a.free !== F) return;
       // 名次：比到終點的時間（還沒到的電腦同學用目前速度估）
       let all = this.riv.map((r) => ({ name: r.name, t: Math.round((r.t || this.clock + (len - r.s) / Math.max(r.vT, 0.1)) * 10) / 10 })).concat([{ name: "你", t: time, me: !0 }]).sort((x, y) => x.t - y.t || (x.me ? -1 : 1)),
         rank = all.findIndex((x) => x.me) + 1,
         f = rsFpGet(F.code),
-        isBest = !f[key] || time < f[key];
+        old = f[key] || 0,
+        isBest = !old || time < old,
+        md = rsRaceMedal(len, time);
       (F.raceN++, is4 ? (F.r400N++, (F.r400Best = F.r400Best ? Math.min(F.r400Best, time) : time)) : (F.r100N++, (F.r100Best = F.r100Best ? Math.min(F.r100Best, time) : time)));
       isBest && ((f[key] = time), rsFpSave(F.code, f));
-      this.result = { time, rank, all, perfect: !!this.perfect, react: this.react };
+      this.result = { time, rank, all, perfect: !!this.perfect, react: this.react, medal: md.k, best: isBest, stats: S };
       rsFpRoundSave(a);
+      // 這次的表現（只和自己比、和電腦同學比）
+      let chips = [
+        this.perfect ? "⚡ 完美起跑" : "",
+        old ? (isBest ? `👻 贏過影子（快了 ${(old - time).toFixed(1)} 秒）` : `👻 影子快 ${(time - old).toFixed(1)} 秒，下次追上它`) : "👻 有影子了，下次和它比",
+        S.pass ? `超車 ${S.pass} 次` : "",
+        is4 ? `⭐ ${S.stars || 0} 顆，最高連擊 ×${S.maxCombo || 0}` : "",
+        is4 && S.jumps ? `跳過 ${S.jumps} 個障礙` : "",
+        is4 && !S.hits ? "🛡️ 全程沒撞到" : "",
+      ].filter(Boolean);
       let pay = (is4 ? F.capBase.r400 + F.r400N : F.capBase.r100 + F.r100N) <= RS_FP_QUIZ_CAP, // v3.8.0：代幣次數算整輪
         intro = T(
           "div",
           {},
-          T("div", {}, `你跑了 ${time.toFixed(1)} 秒，第 ${rank} 名（共 4 人）。` + (isBest ? "這是你的新紀錄！" : `你的最佳紀錄是 ${f[key].toFixed(1)} 秒。`)),
+          T(
+            "div",
+            { class: "fp-res" },
+            this.photoURL ? T("figure", {}, T("img", { class: "fp-photo", id: "fp-race-photo", src: this.photoURL, alt: "衝過終點線的照片" }), T("figcaption", { class: "fp-photo-cap" }, `衝線的那一刻（${time.toFixed(1)} 秒）`)) : null,
+            T(
+              "div",
+              { class: "tx" },
+              T("div", { class: "fp-medal", id: "fp-race-medal" }, T("b", { "aria-hidden": "true" }, md.i), T("span", {}, md.n + (isBest ? "・新紀錄！" : ""))),
+              T("div", {}, `你跑了 ${time.toFixed(1)} 秒，第 ${rank} 名（共 4 人）。` + (isBest ? "這是你的新紀錄！" : `你的最佳紀錄是 ${f[key].toFixed(1)} 秒。`)),
+              T("div", { class: "fp-chips", id: "fp-race-chips" }, ...chips.map((c) => T("span", {}, c))),
+            ),
+          ),
           T("ol", { class: "fp-rank", id: "fp-race-rank" }, ...all.map((x, i) => T("li", { class: x.me ? "me" : "" }, T("span", {}, `第 ${i + 1} 名`), T("span", {}, x.name), T("span", {}, `${x.t.toFixed(1)} 秒`)))),
           pay ? null : T("div", {}, `（這一輪的 ${len} 公尺代幣已經拿完，還是可以挑戰自己的紀錄。再完成一節，就有新的一輪。）`),
         ),
@@ -40258,6 +40666,10 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       super.dispose();
       for (let r of this.riv) this.w.scene.remove(r.ch);
       for (let t of this.things) this.w.scene.remove(t.m);
+      (this.ghost && this.w.scene.remove(this.ghost), this.bubble && this.w.scene.remove(this.bubble));
+      this.pu && (window.removeEventListener("pointerup", this.pu), window.removeEventListener("pointercancel", this.pu));
+      let cam = this.w.camera;
+      this.fov0 && ((cam.fov = this.fov0), cam.updateProjectionMatrix());
       window.__fpRace === this && (window.__fpRace = null);
     }
   }
