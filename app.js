@@ -19,7 +19,7 @@
   var RS_MOVE = { walk: 5, run: 1.7, accel: 10, decel: 14, turn: 12, maxTurn: 14, dead: 0.12, minJoy: 0.35, stride: 1.3 };
   var ut = {
     name: "操場中的數學",
-    appVersion: "3.9.0",
+    appVersion: "3.10.0",
     teacherPassword: "8642",
     questionsPerSession: 9,
     questionsPerSessionOptions: [8, 9, 10],
@@ -62,7 +62,7 @@
     },
     Un = { minX: -94.4, maxX: 58.2, minZ: -47.7, maxZ: 44.5 },
     gt = {
-      stage: { x: 8, z: -39, w: 12, d: 6, h: 1.1, roofH: 6, stairW: 1.3, label: "司令臺" },
+      stage: { x: 8, z: -39, w: 12, d: 6, h: 1.1, roofH: 6, stairW: 1.6, land: 1.4, label: "司令臺" }, // v3.10.0：可以走上去（樓梯 1.3→1.6 公尺寬、最上面平台 0.3→1.4 公尺深）
       equipment: { x: -66, z: -38, w: 1, d: 6, h: 4, label: "器材室" },
       rack: { x: -64.6, z: -41.7, w: 0.8, d: 3.2, h: 2.1, rot: Math.PI / 2 },
       school: { x: -1, z: -53, w: 98, d: 10, h: 9, label: "" },
@@ -251,14 +251,14 @@
       [53, 30],
     ],
     ts = [
-      { id: "flag", name: "校旗", x: 19.8, z: -37.5, onStructure: !0 },
+      { id: "pots", name: "旗座盆栽", x: 19.8, z: -37.5, onStructure: !0 }, // v3.10.0：旗桿只掛國旗（老師 12/3），原本的校旗改成旗座上的盆栽
       { id: "flowers", name: "花圃", x: -16, z: -42.2, w: 4, d: 1.2 },
       { id: "tree", name: "小樹", x: 51, z: -36, w: 1.2, d: 1.2 },
       { id: "bench", name: "長椅", x: -38, z: -33.5, w: 2.6, d: 0.8 },
       { id: "goal", name: "小球門", x: -12, z: 6, w: 3.2, d: 1 },
       { id: "bunting", name: "彩旗", x: 8, z: -39, onStructure: !0 },
       { id: "bars", name: "單槓", x: 34, z: -31, w: 2.6, d: 0.5 },
-      { id: "trophy", name: "獎盃", x: 12.5, z: -39, onStructure: !0 },
+      { id: "trophy", name: "獎盃", x: 12.5, z: -39, w: 0.8, d: 0.8 }, // v3.10.0：司令臺走得上去，獎盃在臺上要擋路
     ],
     Ai = [
       { id: "boyA", kit: "boyA", name: "男生 1", gender: "boy", height: 1.58, skin: 15649966, hair: 1710618, shirt: 3108789, shorts: 2043727, hairStyle: "short", shoe: 15855093, acc: ["pencil"] },
@@ -32946,6 +32946,36 @@ normal = normalize( vNormal );`,
     }
   };
   var At = (s, e, t, n, i, r, a = {}) => ({ id: s, kind: e, minX: t - i / 2, maxX: t + i / 2, minZ: n - r / 2, maxZ: n + r / 2, ...a });
+  // v3.10.0：司令臺的幾個尺寸（臺座 x0～x1、zb（後）～zf（前）；樓梯從北往南爬，6 階，最上面是 land 深的平台）
+  function rsStageDims(A) {
+    let x0 = A.x - A.w / 2,
+      x1 = A.x + A.w / 2,
+      zb = A.z - A.d / 2,
+      zf = A.z + A.d / 2,
+      N = 6,
+      tread = 0.3,
+      zTop = zb + A.land, // 最上面平台的北緣
+      zs = zTop + tread * N; // 樓梯最下面一階的北緣（入口）
+    return { x0, x1, zb, zf, N, tread, rise: A.h / N, zTop, zs, sw: A.stairW };
+  }
+  // 臺邊和樓梯擋住不會掉下去、也不會從地上直接爬上 1.1 公尺：
+  // 臺座前緣、臺座兩側（最上面兩階和平台旁邊留開口）、樓梯外側（第 3 階以上）、整排後面。pad＝人物中心離牆多近（一般是 0.55）
+  function rsStageWalls(A) {
+    let D = rsStageDims(A),
+      T = 0.1,
+      pad = 0.3,
+      zOpen = D.zTop + D.tread, // 臺座側邊從這裡往南是開口（第 6 階和最上面的平台旁）
+      zOut = D.zs - 2 * D.tread, // 樓梯外側從這裡往南擋住（第 3 階以上）
+      W = (id, minX, maxX, minZ, maxZ) => ({ id, kind: "ledge", minX, maxX, minZ, maxZ, h: 1.2, pad });
+    return [
+      W("stage-front", D.x0 - 0.1, D.x1 + 0.1, D.zf, D.zf + 0.5), // 前緣（含兩根前面的桁架柱）
+      W("stage-side-w", D.x1 - T / 2, D.x1 + T / 2, zOpen, D.zf),
+      W("stage-side-e", D.x0 - T / 2, D.x0 + T / 2, zOpen, D.zf),
+      W("stage-back", D.x0 - D.sw - T / 2, D.x1 + D.sw + T / 2, D.zb - 0.5, D.zb), // 背板、後面兩根桁架柱、兩邊平台的後面
+      W("stage-out-w", D.x1 + D.sw - T / 2, D.x1 + D.sw + T / 2, D.zb, zOut),
+      W("stage-out-e", D.x0 - D.sw - T / 2, D.x0 - D.sw + T / 2, D.zb, zOut),
+    ];
+  }
   function Dh(s) {
     let e = gt.court;
     return e.z + s * (e.d / 2 + 0.9);
@@ -32954,8 +32984,8 @@ normal = normalize( vNormal );`,
     let s = gt,
       e = [],
       t = s.stage;
-    (e.push(At("stage", "structure", t.x, t.z, t.w + 2 * t.stairW + 1.4, t.d + 1.4, { h: 7 })),
-      e.push(At("annex", "structure", s.annex.x, s.annex.z, s.annex.w, s.annex.d, { h: s.annex.h })),
+    for (let b of rsStageWalls(t)) e.push(b); // v3.10.0：司令臺可以走上去（兩側後半段樓梯）
+    (e.push(At("annex", "structure", s.annex.x, s.annex.z, s.annex.w, s.annex.d, { h: s.annex.h })),
       e.push(At("rack", "structure", s.rack.x, s.rack.z, s.rack.w + 0.3, s.rack.d + 0.3, { h: s.rack.h })),
       e.push(At("school", "structure", s.school.x, s.school.z, s.school.w, s.school.d, { h: s.school.h })),
       e.push(At("flagpole", "pole", s.flagpole.x, s.flagpole.z, 2, 2, { h: 1 })),
@@ -33669,12 +33699,12 @@ normal = normalize( vNormal );`,
     G.add(_e(A.w + 0.08, 0.06, A.d + 0.08, Te(RS.steel), A.x, A.h + 0.01, A.z));
     // 兩側樓梯（v1.3.0 依老師截圖）：東西兩側都貼在臺座側牆外、放在後半段；從北往南爬，最上面一階接到臺座後側。
     // 踏面淺灰磁磚＋深灰止滑條；兩側都沒有牆壁、扶手（v2.1.1）。
-    let sw = A.stairW,
-      N = 6,
-      tread = 0.3,
-      rise = A.h / N,
-      run = tread * N,
-      zs = zb + 0.3 + run,
+    let D = rsStageDims(A),
+      sw = D.sw,
+      N = D.N,
+      tread = D.tread,
+      rise = D.rise,
+      zs = D.zs, // v3.10.0：最上面的平台加深到 A.land（走得上去、轉得過去）
       treadM = Te(14277338),
       nose = Te(5592405),
       cheek = Te(16777215, { map: rsRep(rsWoodTileTex(), 0.5, 0.4) });
@@ -33686,8 +33716,9 @@ normal = normalize( vNormal );`,
         (st.position.set(cx, hh / 2, z), (st.castShadow = st.receiveShadow = !0), G.add(Fe(st, 0.6)));
         G.add(_e(sw, 0.012, 0.06, nose, cx, hh + 0.006, z + tread / 2 - 0.04));
       }
-      // 最上面一階到臺座後緣的平台
-      G.add(Fe(_e(sw, A.h, 0.3, cheek, cx, A.h / 2, zb + 0.15), 0.6));
+      // 最上面一階到臺座後緣的平台（v3.10.0：深 A.land，接到臺上）
+      let top = new ne(new Ze(sw, A.h, A.land), [cheek, cheek, treadM, treadM, cheek, cheek]);
+      (top.position.set(cx, A.h / 2, zb + A.land / 2), (top.castShadow = top.receiveShadow = !0), G.add(Fe(top, 0.6)));
       // v2.1.1：拿掉外側側牆（實景兩側樓梯都沒有牆壁和扶手），樓梯側面直接看到木紋磚踏階
     };
     stairs(x1 + sw / 2, 1); // 西側
@@ -33840,10 +33871,27 @@ normal = normalize( vNormal );`,
       { id: "annex-balcony", kind: "structure", minX: a.x + a.w / 2, maxX: a.x + a.w / 2 + 2.3, minZ: a.z - a.d / 2, maxZ: a.z + a.d / 2, y0: 2.7, h: a.h + 0.7 },
       { id: "gazebo-roof", kind: "structure", minX: g.x - gh, maxX: g.x + gh, minZ: g.z - gh, maxZ: g.z + gh, y0: g.deckH + g.postH - 0.3, h: g.deckH + g.postH + g.roofH + 0.4 },
       { id: "stage-roof", kind: "structure", minX: A.x - A.w / 2 - 0.6, maxX: A.x + A.w / 2 + 0.6, minZ: A.z - A.d / 2 - 0.6, maxZ: A.z + A.d / 2 + 0.6, y0: A.roofH - 0.4, h: A.roofH + 1.9 },
+      // v3.10.0：司令臺走得上去以後，鏡頭不能鑽進臺座（1.1 公尺以下）、不能跑到背板後面
+      { id: "stage-body", kind: "structure", minX: A.x - A.w / 2, maxX: A.x + A.w / 2, minZ: A.z - A.d / 2, maxZ: A.z + A.d / 2, y0: 0, h: A.h - 0.02 },
+      { id: "stage-banner", kind: "structure", minX: A.x - A.w / 2, maxX: A.x + A.w / 2, minZ: A.z - A.d / 2 - 0.5, maxZ: A.z - A.d / 2 + 0.04, y0: 0, h: A.h + 3.4 },
     ];
   }
-  // 人物站的高度：涼亭平台與階梯
+  // v3.10.0：司令臺臺上、兩側樓梯的高度（不在司令臺範圍回傳 -1）
+  function rsStageY(x, z) {
+    let A = gt.stage,
+      D = rsStageDims(A);
+    if (z < D.zb || z > D.zf || x < D.x0 - D.sw || x > D.x1 + D.sw) return -1;
+    if (x >= D.x0 && x <= D.x1) return A.h;
+    if (z > D.zs) return 0;
+    if (z <= D.zTop) return A.h; // 最上面的平台
+    let k = Math.min(D.N, Math.floor((D.zs - z) / D.tread) + 1); // 第 k 階（1＝最下面）
+    return D.rise * k;
+  }
+  window.__rsGroundY = (x, z) => rsGroundY(x, z); // 測試用
+  // 人物站的高度：涼亭平台與階梯、司令臺
   function rsGroundY(x, z) {
+    let sy = rsStageY(x, z);
+    if (sy >= 0) return sy;
     let g = gt.gazebo,
       h = g.w / 2;
     if (Math.abs(z - g.z) >= h) return 0;
@@ -34879,14 +34927,7 @@ normal = normalize( vNormal );`,
       (g.beginPath(), g.arc(cx, cy, (R * 17) / 30, 0, Math.PI * 2), (g.fillStyle = "#000095"), g.fill());
       (g.beginPath(), g.arc(cx, cy, (R * 15) / 30, 0, Math.PI * 2), (g.fillStyle = "#ffffff"), g.fill());
     });
-  // v3.1.0：校旗（集滿任務後出現的裝飾）掛在國旗下方、小一號，不再和國旗疊在同一個位置
-  var rsSchoolFlagTex = () =>
-    rsTex("rsSchoolFlag", 300, 200, (g, W, H) => {
-      ((g.fillStyle = "#2f8a4a"), g.fillRect(0, 0, W, H));
-      ((g.fillStyle = "#256f3b"), g.fillRect(0, 0, W, 10), g.fillRect(0, H - 10, W, 10));
-      (g.beginPath(), g.arc(W / 2, H / 2, H * 0.3, 0, Math.PI * 2), (g.fillStyle = "#ffffff"), g.fill());
-      (g.beginPath(), g.arc(W / 2, H / 2, H * 0.3, 0, Math.PI * 2), (g.strokeStyle = "#f2c230"), (g.lineWidth = 6), g.stroke());
-    });
+  // v3.10.0：校旗拿掉（老師 12/3：旗桿只掛中華民國國旗），收集物第 1 個改成旗座盆栽（24_world_app.js 的 X0）
   function rsFlagMake(parent, tex, W, H, x, y, z, ph) {
     let geo = new Qe(W, H, Math.round((30 * W) / 1.8), 10);
     geo.translate(W / 2, 0, 0); // 旗面從旗桿往外（+x，遠離司令臺）
@@ -34902,6 +34943,7 @@ normal = normalize( vNormal );`,
     RS_FLAG = rsFlagMake(parent, rsRocFlagTex(), 1.8, 1.2, S.x + 0.07, S.h - 0.25 - 0.6, S.z, 0);
     return RS_FLAG.m;
   }
+  window.__rsFlagN = () => RS_FLAGS.length; // 測試用：場上有幾面會飄的旗子（v3.10.0 起只有國旗 1 面）
   function rsFlagTick(t, reduced) {
     if (reduced) t = 0.6; // 減少動態效果：停在一個自然的波浪形狀
     for (let F of RS_FLAGS) F.m.parent && F.m.parent.visible && rsFlagWave(F, t);
@@ -39018,7 +39060,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     return ((m.position.x = x), (m.position.z = z), (m.userData.noMerge = !0), m);
   }
   /* ===== 自由活動（完成一個小節後才開放）v3.2.0；v3.3.0 大改 =====
-     1. 藏寶：操場上藏 6 張貼紙。2 張走到就有，4 張要動手：玩設施、上司令臺、翻草叢、開回收桶、照紙條的數學線索走
+     1. 藏寶：操場上藏 6 張貼紙。2 張走到就有，4 張要動手：玩設施、走上司令臺（3.10.0 起自己走樓梯上去）、翻草叢、開回收桶、照紙條的數學線索走
      2. 挑戰：投 10 球算比和比值；100／400 公尺賽跑（有電腦同學、名次）跑完算速率和比
      3. 代幣換造型：鞋子、徽章、帽子、背包、領巾、頭帶、手環、氣球、腳下特效（身高、校服、臉不動）
         造型帶一點能力，只在自由活動有效（練習時無效，作答紀錄不受影響）
@@ -39225,7 +39267,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       b.speed ? `走路、賽跑快 ${Math.round(b.speed * 100)}%` : "",
       b.sense ? `${b.sense} 公尺內有藏起來的貼紙會提醒` : "",
       b.start ? `完美起跑比較容易${b.start >= 0.15 ? "（很多）" : b.start >= 0.1 ? "（多一點）" : ""}` : "",
-      b.slot ? "400 公尺撿星星、道具的範圍比較大（隔壁一道的也撿得到）" : "", // v3.9.0：道具撿到就生效，背包改成撿的範圍
+      b.slot ? "400 公尺多帶 1 個道具（道具欄 3 格）" : "", // v3.10.0：道具又放進道具欄，背包改回多帶 1 個（3.9.0 曾改成撿的範圍）
       b.timing ? `點著跑的時候，最快再快 ${Math.round(b.timing * 100)}%` : "", // v3.9.0：沒有衝刺條了，頭帶改成點著跑的加成
       b.drink ? `能量飲多 ${b.drink} 秒` : "",
     ]
@@ -39663,7 +39705,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   function rsFpHintText(a, s) {
     if (s.type === "open") return `有一張就放在「${s.where}」附近，走過去就看得到。`;
     if (s.type === "ride") return `有一張藏在${s.where === "籃球場" ? "籃球場" : "遊樂設施"}裡：去${RS_FP_RIDES[s.ride][0]}，${RS_FP_RIDES[s.ride][1]}，貼紙就會掉出來。`;
-    if (s.type === "stage") return "有一張在司令臺上。走到司令臺正前方，就可以上去拿。";
+    if (s.type === "stage") return "有一張在司令臺上。從司令臺兩邊後面的樓梯走上去拿。";
     if (s.type === "bush") return `有一張藏在「${s.where}」的草叢裡。那裡有三叢草，找找看哪一叢在晃。`;
     if (s.type === "bin") return "有一張藏在資源回收室前面的回收桶裡，走過去打開看看。";
     return s.note ? "紙條上寫：" + s.text : `有一張要先找到紙條。紙條在「${s.where}」附近。`;
@@ -39729,11 +39771,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     let p = RS_FP_RACE_AT;
     return { id: "race" + len, kind: "race", len, name: `${len} 公尺賽跑`, box: { minX: p.x - 1, maxX: p.x + 1, minY: 0, maxY: 2.5, minZ: p.z - 0.3, maxZ: p.z + 0.3 }, app: { x: p.x, z: p.z + 1.6 } };
   }
-  function rsFpStageTg(s) {
-    let A = gt.stage,
-      zf = A.z + A.d / 2;
-    return { id: "fpstage", kind: "fpstage", name: "司令臺", spot: s, box: { minX: A.x - A.w / 2, maxX: A.x + A.w / 2, minY: 0, maxY: A.roofH, minZ: A.z - A.d / 2, maxZ: zf }, app: { x: s.x, z: zf + 1.4 } };
-  }
+
 
   // ---------- 腳下特效（買了才有；只在自由活動） ----------
   function rsFpTrail(a, e, x, y, z, moving) {
@@ -39794,6 +39832,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       if (s.got) continue;
       s.g && !w.reduced && ((s.g.rotation.y = t * 1.4 + s.ph), (s.g.children[0].position.y = Math.sin(t * 2.2 + s.ph) * 0.08), (s.g.children[1].position.y = s.g.children[0].position.y));
       if (s.type === "open") !busy && near(s.x, s.z, 1.5) && rsFpCollect(a, s);
+      // v3.10.0：司令臺走得上去，貼紙要自己從兩側後面的樓梯走上去拿（站在臺上才算）
+      else if (s.type === "stage") !busy && near(s.x, s.z, 1.5) && rsGroundY(w.pos.x, w.pos.z) > gt.stage.h - 0.05 && rsFpCollect(a, s);
       else if (s.type === "clue") {
         if (!s.note) {
           if (!busy && near(s.x, s.z, 1.5)) {
@@ -39844,11 +39884,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         let d = Math.hypot(p.x - w.pos.x, p.z - w.pos.z);
         d < bd && ((bd = d), (best = p));
       }
-      let st = F.spots.find((s) => s.type === "stage" && !s.got),
-        A = gt.stage,
-        zf = A.z + A.d / 2;
       if (best) act = { id: "prop" + F.props.indexOf(best), btns: [[best.kind === "bush" ? "▶ 翻翻這叢草" : "▶ 打開回收桶", () => rsFpProp(a, best), "fp-prop-go"]] };
-      else if (st && Math.abs(w.pos.x - A.x) < A.w / 2 + 0.5 && w.pos.z > zf && w.pos.z < zf + 3.2) act = { id: "stage", btns: [["▶ 上司令臺拿貼紙", () => a.enterPlay(rsFpStageTg(st)), "fp-stage-go"]] };
       else if (near(RS_FP_RACE_AT.x, RS_FP_RACE_AT.z + 1.6, 3.4))
         act = {
           id: "race",
@@ -39928,9 +39964,10 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   // ---------- 賽跑（v3.9.0 改版，老師 12/2：「用盡全力改到超好玩」，玩法由老師勾選） ----------
   // 100 公尺（半圈）、400 公尺（兩圈）；終點都在司令臺前的起跑線。跑道一圈 200 公尺。
   // 兩種都有：點越快跑越快（按住不放也能跑）、和自己的影子比、電腦同學超車與播報、終點慢動作與衝線照片、自己的獎牌（不加代幣）
-  // 400 公尺另外有：換道、跳過欄架和水坑、一串串星星連擊加速、道具撿到就生效、最後 100 公尺連點衝刺
+  // 400 公尺另外有：換道、跳過欄架和水坑、一串串星星連擊加速、道具（3.10.0 起放進道具欄，自己按才用）、最後 100 公尺連點衝刺
   // 3.3.0～3.8.0 的問題（老師 12/2 回報「撿道具有時候撿不到」）：第二圈的道具第一圈就看得到（兩圈擺在幾乎同一個地方）、
   // 道具欄只能放 1 個而且滿了沒有提示。3.9.0：只看得到這一圈前面的東西，道具撿到就生效。
+  // 3.10.0（老師 12/3）：道具要能自己選時機 → 道具欄 2 格（背包 3 格），點一下才用；滿了會說，道具留在跑道上。
   var RS_RACE = {
     v100: 5.6, // 公尺／秒：100 公尺按住或一直點時的基本速度（只按住大約 18～19 秒）
     v400: 5.4, // 400 公尺自動往前跑的速度
@@ -39944,7 +39981,11 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     jumpT: 0.62, // 跳起來多久（秒）
     jumpH: 0.8, // 跳多高（公尺）
     combo: 0.12, // 星星連擊最多快幾成（連擊 20 以上）
-    reach: 0.7, // 撿星星、道具：離那一道的中線多近算撿到（公尺）；背包加大到 1.35（隔壁一道的也撿得到）
+    reach: 0.7, // 撿星星、道具：離那一道的中線多近算撿到（公尺）
+    bag: 2, // v3.10.0：道具欄幾格（背包多 1 格）；撿到先放進道具欄，自己決定什麼時候用（老師 12/3）
+    drinkK: 0.35, // 能量飲：快幾成
+    drinkT: 3, // 能量飲：幾秒（手環多 1 秒）
+    shieldT: 8, // 護盾：打開後幾秒內可以擋一次障礙
     hit: 0.5, // 障礙：離中線多近算撞到
     see: 95, // 只看得到前面幾公尺內（這一圈）的東西
   };
@@ -39981,6 +40022,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     jump: () => (ls(392, 0, 0.1, 0.07, "square"), ls(587, 0.05, 0.12, 0.05, "square")),
     hit: () => (ls(150, 0, 0.22, 0.12, "sawtooth"), ls(95, 0.04, 0.2, 0.1, "sine")),
     item: () => [659, 880, 1175].forEach((f, i) => ls(f, i * 0.06, 0.16, 0.08, "triangle")),
+    full: () => [330, 262].forEach((f, i) => ls(f, i * 0.1, 0.14, 0.07, "square")),
     pass: () => (ls(740, 0, 0.1, 0.06, "triangle"), ls(988, 0.07, 0.14, 0.06, "triangle")),
     cheer: () => (rsRaceNoise(1.8, 1400, 0.13, 0.5), rsRaceNoise(1.4, 2600, 0.06, 0.7)),
   };
@@ -40072,6 +40114,17 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         ".play-ui > .fp-call.on{opacity:1}.play-ui > .fp-call.good{background:rgba(226,72,61,.92)}.play-ui > .fp-call.ghost{background:rgba(70,130,200,.92)}",
         ".play-ui > .fp-combo{position:absolute;right:calc(18px + env(safe-area-inset-right,0px));top:calc(70px + env(safe-area-inset-top,0px));background:#fff4c2;border:3px solid #f2b705;color:#7a5200;font-weight:900;font-size:24px;padding:4px 14px;border-radius:16px;pointer-events:none;box-shadow:var(--shadow)}",
         ".play-ui > .fp-combo.pop{animation:fpComboP .25s ease-out}@keyframes fpComboP{0%{transform:scale(1.35)}100%{transform:scale(1)}}",
+        // v3.10.0：下方說明列夾在左右兩邊的按鈕中間（直放手機的按鈕在上面，不用讓）
+        ".play-ui.fp-racing > .play-bottom{max-width:calc(100% - 490px)}@media (max-width:480px){.play-ui.fp-racing > .play-bottom{max-width:calc(100% - 24px)}}",
+        // v3.10.0：道具欄（左下角，◀ 的上面）
+        ".play-ui > .fp-bag{position:absolute;left:calc(18px + env(safe-area-inset-left,0px));bottom:calc(154px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;pointer-events:none}",
+        ".play-ui > .fp-bag .cap{position:absolute;left:2px;bottom:100%;margin-bottom:4px;white-space:nowrap;font:800 15px/1.2 system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.75)}",
+        ".play-ui > .fp-bag .fp-slot{pointer-events:auto;width:80px;height:80px;padding:0;border-radius:18px;border:3px dashed rgba(255,255,255,.9);background:rgba(31,45,36,.42);color:#fff;font:800 16px/1.1 system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;user-select:none;-webkit-user-select:none;cursor:default}",
+        ".play-ui > .fp-bag .fp-slot b{font-size:34px;line-height:1}.play-ui > .fp-bag .fp-slot small{font-size:14px;font-weight:700;opacity:.85}",
+        ".play-ui > .fp-bag .fp-slot.drink,.play-ui > .fp-bag .fp-slot.shield{border:3px solid #fff;cursor:pointer;box-shadow:var(--shadow)}.play-ui > .fp-bag .fp-slot.drink{background:#e2483d}.play-ui > .fp-bag .fp-slot.shield{background:#2f6fd0}",
+        ".play-ui > .fp-bag .fp-slot.pop{animation:fpComboP .3s ease-out}.play-ui > .fp-bag.full .fp-slot{animation:fpBagNo .45s}@keyframes fpBagNo{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}",
+        "@media (max-width:480px){.play-ui > .fp-bag{bottom:calc(266px + env(safe-area-inset-bottom,0px))}}",
+        "@media (max-height:500px){.play-ui > .fp-bag{bottom:calc(132px + env(safe-area-inset-bottom,0px))}.play-ui > .fp-bag .fp-slot{width:60px;height:60px;font-size:13px;border-radius:14px}.play-ui > .fp-bag .fp-slot b{font-size:24px}.play-ui > .fp-bag .cap{font-size:13px}}",
         ".fp-prog i.ghost{background:rgba(110,170,235,.75);border:2px dashed #fff;box-sizing:border-box;line-height:18px}",
         ".play-ui > .fp-lines{position:absolute;inset:0;pointer-events:none;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 46%,rgba(255,255,255,0) 0deg 5deg,rgba(255,255,255,.55) 5deg 5.6deg);-webkit-mask:radial-gradient(circle at 50% 46%,transparent 0 34%,#000 70%);mask:radial-gradient(circle at 50% 46%,transparent 0 34%,#000 70%);transition:opacity .25s}",
         ".play-ui > .fp-confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}.play-ui > .fp-confetti i{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fpConf 1.9s linear forwards}",
@@ -40081,7 +40134,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         ".fp-res{display:flex;gap:12px;align-items:flex-start;margin:0 0 6px}.fp-res figure{margin:0;flex:0 0 46%;max-width:46%}.fp-res .tx{flex:1;min-width:0}",".fp-photo{display:block;width:100%;border-radius:10px;border:3px solid #fff;box-shadow:var(--shadow)}.fp-photo-cap{font-size:12px;color:#5b6b5e;margin:2px 0 0}","@media (max-width:520px){.fp-res{flex-direction:column}.fp-res figure{max-width:100%;flex-basis:auto}}",
         "@media (max-width:480px){.play-ui > #fp-race-stat{font-size:14px;max-width:calc(100vw - 24px);white-space:normal;text-align:center}.play-ui > .fp-combo{top:calc(190px + env(safe-area-inset-top,0px));font-size:18px}.play-ui > .fp-foot{bottom:calc(150px + env(safe-area-inset-bottom,0px));width:96px;height:96px}.play-ui > .fp-jump{bottom:calc(150px + env(safe-area-inset-bottom,0px));right:calc(110px + env(safe-area-inset-right,0px));width:88px;height:88px}}",
         "@media (max-height:500px){.play-ui > .fp-call{top:calc(84px + env(safe-area-inset-top,0px));font-size:16px}.play-ui > .fp-foot{width:92px;height:92px}.play-ui > .fp-jump{width:84px;height:84px;right:calc(104px + env(safe-area-inset-right,0px))}.play-ui > .fp-combo{top:calc(64px + env(safe-area-inset-top,0px));right:auto;left:calc(12px + env(safe-area-inset-left,0px));font-size:18px}}",
-        "@media (prefers-reduced-motion:reduce){.play-ui > .fp-foot.pulse,.play-ui > .fp-combo.pop{animation:none}.play-ui > .fp-lines,.play-ui > .fp-confetti{display:none}}",
+        "@media (prefers-reduced-motion:reduce){.play-ui > .fp-foot.pulse,.play-ui > .fp-combo.pop,.play-ui > .fp-bag .fp-slot{animation:none!important}.play-ui > .fp-lines,.play-ui > .fp-confetti{display:none}}",
       ].join("")),
       document.head.append(st));
   }
@@ -40122,7 +40175,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       ((this.lane = 3), (this.lat = rsFpLaneR(3)), (this.me = { s: 0, v: 0 }), (this.phase = "mark"), (this.pt = 0), (this.clock = 0), (this.ts = 1));
       ((this.boostT = 0), (this.boost = 0), (this.slowT = 0), (this.shieldT = 0), (this.falseN = 0), (this.jumpT = 0), (this.jbT = 0), (this.combo = 0), (this.shakeT = 0));
       ((this.taps = []), (this.tapK = 0), (this.lastTap = -1e9), (this.held = new Set()), (this.goAt = 0), (this.sprintOn = !1));
-      this.st = { stars: 0, maxCombo: 0, hits: 0, jumps: 0, items: 0, pass: 0 };
+      this.st = { stars: 0, maxCombo: 0, hits: 0, jumps: 0, items: 0, used: 0, blocks: 0, pass: 0 };
+      ((this.slots = RS_RACE.bag + (ab.slot ? 1 : 0)), (this.bag = Array(this.slots).fill(null))); // v3.10.0：道具欄（固定格子，空的是 null）
       ((this.callQ = []), (this.callT = 0), (this.marks = {}));
       // 電腦同學：速度跟著自己的最佳紀錄調整（大約一半機會跑贏）；第一次用固定的秒數
       let best = is4 ? f.best400 : f.best100,
@@ -40190,6 +40244,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     ui(u) {
       rsRaceCss();
       this.u = u;
+      u.root.classList.add("fp-racing"); // v3.10.0：下方說明列不要跑到換道、跳的按鈕底下
       let me = T("i", { class: "me" }, "你"),
         gd = this.ghost ? T("i", { class: "ghost", title: "影子" }, "影") : null,
         prog = T("div", { class: "fp-prog", "aria-hidden": "true" }, ...this.riv.map((r) => (r.dot = T("i", {}, r.name.slice(1)))), ...(gd ? [gd] : []), me);
@@ -40215,6 +40270,14 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         this.jumpBtn = T("button", { type: "button", class: "fp-jump", id: "fp-race-jump", "aria-label": "跳", style: { display: "none" } }, T("b", { "aria-hidden": "true" }, "⤴"), "跳");
         (this.jumpBtn.addEventListener("pointerdown", (e) => (e.preventDefault(), e.stopPropagation(), this.jump())), u.root.append(this.jumpBtn));
         ((this.comboEl = T("div", { class: "fp-combo", id: "fp-race-combo", style: { display: "none" } }, "⭐ 0")), u.root.append(this.comboEl));
+        // v3.10.0：道具欄（左下角，◀ 的上面）：撿到的道具放這裡，點一下才用
+        this.bagEl = T("div", { class: "fp-bag", id: "fp-race-bag", style: { display: "none" } }, T("span", { class: "cap", "aria-hidden": "true" }, "道具（點一下就用）"));
+        this.slotEls = [];
+        for (let i = 0; i < this.slots; i++) {
+          let b = T("button", { type: "button", class: "fp-slot", id: "fp-race-slot-" + i });
+          (b.addEventListener("pointerdown", (e) => (e.preventDefault(), e.stopPropagation(), this.useItem(i))), this.slotEls.push(b), this.bagEl.append(b));
+        }
+        (u.root.append(this.bagEl), this.bagDraw());
       }
       // 畫面：起跑前點哪裡都算按「起跑」；100 公尺點哪裡都算點著跑；400 公尺點左半邊、右半邊換道，往上滑跳，左右滑換道
       u.layer.style.cursor = "default";
@@ -40235,7 +40298,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         Math.max(Math.abs(dx), Math.abs(dy)) < 36 ? this.shift(S.x < this.w.w / 2 ? -1 : 1) : -dy > Math.abs(dx) ? this.jump() : Math.abs(dx) > Math.abs(dy) && this.shift(dx < 0 ? -1 : 1);
       };
       (window.addEventListener("pointerup", this.pu), window.addEventListener("pointercancel", this.pu));
-      this.app.playTip(this.is4 ? "聽到「砰！」就按「起跑」。◀ ▶ 換道、⤴ 跳過欄架和水坑，連續撿星星會越跑越快。最後 100 公尺要一直點！" : "聽到「砰！」就按「起跑」。跑的時候一直點下面的腳印（左右輪流點最快），按住不放也能跑。");
+      this.app.playTip(this.is4 ? "聽到「砰！」就按「起跑」。◀ ▶ 換道、⤴ 跳過欄架和水坑，連續撿星星會越跑越快。撿到的道具放在左邊，想用時再點。最後 100 公尺要一直點！" : "聽到「砰！」就按「起跑」。跑的時候一直點下面的腳印（左右輪流點最快），按住不放也能跑。");
       this.ghost || this.call(`第一次跑${this.len} 公尺：跑完就會有自己的「影子」陪你跑`, "ghost", 3.2);
     }
     // 現在是「點著跑」嗎（100 公尺全程、400 公尺最後 100 公尺）
@@ -40251,6 +40314,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       if (e.repeat || Mi()) return;
       if (this.phase === "mark" || this.phase === "set" || this.phase === "gun") return k === " " && (e.preventDefault(), this.action());
       if (this.phase !== "run") return;
+      // v3.10.0：數字鍵 1～3 用那一格的道具，E 用第一個
+      if (this.is4 && (/^[1-3]$/.test(k) || k === "e" || k === "E")) return this.useItem(/^[1-3]$/.test(k) ? Number(k) - 1 : this.bag.findIndex(Boolean));
       if (this.tapMode()) return (k === " " || k === "ArrowLeft" || k === "ArrowRight" || k === "ArrowUp") && (e.preventDefault(), this.press({ pointerId: "k" + k }, k === "ArrowLeft" ? "l" : "r"));
       k === "ArrowLeft" ? this.shift(-1) : k === "ArrowRight" ? this.shift(1) : (k === "ArrowUp" || k === " ") && (e.preventDefault(), this.jump());
     }
@@ -40291,8 +40356,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       perfect ? ((this.boost = 0.15), (this.boostT = 3), this.say("完美起跑！"), this.flash()) : this.say(rt > 0.9 ? "出發！" : "起跑！");
       this.sayT = 1.1;
       if (this.is4) {
-        (this.laneBtns.forEach((b) => (b.style.display = "")), (this.jumpBtn.style.display = ""), (this.comboEl.style.display = ""));
-        this.app.playTip("◀ ▶ 換道（也可以左右滑），⤴ 跳（也可以往上滑）。照著拱形的星星跳，剛好跳過欄架。");
+        (this.laneBtns.forEach((b) => (b.style.display = "")), (this.jumpBtn.style.display = ""), (this.comboEl.style.display = ""), (this.bagEl.style.display = ""));
+        this.app.playTip("◀ ▶ 換道（也可以左右滑），⤴ 跳（也可以往上滑）。道具在左邊，想用時再點。");
       } else {
         this.feet.forEach((b) => ((b.style.display = ""), b.classList.add("pulse")));
         this.app.playTip("一直點腳印！左右輪流點最快。按住不放也能跑，放開會變慢。");
@@ -40308,6 +40373,29 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       try {
         Ri.step();
       } catch {}
+    }
+    // v3.10.0：道具欄的樣子（pop＝剛放進去的那一格跳一下）
+    bagDraw(pop) {
+      if (!this.slotEls) return;
+      this.slotEls.forEach((b, i) => {
+        let k = this.bag[i],
+          nm = k === "drink" ? "能量飲" : k === "shield" ? "護盾" : "";
+        b.className = "fp-slot" + (k ? " " + k : "") + (i === pop ? " pop" : "");
+        b.innerHTML = k ? `<b aria-hidden="true">${k === "drink" ? "🧃" : "🛡️"}</b>${nm}` : "<small>空</small>";
+        b.setAttribute("aria-label", k ? (k === "drink" ? `用能量飲：加速 ${RS_RACE.drinkT + this.ab.drink} 秒` : `用護盾：${RS_RACE.shieldT} 秒內擋一次障礙`) : "空的道具格");
+        b.setAttribute("aria-disabled", k ? "false" : "true");
+      });
+    }
+    // v3.10.0：用第 i 格的道具
+    useItem(i) {
+      if (this.phase !== "run" || !this.is4) return;
+      let k = this.bag[i];
+      if (!k) return;
+      ((this.bag[i] = null), this.st.used++, rsRaceSfx.item(), this.flash(), this.bagDraw());
+      k === "drink"
+        ? ((this.boost = RS_RACE.drinkK), (this.boostT = RS_RACE.drinkT + this.ab.drink), this.say("能量飲！加速 🧃"))
+        : ((this.shieldT = RS_RACE.shieldT), this.say("護盾！", `${RS_RACE.shieldT} 秒內可以擋一次障礙 🛡️`));
+      this.sayT = 1.1;
     }
     shift(d) {
       if (this.phase !== "run" || !this.is4 || this.sprintOn) return;
@@ -40412,7 +40500,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         k = t.kind,
         ds = t.s - M.s,
         dl = Math.abs(rsFpLaneR(t.lane) - this.lat),
-        reach = this.ab.slot ? 1.35 : RS_RACE.reach;
+        reach = RS_RACE.reach;
       if (k === "star") {
         if (Math.abs(ds) > 0.8 || dl > reach || t.y > 1.25 + h) return;
         ((t.used = !0), (t.m.visible = !1), this.combo++, this.st.stars++, (this.st.maxCombo = Math.max(this.st.maxCombo, this.combo)), rsRaceSfx.star(this.combo));
@@ -40422,9 +40510,19 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
       if (k === "drink" || k === "shield") {
         if (Math.abs(ds) > 0.9 || dl > reach) return;
-        ((t.used = !0), (t.m.visible = !1), this.st.items++, rsRaceSfx.item(), this.flash());
-        k === "drink" ? ((this.boost = 0.35), (this.boostT = 3 + this.ab.drink), this.say("能量飲！加速 🧃")) : ((this.shieldT = 12), this.say("護盾！", "可以擋一次障礙 🛡️"));
+        // v3.10.0：放進道具欄，自己決定什麼時候用；滿了說一次，道具留在跑道上
+        let i = this.bag.indexOf(null);
+        if (i < 0) {
+          if (!t.full) {
+            ((t.full = 1), this.call("道具欄滿了！先用掉一個，才撿得起來", "", 1.8), rsRaceSfx.full());
+            this.bagEl && (this.bagEl.classList.remove("full"), void this.bagEl.offsetWidth, this.bagEl.classList.add("full"));
+          }
+          return;
+        }
+        ((t.used = !0), (t.m.visible = !1), (this.bag[i] = k), this.st.items++, rsRaceSfx.item(), this.bagDraw(i));
+        this.say(k === "drink" ? "撿到能量飲 🧃" : "撿到護盾 🛡️", "想用的時候，點左邊的道具");
         this.sayT = 1.1;
+        this.st.items === 1 && this.call(k === "drink" ? "能量飲：點一下，加速 3 秒" : `護盾：點一下，${RS_RACE.shieldT} 秒內擋一次障礙`, "", 2.2);
         return;
       }
       // 障礙：欄架、水坑可以跳過去；一排角錐太長，要換道
@@ -40438,7 +40536,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
       t.used = !0;
       if (this.shieldT > 0) {
-        ((this.shieldT = 0), this.say("護盾擋住了！"), (this.sayT = 0.9), this.flash());
+        ((this.shieldT = 0), this.st.blocks++, this.say("護盾擋住了！"), (this.sayT = 0.9), this.flash());
         return;
       }
       ((this.slowT = 1.2), (this.boost = 0), (this.boostT = 0), (this.combo = 0), this.st.hits++, (this.shakeT = 0.3), rsRaceSfx.hit());
@@ -40530,7 +40628,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         !this.slowMo && M.s >= this.len - 4.5 && ((this.slowMo = !0), (this.slowEnd = 0));
         if (M.s >= this.len) {
           ((this.time = this.clock - (M.s - this.len) / Math.max(M.v, 0.1)), (this.phase = "after"), (this.pt = 0), (this.slowEnd = this.clock + 0.55));
-          (this.feet.forEach((b) => (b.style.display = "none")), this.is4 && (this.laneBtns.forEach((b) => (b.style.display = "none")), (this.jumpBtn.style.display = "none")));
+          (this.feet.forEach((b) => (b.style.display = "none")), this.is4 && (this.laneBtns.forEach((b) => (b.style.display = "none")), (this.jumpBtn.style.display = "none"), (this.bagEl.style.display = "none")));
           let rank = 1 + this.riv.filter((r) => r.t && r.t < this.time).length,
             md = rsRaceMedal(this.len, this.time),
             nb = !this.best || this.time < this.best;
@@ -40595,6 +40693,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         S.pass ? `超車 ${S.pass} 次` : "",
         is4 ? `⭐ ${S.stars || 0} 顆，最高連擊 ×${S.maxCombo || 0}` : "",
         is4 && S.jumps ? `跳過 ${S.jumps} 個障礙` : "",
+        is4 && S.used ? `用了 ${S.used} 個道具` + (S.blocks ? `（護盾擋住 ${S.blocks} 次）` : "") : "",
         is4 && !S.hits ? "🛡️ 全程沒撞到" : "",
       ].filter(Boolean);
       let pay = (is4 ? F.capBase.r400 + F.r400N : F.capBase.r100 + F.r100N) <= RS_FP_QUIZ_CAP, // v3.8.0：代幣次數算整輪
@@ -40673,28 +40772,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       window.__fpRace === this && (window.__fpRace = null);
     }
   }
-  // 上司令臺拿貼紙（司令臺平常走不上去）
-  class PlStage extends PlBase {
-    constructor(w, tg, app) {
-      super(w, tg, app);
-      let A = gt.stage;
-      ((this.title = "司令臺"), (this.from = this.pl.position.clone()), (this.to = plV(tg.spot.x - 0.75, A.h, tg.spot.z + 0.35)), (this.camK = 3));
-      this.zf = A.z + A.d / 2;
-    }
-    ui() {
-      this.app.playTip("爬上司令臺……");
-    }
-    update(e) {
-      this.t += e;
-      let k = Math.min(1, this.t / 0.9),
-        p = this.from.clone().lerp(this.to, k);
-      ((p.y += Math.sin(k * Math.PI) * 0.45), this.pl.position.copy(p), this.pl.rotation.set(0, k < 1 ? Math.PI : 0, 0), sc(this.pl, e, k < 1, 1, { speed: 2.2 }));
-      this.cam(plV(this.to.x + 2.6, 3.1, this.zf + 6.2), plV(this.to.x, 1.9, this.to.z), e);
-      k >= 1 && !this.got && ((this.got = !0), rsFpCollect(this.app, this.tg.spot, !0));
-      this.t > 3 && !this.out && ((this.out = !0), setTimeout(() => this.app.play === this && this.app.exitPlay(), 0));
-    }
-  }
-  ((PL_GAMES.race = PlRace), (PL_GAMES.fpstage = PlStage));
+  // v3.10.0：司令臺走得上去，原本「上司令臺拿貼紙」的動畫（PlStage）拿掉
+  PL_GAMES.race = PlRace;
   window.__fpRaceFinish = PlRace.prototype.finish; // 測試用
 
   // ---------- 投 10 球（在投籃小遊戲裡按「挑戰：投 10 球」開始；投完由這裡出題） ----------
@@ -40802,7 +40881,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     api || (stage.style.display = "none");
   }
   window.__fpHoop = rsFpHoopEnd; // 測試用
-  window.__rsFp = { round: rsFpRoundGet, roundLeft: rsFpRoundLeft, roundSave: rsFpRoundSave, get: rsFpGet, save: rsFpSave, items: RS_FP_ITEMS, cats: RS_FP_CATS, stickers: RS_FP_STICKERS, spots: RS_FP_SPOTS, cos: rsFpCos, ab: rsFpAb, merge: rsFpMerge, raceAt: RS_FP_RACE_AT, trackPt: rsFpTrackPt, laneR: rsFpLaneR, start: rsFpStart, end: rsFpEnd, taskCoin: rsFpTaskCoin, on: rsFpOn, collect: rsFpCollect }; // 測試用
+  window.__rsFp = { round: rsFpRoundGet, roundLeft: rsFpRoundLeft, roundSave: rsFpRoundSave, get: rsFpGet, save: rsFpSave, items: RS_FP_ITEMS, cats: RS_FP_CATS, stickers: RS_FP_STICKERS, spots: RS_FP_SPOTS, cos: rsFpCos, ab: rsFpAb, merge: rsFpMerge, raceAt: RS_FP_RACE_AT, trackPt: rsFpTrackPt, laneR: rsFpLaneR, start: rsFpStart, end: rsFpEnd, taskCoin: rsFpTaskCoin, on: rsFpOn, collect: rsFpCollect, hint: rsFpHintText }; // 測試用
   // v3.4.0：平板畫面放大後縮不回來
   // 原因：連點兩下按鈕會讓 iPad 放大；而轉視角時擋掉了兩指縮放，學生就縮不回來。
   // 做法：1. 全頁不接受「點兩下放大」；2. 畫面已經放大時，不擋兩指縮放；3. 放大停住超過 1 秒，自動縮回原本大小。
@@ -41781,7 +41860,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
             h = Math.hypot(c, l),
             d = i;
           for (; d < h && n < this.max; )
-            (this._m.makeTranslation(a.x + (c * d) / h, 0.07, a.z + (l * d) / h).multiply(this._r),
+            (this._m.makeTranslation(a.x + (c * d) / h, rsGroundY(a.x + (c * d) / h, a.z + (l * d) / h) + 0.07, a.z + (l * d) / h).multiply(this._r),
               this.mesh.setMatrixAt(n++, this._m),
               (d += t));
           i = d - h;
@@ -41795,10 +41874,28 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   function X0(s) {
     let e = new Re();
     switch (s) {
-      case "flag": {
-        let t = gt.flagpole,
-          F = rsFlagMake(e, rsSchoolFlagTex(), 1.35, 0.9, 0.07, t.h - 1.6 - 0.45, 0, 1.3);
-        F.m.userData.noOutline = !0;
+      case "pots": {
+        // v3.10.0：旗桿只掛中華民國國旗（老師 12/3）。原本掛在國旗下方的校旗拿掉，改成旗座圓台（高 0.45 公尺）上的四盆小盆栽
+        let pot = Dt(12285504),
+          soil = Dt(6045997),
+          leaf = Dt(4889921),
+          fl = [15290212, 16041008, 16777215, 15628960];
+        for (let k = 0; k < 4; k++) {
+          let a = Math.PI / 4 + (k * Math.PI) / 2,
+            x = Math.cos(a) * 0.68,
+            z = Math.sin(a) * 0.68,
+            b = new ne(new Le(0.2, 0.15, 0.3, 12), pot);
+          (b.position.set(x, 0.6, z), e.add(b));
+          let d = new ne(new Le(0.18, 0.18, 0.03, 12), soil);
+          (d.position.set(x, 0.75, z), e.add(d));
+          let g = new ne(new dt(0.22, 10, 8), leaf);
+          (g.position.set(x, 0.92, z), g.scale.set(1, 0.85, 1), e.add(g));
+          for (let j = 0; j < 3; j++) {
+            let c = new ne(new dt(0.065, 8, 6), Dt(fl[(k + j) % 4])),
+              q = (j / 3) * Math.PI * 2 + k;
+            (c.position.set(x + Math.cos(q) * 0.13, 1.05, z + Math.sin(q) * 0.13), e.add(c));
+          }
+        }
         break;
       }
       case "flowers": {
@@ -42395,7 +42492,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       for (let t of e) this.addObstacle(t);
     }
     addObstacle(e) {
-      let t = this.radius,
+      let t = e.pad === void 0 ? this.radius : e.pad, // v3.10.0：司令臺的臺邊用比較小的距離（樓梯才走得過）
         n = { minX: e.minX - t, maxX: e.maxX + t, minZ: e.minZ - t, maxZ: e.maxZ + t };
       this.obstacles.push(n);
       let i = Math.max(0, Math.floor((n.minX - this.b.minX) / this.cell)),
@@ -42453,7 +42550,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
       return !0;
     }
-    findPath(e, t) {
+    findPath(e, t, retry) {
       if (((t = this.nearestFree(t.x, t.z)), this.clearLine(e, t))) return [e, t];
       let [n, i] = this.cellOf(e.x, e.z),
         [r, a] = this.cellOf(t.x, t.z),
@@ -42526,7 +42623,25 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           X < l[N] && ((l[N] = X), (h[N] = O), (g[N] = X + m(N)), A(N));
         }
       }
-      if (!M) return [e, t];
+      if (!M) {
+        // v3.10.0：人站在兩個障礙外圈之間的窄縫（例如司令臺前緣和站在臺前的人物之間），起點那一格被算成擋住、四周的格子也擋住，
+        // 原本就找不到路、直接朝目標直線走（撞到臺邊停住）。改成：先直線走到附近一個空的格子，再從那裡找路。
+        if (!retry) {
+          let best = null,
+            bd = 1 / 0;
+          for (let dz = -3; dz <= 3; dz++)
+            for (let dx = -3; dx <= 3; dx++) {
+              let cx = n + dx,
+                cz = i + dz;
+              if (cx < 0 || cz < 0 || cx >= o || cz >= this.rows || this.block[cz * o + cx]) continue;
+              let C = this.center(cx, cz),
+                dd = Math.hypot(C.x - e.x, C.z - e.z);
+              dd < bd && this.clearLine(e, C) && ((bd = dd), (best = C));
+            }
+          if (best) return [e, ...this.findPath(best, t, !0)];
+        }
+        return [e, t];
+      }
       let v = [];
       for (let O = p; O !== -1 && O !== u; O = h[O]) v.push(O);
       v.reverse();
@@ -42969,7 +43084,10 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         let n = new ce((e / this.w) * 2 - 1, -(t / this.h) * 2 + 1),
           i = new Vo();
         i.setFromCamera(n, this.camera);
-        let r = new E();
+        let r = new E(),
+          A = gt.stage;
+        // v3.10.0：先看有沒有點到司令臺臺上（高 A.h 的平面）
+        if (i.ray.intersectPlane(new fn(new E(0, 1, 0), -A.h), r) && Math.abs(r.x - A.x) < A.w / 2 && Math.abs(r.z - A.z) < A.d / 2) return { x: r.x, z: r.z };
         return i.ray.intersectPlane(new fn(new E(0, 1, 0), 0), r) ? { x: r.x, z: r.z } : null;
       }
       walkTo(e) {
