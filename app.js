@@ -19,7 +19,7 @@
   var RS_MOVE = { walk: 5, run: 1.7, accel: 10, decel: 14, turn: 12, maxTurn: 14, dead: 0.12, minJoy: 0.35, stride: 1.3 };
   var ut = {
     name: "操場中的數學",
-    appVersion: "3.10.0",
+    appVersion: "3.11.0",
     teacherPassword: "8642",
     questionsPerSession: 9,
     questionsPerSessionOptions: [8, 9, 10],
@@ -3995,7 +3995,7 @@
                 [`${qe(s.d)}×${qe(s.t)}`, "速率是用「除」的：距離÷時間。"],
                 [`${qe(s.d)}－${qe(s.t)}`, "速率是用除的：距離÷時間，不是相減。"],
               ],
-              "速率＝距離÷時間，表示每 1 單位時間移動多遠。",
+              `速率＝距離÷時間，表示${per}移動多遠。`,
               ["速率表示每 1 單位時間移動多遠。", "速率＝距離÷時間。", `距離是 ${qe(s.d)}，時間是 ${qe(s.t)}。`],
             ),
             rs6Num(
@@ -4037,6 +4037,8 @@
           { at: "equipment", d1: 180, t1: 3, d2: 100, t2: 2, u: "min" },
           { at: "volley", d1: 60, t1: 15, d2: 50, t2: 10, u: "s" },
           { at: "playground", d1: 8, t1: 4, d2: 9, t2: 3, u: "s" },
+          // v3.11.0（老師 12/8 選 D）：課本 P96「一樣快」（介文 60 公尺 10 秒、威衡 54 公尺 9 秒）。add：題號排在這一節原有題號後面
+          { at: "track", d1: 60, t1: 10, d2: 54, t2: 9, u: "s", add: "3.11.0" },
         ],
         standard: [
           { at: "track", d1: 100, t1: 20, d2: 150, t2: 25, u: "s" },
@@ -4045,6 +4047,7 @@
           { at: "stage", d1: 540, t1: 9, d2: 650, t2: 10, u: "min" },
           { at: "gazebo", d1: 90, t1: 20, d2: 70, t2: 14, u: "s" },
           { at: "volley", d1: 36, t1: 8, d2: 27, t2: 5, u: "s" },
+          { at: "stage", d1: 480, t1: 8, d2: 300, t2: 5, u: "min", add: "3.11.0" }, // v3.11.0：一樣快
         ],
         challenge: [
           { at: "track", d1: 400, t1: 64, d2: 300, t2: 50, u: "s" },
@@ -4064,7 +4067,8 @@
           v2 = rs7R(s.d2 / s.t2),
           fast = v1 > v2 ? p1 : p2,
           slow = v1 > v2 ? p2 : p1,
-          far = s.d1 > s.d2 ? p1 : p2;
+          far = s.d1 > s.d2 ? p1 : p2,
+          same = v1 === v2; // v3.11.0：兩個人一樣快
         return {
           context: `${p1}和${p2}${rs7ActOpen[s.at]}。${p1}用 ${qe(s.t1)} ${tu}${rs7V[s.at]}了 ${qe(s.d1)} ${du}，${p2}用 ${qe(s.t2)} ${tu}${rs7V[s.at]}了 ${qe(s.d2)} ${du}。`,
           scene: rs7Scene(s.at, `${p1} ${qe(s.d1)}${du}／${qe(s.t1)}${tu}`, `${p2} ${qe(s.d2)}${du}／${qe(s.t2)}${tu}`),
@@ -4087,17 +4091,29 @@
               `${qe(s.d2)}÷${qe(s.t2)}＝${qe(v2)}，${nm} ${qe(v2)} ${du}。`,
               ["速率＝距離÷時間。", `${qe(s.d2)}÷${qe(s.t2)}`, "＝□"],
             ),
-            rs6Pick(
-              "誰比較快？",
-              fast,
-              [
-                [slow, `${slow}的速率比較小，比較慢。`],
-                ["一樣快", "兩個人的速率不一樣。"],
-                ["沒辦法比較", "已經知道兩人的速率，比速率的大小就知道。"],
-              ],
-              `${p1}${nm} ${qe(v1)} ${du}，${p2}${nm} ${qe(v2)} ${du}，所以${fast}比較快。${far === fast ? "" : `（${far}的距離比較長，但不一定比較快。）`}`,
-              ["比速率：每 1 單位時間移動得越遠越快。", `${p1}是 ${qe(v1)}，${p2}是 ${qe(v2)}。`, "數字大的比較快。"],
-            ),
+            same
+              ? rs6Pick(
+                  "誰比較快？",
+                  "一樣快",
+                  [
+                    [p1, `兩個人${per}都${rs7V[s.at]} ${qe(v1)} ${du}，速率一樣。`],
+                    [p2, `兩個人${per}都${rs7V[s.at]} ${qe(v2)} ${du}，速率一樣。`],
+                    ["沒辦法比較", "已經知道兩人的速率，比速率的大小就知道。"],
+                  ],
+                  `${p1}和${p2}都是${nm} ${qe(v1)} ${du}，所以一樣快。（${far}的距離比較長，但不一定比較快。）`,
+                  ["比速率：每秒移動得越遠越快。", `${p1}是 ${qe(v1)}，${p2}是 ${qe(v2)}。`, "兩個數一樣大。"],
+                )
+              : rs6Pick(
+                  "誰比較快？",
+                  fast,
+                  [
+                    [slow, `${slow}的速率比較小，比較慢。`],
+                    ["一樣快", "兩個人的速率不一樣。"],
+                    ["沒辦法比較", "已經知道兩人的速率，比速率的大小就知道。"],
+                  ],
+                  `${p1}${nm} ${qe(v1)} ${du}，${p2}${nm} ${qe(v2)} ${du}，所以${fast}比較快。${far === fast ? "" : `（${far}的距離比較長，但不一定比較快。）`}`,
+                  ["比速率：每 1 單位時間移動得越遠越快。", `${p1}是 ${qe(v1)}，${p2}是 ${qe(v2)}。`, "數字大的比較快。"],
+                ),
           ],
         };
       },
@@ -4514,7 +4530,7 @@
           { at: "equipment", a: [90, 1.5], b: [150, 4.5], u: "min", txt: "器材車走兩段：第一段" },
         ],
       },
-      intro: () => "跑的速率會變，整段路平均起來每單位時間走多遠？",
+      intro: (s) => `跑的速率會變，整段路平均起來${rs7SpeedName[s.u][3]}走多遠？`,
       build(s) {
         let [nm, du, sym, per] = rs7SpeedName[s.u],
           tu = rs7Tu[s.u],
@@ -4657,7 +4673,7 @@
                           [`${per}靠近，靠近的就是${p1}的速率`, `${p2}也在往前走，兩人的速率要加起來。`],
                           ["距離不會變", "兩人都往對方走，距離會越來越小。"],
                         ],
-                  M === "same" ? "同方向：每單位時間拉開的距離＝速率的差。" : M === "opp" ? "反方向：每單位時間拉開的距離＝速率的和。" : "往對方走：每單位時間靠近的距離＝速率的和。",
+                  M === "same" ? `同方向：${per}拉開的距離＝速率的差。` : M === "opp" ? `反方向：${per}拉開的距離＝速率的和。` : `往對方走：${per}靠近的距離＝速率的和。`,
                   ["想像兩人都走了 1 單位時間。", M === "same" ? "快的人比慢的人多走了多少？" : "兩人一共走了多少？", M === "same" ? "用減的。" : "用加的。"],
                 ),
             rs6Num(
@@ -4665,7 +4681,7 @@
               rate,
               "公尺",
               [{ value: M === "same" ? sum : Math.abs(dif), text: M === "same" ? "同方向要用減的。" : M === "ring" ? "往相反方向跑，合起來的距離要用加的。" : "要把兩人的速率加起來。" }],
-              M === "same" ? "同方向時，每單位時間拉開的距離＝兩人速率的差。" : M === "opp" ? "反方向時，每單位時間拉開的距離＝兩人速率的和。" : "兩人每單位時間合起來走的距離＝兩人速率的和。",
+              M === "same" ? `同方向時，${per}拉開的距離＝兩人速率的差。` : M === "opp" ? `反方向時，${per}拉開的距離＝兩人速率的和。` : `兩人${per}合起來走的距離＝兩人速率的和。`,
               `${M === "same" ? `${qe(s.v1)}－${qe(s.v2)}` : `${qe(s.v1)}＋${qe(s.v2)}`}＝${qe(rate)} 公尺。`,
               [`${p1} ${qe(s.v1)}，${p2} ${qe(s.v2)}。`, M === "same" ? "速率差＝快－慢。" : "速率和＝兩個相加。", "＝□"],
             ),
@@ -4679,7 +4695,7 @@
                     { value: rs7R(s.D / Math.max(s.v1, s.v2)), text: "兩個人都在移動，要用速率和來算。" },
                     { value: rs7R(s.D * sum), text: "時間＝距離÷速率和。" },
                   ],
-              M === "same" || M === "opp" ? "距離＝每單位時間的變化×時間。" : "相遇時間＝距離÷速率和。",
+              M === "same" || M === "opp" ? `距離＝${per}的變化×時間。` : "相遇時間＝距離÷速率和。",
               M === "same" || M === "opp" ? `${qe(rate)}×${qe(s.t)}＝${qe(ans)} 公尺。${s.at === "track" && M === "same" && ans % 200 === 0 ? `剛好多跑 ${ans / 200} 圈，所以這時兩人又在同一個地方。` : ""}` : `${s.D}÷${qe(sum)}＝${qe(ans)} ${tu}。${M === "ring" ? "（兩人合起來跑完一圈時第一次碰到。）" : ""}`,
               M === "same" || M === "opp" ? [`${per}變化 ${qe(rate)} 公尺。`, `走了 ${qe(s.t)} ${tu}。`, `${qe(rate)}×${qe(s.t)}＝□`] : ["兩人合起來走完全部距離就會碰到。", `${per}合起來走 ${qe(sum)} 公尺。`, `${s.D}÷${qe(sum)}＝□`],
             ),
@@ -4689,7 +4705,7 @@
     }),
     Su7 = [V1, V2, V3, V4, V5, V6, V7, V8, V9, V10],
     Su = [$f, em, tm, nm, im, sm, rm, am, om];    Su = [$f, em, tm, nm, im, sm, rm, am, om];
-  var wc = { ratio: { version: "ratio-v6", types: Su }, sector: { version: "sector-v7", types: Su6 }, speed: { version: "speed-v3", types: Su7 } };
+  var wc = { ratio: { version: "ratio-v6", types: Su }, sector: { version: "sector-v7", types: Su6 }, speed: { version: "speed-v4", types: Su7 } };
   window.__RSBANK = { wc, ua, cm, ha };
   function is(s) {
     return wc[s] || null;
@@ -5109,10 +5125,12 @@
       rs1QNoMap = {};
       for (let s of RS1_SECTIONS) {
         let n = 0;
-        for (let tid of s.types) {
-          let T0 = vu(rs1UnitOf(tid), tid);
-          for (let lv of Xn) (T0.sets[lv] || []).forEach((_, i) => (rs1QNoMap[`${s.unit}.${tid}.${lv}.${i + 1}`] = `U${rs1UnitNo(s.unit)}-${s.id.split("-")[1]}-${String(++n).padStart(2, "0")}`));
-        }
+        // v3.11.0：後來加的數字組（add）排在這一節原有題號的後面，原有的題號都不變
+        for (let late of [!1, !0])
+          for (let tid of s.types) {
+            let T0 = vu(rs1UnitOf(tid), tid);
+            for (let lv of Xn) (T0.sets[lv] || []).forEach((st, i) => !!(st && st.add) === late && (rs1QNoMap[`${s.unit}.${tid}.${lv}.${i + 1}`] = `U${rs1UnitNo(s.unit)}-${s.id.split("-")[1]}-${String(++n).padStart(2, "0")}`));
+          }
       }
     }
     return rs1QNoMap[qid] || qid;
@@ -8319,6 +8337,213 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       } catch {}
     }
   }, 1e3);
+  // ===================== v3.11.0：第七單元三層提示改寫（老師 12/8 選 A） =====================
+  // 12/7 檢查發現：數字題第 3 層多半只有「＝□」（算式在第 2 層就寫完了），單位換算、相距的題目提示裡沒有這題的數字，
+  // 還有「1 單位時間」這種課本沒有的說法。照第六單元（v3.5.2）的做法重寫：
+  //   第 1 層看哪裡（題目裡要用的數）、第 2 層怎麼想（關係，用課本的說法）、第 3 層帶著做（算式，一行一步，最後留 □）。
+  //   選擇題第 3 層：畫面上劃掉兩個錯的選項（st.elim），留下最容易選錯的那一個。
+  // 題目、答案、選項、步驟都不動，只在出題後換掉 hints（原本的留在 hints0）。
+  var RS7H_N = (x) => qe(Math.round(x * 1e6) / 1e6);
+  var rs7hDp = (x) => (String(RS7H_N(x)).split(".")[1] || "").length;
+  // 除法：除數是小數 → 兩個數都乘以 10（或 100）；兩個數後面都有 0 → 一起去掉
+  function rs7hDiv(a, b) {
+    let N = RS7H_N,
+      k = rs7hDp(b);
+    if (k) {
+      let m = 10 ** k,
+        A = Math.round(a * m * 1e6) / 1e6,
+        B = Math.round(b * m);
+      return `${N(a)}÷${N(b)}\n除數是小數，兩個數都乘以 ${m}，答案一樣：\n${N(A)}÷${N(B)}＝□`;
+    }
+    if (Number.isInteger(a) && Number.isInteger(b) && a && b) {
+      let z = 0,
+        A = a,
+        B = b;
+      while (A % 10 === 0 && B % 10 === 0 && B > 10) ((A /= 10), (B /= 10), z++); // 除數不要變成 1（60÷10 就直接算）
+      if (z) return `${N(a)}÷${N(b)}\n兩個數都去掉 ${z} 個 0，答案一樣：\n${N(A)}÷${N(B)}＝□`;
+    }
+    return `${N(a)}÷${N(b)}＝□`;
+  }
+  // 乘法：有小數時，先不看小數點算，再點上小數點
+  function rs7hMul(a, b) {
+    let N = RS7H_N,
+      ka = rs7hDp(a),
+      kb = rs7hDp(b);
+    if (!ka && !kb) return `${N(a)}×${N(b)}＝□`;
+    let A = Math.round(a * 10 ** ka),
+      B = Math.round(b * 10 ** kb);
+    return `${N(a)}×${N(b)}\n先不看小數點：${A}×${B}＝${A * B}\n兩個數一共有 ${ka + kb} 位小數，從右邊數 ${ka + kb} 位點上小數點：□`;
+  }
+  var rs7hK = (x) => `乘以 1000，${rs7hDp(x) ? "小數點往右移 3 位" : "就是在後面加 3 個 0"}。\n${RS7H_N(x)}×1000＝□`;
+  var rs7hSub = (a, b) => (rs7hDp(a) || rs7hDp(b) ? "小數點對齊再減：\n" : "") + `${RS7H_N(a)}－${RS7H_N(b)}＝□`;
+  var rs7hAdd = (xs) => (xs.some((x) => rs7hDp(x)) ? "小數點對齊再加：\n" : "") + xs.map(RS7H_N).join("＋") + "＝□";
+  // 選擇題第 3 層要劃掉的兩個錯的選項：留下最容易選錯的那一個（keep）
+  function rs7hElim(st, keep) {
+    let bad = (st.choices || []).filter((c) => !c.correct),
+      k = keep ? bad.find((c) => keep(String(c.label))) : null,
+      out = bad.filter((c) => c !== k).slice(0, 2);
+    out.length === 2 && (st.elim = out.map((c) => String(c.label)));
+  }
+  function rs7hHints(id, s, q, st) {
+    let N = RS7H_N,
+      p = st.prompt || "",
+      num = st.kind === "number",
+      [p1, p2] = rs7Who[s.at] || ["甲", "乙"],
+      v = rs7V[s.at] || "走",
+      tv = rs7TV[s.at] || "走",
+      [nm, du, , per] = rs7SpeedName[s.u || "s"],
+      tu = rs7Tu[s.u || "s"],
+      E = (keep) => rs7hElim(st, keep);
+    if (id === "V1") {
+      let t1 = s.ms ? s.ms[0] * 60 + s.ms[1] : s.t1,
+        t2 = s.t2,
+        [fast, slow, tf, ts] = t1 < t2 ? [p1, p2, t1, t2] : [p2, p1, t2, t1];
+      if (/秒是幾秒/.test(p)) return [`先把 ${s.ms[0]} 分換成秒，再加 ${s.ms[1]} 秒。`, "1 分鐘＝60 秒。", `${s.ms[0]}×60＝${s.ms[0] * 60}\n${s.ms[0] * 60}＋${s.ms[1]}＝□`];
+      if (/要比什麼/.test(p)) return (E((l) => /越長/.test(l)), [`題目說：兩個人的距離都是 ${s.d} 公尺。`, "距離一樣，就看誰用的時間比較少。", "用的時間越短，越快。"]);
+      if (/誰比較快/.test(p)) return (E((l) => l === slow), [`${p1}用了 ${N(t1)} 秒，${p2}用了 ${N(t2)} 秒。`, "距離一樣，用的時間越短越快。", `${N(tf)} 秒比 ${N(ts)} 秒短，用 ${N(tf)} 秒的人比較快。`]);
+      if (/少用了幾秒/.test(p)) return [`${fast}用了 ${N(tf)} 秒，${slow}用了 ${N(ts)} 秒。`, "少用了幾秒，就是兩個時間相差多少：用長的時間減短的時間。", rs7hSub(ts, tf)];
+    }
+    if (id === "V2") {
+      let d1 = s.km ? s.km * 1000 : s.d1,
+        d2 = s.d2,
+        [far, near] = d1 > d2 ? [d1, d2] : [d2, d1],
+        slow = d1 > d2 ? p2 : p1,
+        tt = s.t >= 60 && s.t % 60 === 0 ? `${s.t / 60} 分鐘` : `${s.t} 秒`;
+      if (/公里是幾公尺/.test(p)) return [`把 ${N(s.km)} 公里換成公尺。`, `1 公里＝1000 公尺，${N(s.km)} 公里就是 ${N(s.km)} 個 1000 公尺。`, rs7hK(s.km)];
+      if (/要比什麼/.test(p)) return (E((l) => /越短/.test(l)), [`題目說：兩個人都用了 ${tt}。`, `時間一樣，就看誰${v}得比較遠。`, "距離越長，越快。"]);
+      if (/誰比較快/.test(p)) return (E((l) => l === slow), [`${p1}${v}了 ${N(d1)} 公尺，${p2}${v}了 ${N(d2)} 公尺。`, "時間一樣，距離越長越快。", `${N(far)} 公尺比 ${N(near)} 公尺長，${v}了 ${N(far)} 公尺的人比較快。`]);
+      if (/幾公尺/.test(p)) return [`${p1}${v}了 ${N(d1)} 公尺，${p2}${v}了 ${N(d2)} 公尺。`, "多了幾公尺，就是兩個距離相差多少：用長的距離減短的距離。", rs7hSub(far, near)];
+    }
+    if (id === "V3") {
+      let vv = s.d / s.t;
+      if (/怎麼算/.test(p)) return (E((l) => l === `${N(s.t)}÷${N(s.d)}`), [`距離是 ${N(s.d)} ${du}，時間是 ${N(s.t)} ${tu}。`, `速率就是平均${per}移動多遠。`, `速率＝距離÷時間，距離 ${N(s.d)} 寫在前面。`]);
+      if (num) return [`距離是 ${N(s.d)} ${du}，時間是 ${N(s.t)} ${tu}。`, "速率＝距離÷時間，距離寫在前面，時間寫在後面。", rs7hDiv(s.d, s.t)];
+      if (/怎麼寫/.test(p)) return (E((l) => l.startsWith(nm)), [`時間是用「${tu}」算的，距離是用「${du}」量的。`, "每秒移動多遠是秒速，每分鐘是分速，每小時是時速。", `用${tu}算的是${nm}；距離是${du}，記作 ${N(vv)} ${du}∕${rs7Per[s.u]}。`]);
+    }
+    if (id === "V4") {
+      let v1 = s.d1 / s.t1,
+        v2 = s.d2 / s.t2,
+        same = Math.abs(v1 - v2) < 1e-9,
+        slow = v1 > v2 ? p2 : p1,
+        far = s.d1 > s.d2 ? p1 : p2;
+      if (num && p.startsWith(p1)) return [`${p1}用 ${N(s.t1)} ${tu}${v}了 ${N(s.d1)} ${du}。`, `兩個人的距離和時間都不一樣，先算每個人${per}${v}多少：速率＝距離÷時間。`, rs7hDiv(s.d1, s.t1)];
+      if (num) return [`${p2}用 ${N(s.t2)} ${tu}${v}了 ${N(s.d2)} ${du}。`, "速率＝距離÷時間。", rs7hDiv(s.d2, s.t2)];
+      if (/誰比較快/.test(p))
+        return (
+          E((l) => (same ? l === far : l === slow)),
+          [`${p1}${per}${v} ${N(v1)} ${du}，${p2}${per}${v} ${N(v2)} ${du}。`, `比速率：${per}${v}得越遠，越快。`, same ? `兩個人${per}都是 ${N(v1)} ${du}，速率一樣。` : `${N(Math.max(v1, v2))} 比 ${N(Math.min(v1, v2))} 大，數字大的人比較快。`]
+        );
+    }
+    if (id === "V5") {
+      let D = s.v * s.t;
+      if (/怎麼算/.test(p)) return (E((l) => l === `${N(s.v)}÷${N(s.t)}`), [`${nm} ${N(s.v)} ${du}，花了 ${N(s.t)} ${tu}。`, `${nm} ${N(s.v)} ${du}，就是${per}${tv} ${N(s.v)} ${du}；${N(s.t)} ${tu}就是 ${N(s.t)} 個 ${N(s.v)}。`, "距離＝速率×時間，用乘的。"]);
+      if (num) return [`${nm} ${N(s.v)} ${du}，花了 ${N(s.t)} ${tu}。`, `距離＝速率×時間：${N(s.t)} 個 ${N(s.v)}。`, rs7hMul(s.v, s.t)];
+      if (/倍/.test(p)) return (E((l) => /\[f:/.test(l)), ["距離＝速率×時間。", `速率不變，只有時間變成 ${s.k} 倍。`, `時間×${s.k}，距離也×${s.k}：\n${N(D)}×${s.k}＝${N(D * s.k)}，是原來的 ${s.k} 倍。`]);
+    }
+    if (id === "V6") {
+      let tt = s.d / s.v,
+        K = s.k || 2;
+      if (/怎麼算/.test(p)) return (E((l) => l === `${N(s.v)}÷${N(s.d)}`), [`要${tv} ${N(s.d)} ${du}，${nm} ${N(s.v)} ${du}。`, `${per}${tv} ${N(s.v)} ${du}；${N(s.d)} 裡面有幾個 ${N(s.v)}，就要幾${tu}。`, `時間＝距離÷速率，距離 ${N(s.d)} 寫在前面。`]);
+      if (num) return [`距離是 ${N(s.d)} ${du}，${nm} ${N(s.v)} ${du}。`, "時間＝距離÷速率，距離寫在前面，速率寫在後面。", rs7hDiv(s.d, s.v)];
+      if (/倍/.test(p))
+        return (
+          E((l) => l === `也變成 ${K} 倍`), // 留下最常見的想法：以為時間也變成幾倍
+          ["時間＝距離÷速率。", `距離不變，速率變成 ${K} 倍，${per}走得比較多，時間會變少。`, `速率×${K}，時間就÷${K}：\n${N(tt)}÷${K}＝${N(tt / K)}，是原來的${K === 2 ? "一半" : ` [f:1/${K}]`}。`]
+        );
+    }
+    if (id === "V7") {
+      if (s.mpm) {
+        let vv = s.mpm / 60;
+        if (/怎麼算/.test(p)) return (E((l) => l === `${s.mpm}×60`), [`分速 ${s.mpm} 公尺，就是 1 分鐘走 ${s.mpm} 公尺。`, `1 分鐘＝60 秒。60 秒走 ${s.mpm} 公尺，1 秒走多少？`, `把 ${s.mpm} 公尺平分成 60 份，用除的：${s.mpm} 除以 60。`]);
+        if (num) return [`分速 ${s.mpm} 公尺。`, "1 分鐘＝60 秒，秒速＝分速÷60。", rs7hDiv(s.mpm, 60)];
+        if (/寫法/.test(p)) return (E((l) => /m\/min/.test(l)), [`秒速 ${N(vv)} 公尺，就是每秒走 ${N(vv)} 公尺。`, "m 是公尺，s 是秒，min 是分鐘，h 是小時。", `秒速用 m/s：${N(vv)} m/s。`]);
+      } else {
+        let m = s.kmh * 1000,
+          mpm = m / 60;
+        if (/每小時走多少公尺/.test(p)) return [`時速 ${N(s.kmh)} 公里，就是 1 小時走 ${N(s.kmh)} 公里。`, `1 公里＝1000 公尺，${N(s.kmh)} 公里就是 ${N(s.kmh)} 個 1000 公尺。`, rs7hK(s.kmh)];
+        if (/分速/.test(p)) return [`1 小時走 ${N(m)} 公尺。`, "1 小時＝60 分鐘，分速＝每小時走的公尺數÷60。", rs7hDiv(m, 60)];
+        if (/秒速/.test(p)) return [`分速 ${N(mpm)} 公尺。`, "1 分鐘＝60 秒，秒速＝分速÷60。", rs7hDiv(mpm, 60)];
+      }
+    }
+    if (id === "V8") {
+      let [a, b] = rs7Cmp[s.at],
+        ps = !!s.mps,
+        un = ps ? "秒速" : "分速",
+        m = s.kmh * 1000,
+        mpm = m / 60,
+        v1 = ps ? m / 3600 : mpm,
+        v2 = ps ? s.mps : s.mpm,
+        slow = v1 > v2 ? b : a;
+      if (num && /是多少公尺/.test(p))
+        return [
+          `${a}的時速是 ${N(s.kmh)} 公里，${b}用的是${un}。要把${a}也換成${un}。`,
+          ps ? "公里×1000 換成公尺；每小時÷60 換成每分鐘，再÷60 換成每秒。" : "公里×1000 換成公尺；每小時÷60 換成每分鐘。",
+          ps ? `${N(s.kmh)}×1000＝${N(m)}\n${N(m)}÷60＝${N(mpm)}\n${N(mpm)}÷60＝□` : `${N(s.kmh)}×1000＝${N(m)}\n${N(m)}÷60＝□`,
+        ];
+      if (/誰比較快/.test(p)) return (E((l) => l === slow), [`${a}：${un} ${N(v1)} 公尺。${b}：${un} ${N(v2)} 公尺。`, "單位一樣了，數字大的比較快。", `${N(Math.max(v1, v2))} 比 ${N(Math.min(v1, v2))} 大。`]);
+      if (num) return [`${a}：${un} ${N(v1)} 公尺。${b}：${un} ${N(v2)} 公尺。`, "多走幾公尺，用大的減小的。", rs7hSub(Math.max(v1, v2), Math.min(v1, v2))];
+    }
+    if (id === "V9") {
+      let segs = [s.a, s.b, s.c].filter(Boolean),
+        D = segs.reduce((x, y) => x + y[0], 0),
+        Tt = segs.reduce((x, y) => x + y[1], 0);
+      if (/一共移動/.test(p)) return [`每一段的距離：${segs.map((x) => N(x[0])).join("、")} ${du}。`, "一共移動的距離＝每一段的距離加起來。", rs7hAdd(segs.map((x) => x[0]))];
+      if (/一共用了/.test(p)) return [`每一段的時間：${segs.map((x) => N(x[1])).join("、")} ${tu}。`, "一共用的時間＝每一段的時間加起來。", rs7hAdd(segs.map((x) => x[1]))];
+      if (/平均/.test(p)) return [`一共 ${N(D)} ${du}，一共 ${N(Tt)} ${tu}。`, "平均速率＝總距離÷總時間。不是把每一段的速率加起來再平均。", rs7hDiv(D, Tt)];
+    }
+    if (id === "V10") {
+      let u = s.u || "s",
+        per10 = u === "min" ? "每分鐘" : "每秒",
+        one = u === "min" ? "1 分鐘" : "1 秒",
+        tu10 = u === "min" ? "分鐘" : "秒",
+        M = s.mode,
+        sum = s.v1 + s.v2,
+        dif = s.v1 - s.v2,
+        sp = `${p1}${per10}${v} ${N(s.v1)} 公尺，${p2}${per10}${v} ${N(s.v2)} 公尺。`;
+      if (!num && M === "ring")
+        return (E((l) => /相差/.test(l)), [`一圈 ${s.D} 公尺，兩人從同一個地方往相反方向跑。`, "兩人會在跑道的另一邊碰到。碰到的時候，兩人跑的路合起來是多長？", `合起來剛好是一圈，${s.D} 公尺。`]);
+      if (!num)
+        return (
+          E((l) => (M === "same" ? /速率的和/.test(l) : /速率的差/.test(l))),
+          M === "same"
+            ? [`兩人往同一個方向。${sp}`, `想像過了 ${one}：快的人比慢的人多走了多少？`, `多走的就是兩人速率的差：${N(s.v1)}－${N(s.v2)}。`]
+            : M === "opp"
+              ? [`兩人往相反方向。${sp}`, `想像過了 ${one}：兩人各走各的，離開了多遠？`, `離開的距離是兩人走的合起來：${N(s.v1)}＋${N(s.v2)}。`]
+              : [`兩人往對方走。${sp}`, `想像過了 ${one}：兩人一起往對方走，距離少了多少？`, `少掉的距離是兩人走的合起來：${N(s.v1)}＋${N(s.v2)}。`]
+        );
+      if (/兩人的距離變化|合起來跑多少/.test(p))
+        return [
+          sp,
+          M === "same" ? `同一個方向，${per10}拉開的是兩人速率的差：快的減慢的。` : M === "opp" ? `相反方向，${per10}拉開的是兩人速率的和。` : M === "meet" ? `往對方走，${per10}靠近的是兩人速率的和。` : `往相反方向跑，${per10}合起來跑的是兩人速率的和。`,
+          M === "same" ? rs7hSub(s.v1, s.v2) : rs7hAdd([s.v1, s.v2]),
+        ];
+      if (M === "same" || M === "opp") {
+        let rate = M === "same" ? dif : sum;
+        return [`${per10}拉開 ${N(rate)} 公尺，一共 ${N(s.t)} ${tu10}。`, `${one}拉開 ${N(rate)} 公尺，${N(s.t)} ${tu10}就拉開 ${N(s.t)} 個 ${N(rate)} 公尺。`, rs7hMul(rate, s.t)];
+      }
+      return [`${M === "ring" ? `一圈 ${s.D} 公尺` : `兩人相距 ${s.D} 公尺`}，${per10}合起來走 ${N(sum)} 公尺。`, `合起來走完 ${s.D} 公尺就會碰到：${s.D} 裡面有幾個 ${N(sum)}，就是幾${tu10}。`, rs7hDiv(s.D, sum)];
+    }
+    return null;
+  }
+  (function rs7hInstall() {
+    for (let T of Su7) {
+      let orig = T.build;
+      T.build = function (s) {
+        let q = orig.call(this, s);
+        try {
+          q.steps.forEach((st) => {
+            st.hints0 = st.hints; // 原本的提示（測試、對照用）
+            let h = rs7hHints(T.id, s, q, st);
+            h && h.length === 3 && h.every(Boolean) && (st.hints = h);
+          });
+        } catch (e) {
+          console.warn("第七單元提示改寫失敗", T.id, e);
+        }
+        return q;
+      };
+    }
+  })();
+  window.__rs7h = { hints: rs7hHints, div: rs7hDiv, mul: rs7hMul }; // 測試用
   function rsNeedPassword() {
     return Ti().requirePassword === !0;
   }
@@ -41339,6 +41564,54 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         for (let v = 0; v <= max; v += step) out.push(`<line x1="${X(v)}" y1="${ya - 5}" x2="${X(v)}" y2="${ya + 5}" stroke="#7d8a6e" stroke-width="2"/>`, txt(X(v), ya + 18, String(v), { size: 14, w: 500, anchor: "middle", fill: "#5b6b4c" }));
         out.push(txt(8, ya + 18, unit, { size: 14, w: 500, fill: "#5b6b4c" }));
         return box(`${who[0]} ${vals[0]} ${unit}、${who[1]} ${vals[1]} ${unit}`, T("div", { class: "rs-pic-svg", html: `<svg viewBox="0 0 400 150" width="100%" style="max-width:400px;display:block">${out.join("")}</svg>` }));
+      }
+      // v3.11.0（老師 12/8 選 D）：7-2 求速率、7-3 求距離、求時間：時間和距離畫成上下對齊的兩條數線（課本 P97、P99 的畫法）。
+      // 只看、不操作；要算的地方寫「？」，不畫出答案。
+      if ((t === "V3" || t === "V5" || t === "V6") && s.u && typeof rs7SpeedName !== "undefined") {
+        let du = rs7SpeedName[s.u][1],
+          tu = rs7Tu[s.u],
+          vb = rs7TV[s.at] || "走",
+          N = (x) => (typeof x === "number" ? qe(Math.round(x * 1e6) / 1e6) : x),
+          Q = "？",
+          cols = [[0, 0]],
+          end,
+          dots,
+          note;
+        if (t === "V3") ((end = [s.t, s.d]), s.t > 1 && cols.push([1, Q]), (dots = s.t > 2), (note = `${N(s.t)} ${tu}${vb}了 ${N(s.d)} ${du}，1 ${tu}${vb}多少？`));
+        if (t === "V5") {
+          for (let k = 1; k <= 3 && k < s.t; k++) cols.push([k, k * s.v]);
+          ((end = [s.t, Q]), (dots = cols.length < s.t), (note = `1 ${tu}${vb} ${N(s.v)} ${du}，${N(s.t)} ${tu}${vb}多少？`));
+        }
+        if (t === "V6") {
+          for (let k = 1; k <= 3 && k * s.v < s.d; k++) cols.push([k, k * s.v]);
+          ((end = [Q, s.d]), (dots = cols.length * s.v < s.d), (note = `1 ${tu}${vb} ${N(s.v)} ${du}，${N(s.d)} ${du}要幾${tu}？`));
+        }
+        let all = cols.concat(dots ? [["…", "…"]] : [], [end]),
+          x0 = 84,
+          x1 = 366,
+          // 有「…」時一格一格等距（課本的畫法）；沒有「…」時照數字的大小排（2 和 2.4 不會隔得跟 1 和 2 一樣遠）
+          key = (c) => (t === "V6" ? c[1] : c[0]),
+          X = (i) => (dots ? x0 + ((x1 - x0) * i) / (all.length - 1) : x0 + ((x1 - x0) * key(all[i])) / key(all[all.length - 1])),
+          yD = 46,
+          yT = 106,
+          out = [],
+          line = (y) => `<line x1="${x0 - 8}" y1="${y}" x2="${x1 + 8}" y2="${y}" stroke="#7d8a6e" stroke-width="2"/>`;
+        out.push(txt(6, yD - 8, "距離"), txt(6, yD + 12, du, { size: 13, w: 500, fill: "#5b6b4c" }), txt(6, yT - 8, "時間"), txt(6, yT + 12, tu, { size: 13, w: 500, fill: "#5b6b4c" }));
+        out.push(line(yD), line(yT));
+        // 第一格（0 到 1）塗色：1 秒（1 分鐘、1 小時）對到的那一段
+        all.length > 2 && out.push(`<line x1="${X(0)}" y1="${yD}" x2="${X(1)}" y2="${yD}" stroke="#c0392b" stroke-width="6" stroke-linecap="round"/>`, `<line x1="${X(0)}" y1="${yT}" x2="${X(1)}" y2="${yT}" stroke="#c0392b" stroke-width="6" stroke-linecap="round"/>`);
+        all.forEach(([tm, ds], i) => {
+          let x = X(i);
+          if (tm === "…") return out.push(txt(x, yD - 18, "…", { anchor: "middle", fill: "#5b6b4c" }), txt(x, yT + 20, "…", { anchor: "middle", fill: "#5b6b4c" }));
+          out.push(
+            `<line x1="${x}" y1="${yD + 8}" x2="${x}" y2="${yT - 8}" stroke="#c9cdbf" stroke-width="1.5" stroke-dasharray="4 4"/>`,
+            `<line x1="${x}" y1="${yD - 6}" x2="${x}" y2="${yD + 6}" stroke="#7d8a6e" stroke-width="2"/>`,
+            `<line x1="${x}" y1="${yT - 6}" x2="${x}" y2="${yT + 6}" stroke="#7d8a6e" stroke-width="2"/>`,
+            txt(x, yD - 18, N(ds), { anchor: "middle", fill: ds === Q ? "#c0392b" : "#2b2a26" }),
+            txt(x, yT + 20, N(tm), { anchor: "middle", fill: tm === Q ? "#c0392b" : "#2b2a26" }),
+          );
+        });
+        return box(note, T("div", { class: "rs-pic-svg", html: `<svg viewBox="0 0 400 140" width="100%" style="max-width:400px;display:block">${out.join("")}</svg>` }), T("p", { class: "rs-pic-note" }, note));
       }
       // 7-5 同向、反向：從同一個出發點，兩人往哪邊走、每秒（每分）走多少
       if (t === "V10" && (s.mode === "same" || s.mode === "opp") && sc.groups && sc.groups.length >= 2) {
