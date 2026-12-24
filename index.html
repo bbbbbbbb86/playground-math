@@ -82,6 +82,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 #stage { position: relative; grid-area: 1 / 1; min-width: 0; min-height: 0; overflow: hidden; background: var(--sky); }
 #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+/* 3.12.0：平板長按（投籃、盪鞦韆、搖桿）時，Safari 不要跳出選字或選單，否則按住會被中斷 */
+#overlay3d, #gl { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+#overlay3d input, #overlay3d textarea { -webkit-user-select: text; user-select: text; }
 #overlay3d { position: absolute; inset: 0; pointer-events: none; }
 #overlay3d > * { pointer-events: auto; }
 /* 搖桿和搖桿提示只是圖示，不能擋住手指（v0.8.4） */
@@ -180,6 +183,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 }
 @media (max-width: 420px) {
   .units { grid-template-columns: minmax(0, 1fr); }
+}
+/* v3.12.0：首頁只放做好的單元（三張卡片）：寬螢幕一排三張，窄螢幕一張一列 */
+.units.u3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (orientation: portrait), (max-width: 760px) {
+  .units.u3 { grid-template-columns: minmax(0, 1fr); max-width: 560px; }
 }
 .unit-btn {
   display: grid;
@@ -591,7 +599,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .say { width: 40px; height: 40px; }
 }
 </style>
-<link rel="stylesheet" href="pwa.css?v=3.11.0-2e3506ae">
+<link rel="stylesheet" href="pwa.css?v=3.12.0-93442fd6">
 </head>
 <body>
 <div id="app" class="mode-home">
@@ -603,7 +611,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 </div>
 <noscript>這個練習器需要開啟 JavaScript。</noscript>
 <script>window.__pgmLoadFail=function(){var d=document.createElement('div');d.className='pwa-loadfail';d.innerHTML='<div class="modal"><h2>練習器沒有載入</h2><p>可能是網路中斷。請連上網路後按「重新載入」。</p><button type="button" class="btn primary" onclick="location.reload()">重新載入</button></div>';document.body.appendChild(d);};</script>
-<script src="app.js?v=3.11.0-2e3506ae" defer onerror="window.__pgmLoadFail()"></script>
-<script src="pwa.js?v=3.11.0-2e3506ae" defer></script>
+<script src="app.js?v=3.12.0-93442fd6" defer onerror="window.__pgmLoadFail()"></script>
+<script src="pwa.js?v=3.12.0-93442fd6" defer></script>
 </body>
 </html>

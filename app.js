@@ -19,7 +19,7 @@
   var RS_MOVE = { walk: 5, run: 1.7, accel: 10, decel: 14, turn: 12, maxTurn: 14, dead: 0.12, minJoy: 0.35, stride: 1.3 };
   var ut = {
     name: "操場中的數學",
-    appVersion: "3.11.0",
+    appVersion: "3.12.0",
     teacherPassword: "8642",
     questionsPerSession: 9,
     questionsPerSessionOptions: [8, 9, 10],
@@ -60,7 +60,7 @@
       // 南側直道：7 道（內圈＝1），往東延伸到涼亭前；起跑線在司令臺正前方
       south: { lanes: 7, xEast: -46, xWest: 21.255, start: 3.2, finish: -40 },
     },
-    Un = { minX: -94.4, maxX: 58.2, minZ: -47.7, maxZ: 44.5 },
+    Un = { minX: -94.4, maxX: 58.2, minZ: -55.9, maxZ: 44.5 }, // v3.12.0：南邊放寬到校舍走廊和穿堂裡面（校舍以外的地方仍然只到 -47.7）
     gt = {
       stage: { x: 8, z: -39, w: 12, d: 6, h: 1.1, roofH: 6, stairW: 1.6, land: 1.4, label: "司令臺" }, // v3.10.0：可以走上去（樓梯 1.3→1.6 公尺寬、最上面平台 0.3→1.4 公尺深）
       equipment: { x: -66, z: -38, w: 1, d: 6, h: 4, label: "器材室" },
@@ -737,7 +737,7 @@
               ((F0) =>
                 a && a.hl && !(a.hl === "per" && a.kind === "choice" && (i.hints[i.step] || 0) < 2) ? { ...F0, hl: a.hl, reveal: (i.hints[i.step] || 0) >= 2, h: i.hints[i.step] || 0, ch: a.kind === "choice", cap: a.figcap } : a && a.figcap ? { ...F0, cap: a.figcap } : F0)(
                 // v3.6.0：前面答對算出來的數（例如半徑）更新到圖上
-                r.steps.slice(0, i.solved ? r.steps.length : i.step).reduce((F, x) => (x.figSet ? { ...F, ...x.figSet } : F), r.figure),
+                r.steps.slice(0, i.solved ? r.steps.length : i.step).reduce((F, x) => (x.figSet ? { ...F, ...x.figSet } : F), r.figure.kind === "corner" && (i.step > 0 || i.solved) ? { ...r.figure, known: !0 } : r.figure), // v3.12.0：牆角題第 1 步答對後，圖上才標 270°
               ),
             ),
           ),
@@ -6378,7 +6378,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       w.rsTeachers.push({ ...a, ch, ph: Math.random() * 6.28, talk: 0, near: !1, yaw: a.face, at: null });
     }
   }
-  // 待機：呼吸、眨眼（kit）＋視線慢慢轉動、重心左右換；男老師1 偶爾低頭看紀錄夾
+  // 待機：呼吸、眨眼、重心左右換（人物程式）＋視線；男老師1 偶爾低頭看紀錄夾
   function rsTeacherIdle(w, dt, t) {
     let list = (w.rsTeachers || []).slice(),
       main = w.npcs && w.npcs.teacher;
@@ -6391,11 +6391,21 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
         ((a.talk -= dt), rig.kit && rig.kit.talk(t, dt));
         continue;
       }
-      if (rig.kit && rig.kit._em) continue; // 正在做表情動作（揮手、點頭…）時，不要蓋掉頭的角度
-      rig.head.rotation.y = 0.35 * Math.sin(p) * Math.max(0, Math.sin(p * 0.37 + 1));
-      rig.head.rotation.x = a.main ? 0.32 * Math.max(0, Math.sin(p * 0.5)) ** 3 : 0.04 * Math.sin(p * 0.8);
-      rig.body.rotation.z = 0.018 * Math.sin(p * 0.6);
-      rig.body.position.x = 0.012 * Math.sin(p * 0.6);
+      // v3.12.0：呼吸、重心左右換、左右看由人物程式自己做；這裡只決定「在看哪裡」
+      // 男老師1 偶爾低頭看紀錄夾、寫幾筆；其他老師偶爾看向學生
+      if (rig.kit) {
+        let wr = a.main || (a.ch.userData.kitId || a.id) === "pe_male_01" ? Math.max(0, Math.sin(p * 0.5)) ** 2 : 0;
+        ((rig.kit.lookPitch = 0.42 * wr), (rig.kit.writing = wr > 0.35 && !w.reduced));
+        let yaw = 0;
+        if (w.mode === "explore" && w.player && w.player.visible) {
+          let dx = w.pos.x - a.ch.position.x,
+            dz = w.pos.z - a.ch.position.z,
+            d = Math.hypot(dx, dz),
+            rel = ((Math.atan2(dx, dz) - a.ch.rotation.y + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+          d < 12 && Math.abs(rel) < 1.35 && (Math.sin(p * 0.8) > -0.2 || d < 6) && ((yaw = rel * 0.8), (rig.kit.lookPitch *= 0.2));
+        }
+        rig.kit.lookYaw = yaw;
+      }
     }
     // v2.11.0：作答完回到操場後，補做一次表情動作（答對：學生歡呼、老師舉手鼓勵；答錯：學生抓頭）
     if (w._pendEm && w.mode === "explore" && !w.camTween) {
@@ -6728,6 +6738,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
   function rsCamOcc(w, a, b, m) {
     let t = 1;
     for (let i of w.occluders || []) {
+      if (i.sch && w.roofed) continue; // v3.12.0：人在校舍走廊、樓梯裡時，教室牆不擋鏡頭（牆是單面的，從裡面往外看得到操場）
       let box = (mm) => {
         if (i.kind === "tree") {
           let x = (i.minX + i.maxX) / 2,
@@ -6787,7 +6798,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     w.cameraPulled = w.occDist < len - 0.05;
     w.cameraPulled && w.debug && w.debug.cameraPulls++;
     let k = w.occDist / len,
-      gy = rsGroundY(a.x, a.z) + RS_CAM.ground;
+      gy = (w.camY === void 0 ? rsGroundY(a.x, a.z) : w.camY) + RS_CAM.ground;
     e.pos.set(a.x + dx * k, Math.max(gy, a.y + dy * k), a.z + dz * k);
   }
   // 每一格最後檢查：人物和鏡頭之間不能隔著建物；鏡頭不低於地面
@@ -6800,8 +6811,9 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     let a = RS_TMP.a.set(p.x, (p.y || 0) + H * RS_CAM.lookH, p.z),
       t = rsCamOcc(w, a, c, 0.05);
     t < 1 && (c.lerpVectors(a, c, Math.max(0.02, t - 0.03)), (w.debug.cameraClamps = (w.debug.cameraClamps || 0) + 1));
-    let gy = rsGroundY(c.x, c.z) + 0.3;
+    let gy = (w.camY > 0.9 ? w.camY : rsGroundY(c.x, c.z)) + 0.3;
     c.y < gy && (c.y = gy);
+    w.roofed && c.y > w.camY + 2.6 && (c.y = w.camY + 2.6);
   }
   // 探索時視野較寬，其他畫面（首頁、作答、遊樂設施）維持原本的 vn.fov
   function rsFov(w, dt) {
@@ -6837,7 +6849,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
   // ===================== v1.4.0：第六單元的圖形（作答面板 2D 圖＋3D 地上的形狀） =====================
   // 圖形設定 fig：
   //   sector { a, r, u }            扇形（圓心角 a°、半徑 r）
-  //   corner { r, r2, u }           牆角：270° 大扇形（＋牆另一頭小灑水器的 90° 小扇形）
+  //   corner { r, r2, u, known }    牆角：270° 大扇形（＋牆另一頭小灑水器的 90° 小扇形）；known＝第 1 步答對了，才標出 270°
   //   stadium { L, r, n, u }        長方形＋n 個半圓（n＝1 或 2）
   //   sqq { s, u }                  正方形扣掉 1/4 圓
   //   seg { r, u }                  1/4 圓扣掉三角形（弓形）
@@ -6943,7 +6955,9 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       out.push(`<circle cx="${cx}" cy="${cy}" r="5" fill="${C.red}"/>`);
       // v3.5.0：半徑的字放在往右那條半徑的下面（原本在左邊會壓到弧線）
       txt(cx + R / 2, cy + 16, `${f.r} ${u}`);
-      txt(cx - 20, cy + 22, "270°", { color: C.red, size: 14 });
+      // v3.12.0：270° 是第 1 步要自己想出來的，先只標牆角的直角；第 1 步答對以後才寫 270°
+      out.push(`<path d="M ${cx + 13} ${cy} L ${cx + 13} ${cy - 13} L ${cx} ${cy - 13}" fill="none" stroke="${C.red}" stroke-width="2"/>`);
+      f.known && txt(cx - 20, cy + 22, "270°", { color: C.red, size: 14 });
     } else if (f.kind === "stadium") {
       let n = f.n || 2,
         h = 110,
@@ -7046,7 +7060,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       let b = _e(0.9, 1.2, 0.9, wall, 0.45, 0.6, -0.45);
       G.add(b);
       f.r2 && sec((R * f.r2) / f.r, 0, 90, fillB, 0.9, 0, 0.03);
-      (lab("270°", -0.4, 0.3, 0.45), lab(`${f.r} ${u}`, -0.7, -0.2, 0.45));
+      lab(`${f.r} ${u}`, -0.7, -0.2, 0.45); // v3.12.0：場景裡不寫 270°，那是第 1 步的答案
     } else if (f.kind === "stadium") {
       let r = 1.1,
         L = 2.2;
@@ -7550,6 +7564,10 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
   };
   // v2.2.0 起始畫面（依老師給的構圖）：整個操場的鳥瞰當背景；左上角標題＋羽球；下方中間兩個膠囊按鈕（訪客體驗、學生登入），
   // 按鈕下方一行小字；上方一條天空與雲。教師設定、加入主畫面、全螢幕在右上角。
+  // 首頁上緣的天空和雲（裝飾）
+  function rsSkyDeco() {
+    return T("div", { class: "rs-sky", "aria-hidden": "true" }, T("i", { class: "rs-cloud c1" }), T("i", { class: "rs-cloud c2" }), T("i", { class: "rs-cloud c3" }), T("i", { class: "rs-cloud c4" }));
+  }
   function rsEntryHero(app, home) {
     rsEntryHeroCss();
     home.classList.add("rs-home-entry");
@@ -7558,14 +7576,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     old && old.replaceWith(T("div", { class: "units rs-units-anchor", "aria-hidden": "true" }));
     let brand = home.querySelector(".brand");
     brand && brand.remove();
-    let sky = T(
-      "div",
-      { class: "rs-sky", "aria-hidden": "true" },
-      T("i", { class: "rs-cloud c1" }),
-      T("i", { class: "rs-cloud c2" }),
-      T("i", { class: "rs-cloud c3" }),
-      T("i", { class: "rs-cloud c4" }),
-    );
+    let sky = rsSkyDeco();
     let title = T(
       "div",
       { class: "rs-ttlbox" },
@@ -7606,6 +7617,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
         ".rs-home-entry .home-bottom>*{pointer-events:auto}",
         ".rs-home-entry .foot{justify-content:flex-end;width:auto}.rs-units-anchor{display:block!important;width:0!important;height:0!important;margin:0!important;padding:0!important}",
         ".rs-entry-layout{position:absolute;inset:0;pointer-events:none}",
+        ".home:not(.rs-home-entry)>.brand,.home:not(.rs-home-entry)>.home-bottom{position:relative;z-index:1}",
         ".rs-entry-layout .rs-ttlbox,.rs-entry-layout .rs-ebtns{pointer-events:auto}",
         // 天空與雲（只是裝飾，不擋點擊）
         ".rs-sky{position:absolute;left:0;right:0;top:0;height:20%;background:linear-gradient(#7fbde6 0%,rgba(150,205,238,.85) 45%,rgba(190,224,244,0) 100%);pointer-events:none}",
@@ -9027,7 +9039,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       });
       let pg = T("input", { type: "checkbox", id: "allow-play", checked: rsPlayOn() });
       pg.addEventListener("change", () => {
-        ((e.playOff = !pg.checked), a(pg.checked ? "學生可以點遊樂設施和涼亭進去玩。" : "遊樂設施不開放，點了只會走過去。"));
+        ((e.playOff = !pg.checked), a(pg.checked ? "學生可以點遊樂設施和涼亭進去玩，也可以跳、做動作、坐下來。" : "遊樂設施不開放，點了只會走過去；跳和動作的按鈕也會收起來。"));
       });
       let fp = T("input", { type: "checkbox", id: "allow-free", checked: rsFpOn() });
       fp.addEventListener("change", () => {
@@ -9051,7 +9063,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
             T("label", { class: "ck" }, "每個小節題數 ", l),
             T("label", { class: "ck" }, h, "音效"),
             T("label", { class: "ck" }, d, "允許調整視角"),
-            T("label", { class: "ck" }, pg, "開放遊樂設施（溜滑梯、鞦韆、旋轉塔、投籃、涼亭）"),
+            T("label", { class: "ck" }, pg, "開放遊樂設施和動作（溜滑梯、鞦韆、旋轉塔、投籃、涼亭；跳、揮手、坐下……）"),
             T("label", { class: "ck" }, fp, "完成小節後開放自由活動（找貼紙、挑戰、代幣換造型）"),
             T("label", { class: "ck" }, "畫質 ", p),
           ),
@@ -9964,6 +9976,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
             }
             this.mode === "answer" && !Mi() && this.panel.handleKey(t) && t.preventDefault();
           }),
+          rsMoveKeys(this),
           this.goHome(),
           rs1Refresh().then(() => rs1Flush()));
       }
@@ -10013,7 +10026,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       }
       renderHome() {
         rsEntryCss();
-        let e = T("div", { class: "units" });
+        let e = T("div", { class: "units" + (xc.filter((u) => u.ready).length === 3 ? " u3" : "") });
         if (!RS_ENTRY.mode) {
           ((e = T("div", { class: "units rs-entry" })),
             e.append(
@@ -10034,6 +10047,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
             ));
         } else
         xc.forEach((n, i) => {
+          if (!n.ready) return; // v3.12.0：還沒有內容的單元先不放在首頁（綜合練習），做好再放
           e.append(
             T(
               "button",
@@ -10073,7 +10087,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
             ),
           ),
         );
-        RS_ENTRY.mode || rsEntryHero(this, t);
+        RS_ENTRY.mode ? (rsEntryHeroCss(), t.prepend(T("div", { class: "rs-entry-layout" }, rsSkyDeco()))) : rsEntryHero(this, t);
         RS_ENTRY.mode || t.append(rsQrButton()); // v3.1.0：首頁左下角的 QR code，點一下放大
         this.overlay.append(t);
       }
@@ -10210,6 +10224,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
                 "跑",
               )
             : null,
+          ...rsMoveBtns(this),
         );
         (this.overlay.append(r),
           this.overlay.append(i),
@@ -10222,7 +10237,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
           (this.minimap.visible = this.mapOpen && this.mode === "explore"));
       }
       hideNav() {
-        (this.removeOverlay(".camctl, .camctl-part"), (this.minimap.visible = !1));
+        (this.removeOverlay(".camctl, .camctl-part, .rs-emos, .rs-spot"), (this.minimap.visible = !1));
       }
       activateTask() {
         let e = this.session.prepare();
@@ -10297,8 +10312,8 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
           t = matchMedia("(pointer: coarse)").matches,
           n = Ei()
             ? t
-              ? "左手在左半邊拖曳移動（拉到外圈快走），右手同時在右半邊滑動轉鏡頭；右邊兩指捏合縮放；點地板也能走過去"
-              : "WASD 移動（按住 Shift 快走），按住右鍵拖曳轉鏡頭，滾輪縮放；點地板走過去，靠近遊樂設施按 E"
+              ? "左半邊拖曳：走路（拉到外圈快走）　右半邊滑動：轉視角、兩指縮放　點地板、樓梯或走廊也能走過去"
+              : "WASD 移動（Shift 快走）、右鍵拖曳轉視角、滾輪縮放；點地板或走廊走過去" + (rsPlayOn() ? "；E 玩設施、空白鍵跳、數字鍵做動作" : "")
             : t
               ? "點地板走過去，或按住畫面拖曳圈圈移動"
               : "點地板走過去，或用 WASD 移動",
@@ -10352,8 +10367,8 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       }
       updatePlayNear() {
         let ok = rsPlayOn() && this.session && (!this.session.done || this.free) && !(this.free && this.free.dash) && !this.bubble && !Mi() && !this.pendingPlay,
-          t = ok ? plNear(this.world.pos) : null,
-          el = this.overlay.querySelector(".play-near");
+          t = ok && this.world.footY() < 0.6 && !this.world.act && !rsSpotFirst(this.world) ? plNear(this.world.pos) : null,
+          el = this.overlay.querySelector(".play-near:not(.rs-spot)");
         if (!t) {
           el && el.remove();
           return;
@@ -10385,15 +10400,16 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
           rig = pl.userData.rig;
         (va(),
           this.hideBubble(),
-          this.removeOverlay(".hud, .coach, .toast, .camctl, .camctl-part, .play-near"),
+          this.removeOverlay(".hud, .coach, .toast, .camctl, .camctl-part, .play-near, .rs-emos"),
+          w.endAct(),
           this.pointer.reset(),
           this.keys.clear(),
           w.stop(),
           (this.minimap.visible = !1),
           (this.pendingPlay = null));
-        (pl.rotation.set(0, 0, 0), pl.position.set(0, 0, 0), (rig.body.position.y = 0), pl.updateMatrixWorld(!0));
+        (pl.rotation.set(0, 0, 0), pl.position.set(0, 0, 0), rig.kit ? rig.kit.reset() : (rig.body.position.y = 0), pl.updateMatrixWorld(!0));
         ((this.playHip = rig.legs[0].getWorldPosition(new E()).y), this.setMode("play"), (w.camTween = null));
-        (pl.position.set(w.pos.x, rsGroundY(w.pos.x, w.pos.z), w.pos.z), (pl.rotation.y = w.heading));
+        (pl.position.set(w.pos.x, w.footY(), w.pos.z), (pl.rotation.y = w.heading));
         let G = new PL_GAMES[tg.kind](w, tg, this),
           layer = T("div", { class: "play-layer", "aria-hidden": "true" }),
           fade = T("div", { class: "play-fade" }),
@@ -10459,6 +10475,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
           }
         }
         this.updatePlayNear();
+        rsSpotTick(this);
         if (this.free) return void rsFpFrame(this); // v3.2.0：自由活動沒有任務站，只處理貼紙和挑戰
         let e = this.world.distToStation();
         if (
@@ -32366,12 +32383,12 @@ void main() {
       skyTop: "#8cc2e6",
       skyHorizon: "#eef3ee",
       fog: 14937070,
-      track: "#ad4d38",
+      track: "#9b5040", // v3.12.0：依實景照片（褪色的磚紅）
       trackLine: 16513780,
       grass: "#7cb24c",
       grassDeep: "#5c973f",
       concrete: "#d3cfc6",
-      court: "#5b8a68",
+      court: "#6c846f", // v3.12.0：依實景照片（褪色的灰綠）
       courtLine: 16184554,
       wall: "#efe6d3",
       wallTrim: 13155750,
@@ -32386,7 +32403,7 @@ void main() {
       matGreen: 5214042,
       accentOrange: 15901498,
       accentTeal: 2792847,
-      outline: 0x3a3449, // v2.12.0：外框線從近黑的深藍改成較柔的深紫灰
+      outline: 0x39332f, // v3.12.0：外框線改成中性的深咖啡灰（實景的影子不偏紫）
       basketball: 14710831,
       seam: 3809812,
     },
@@ -32611,9 +32628,9 @@ void main() {
         let [s, e] = di(128),
           t = e.createRadialGradient(64, 64, 0, 64, 64, 64);
         return (
-          t.addColorStop(0, "rgba(40,36,80,0.55)"),
-          t.addColorStop(0.55, "rgba(40,36,80,0.25)"),
-          t.addColorStop(1, "rgba(40,36,80,0)"),
+          t.addColorStop(0, "rgba(46,40,36,0.55)"),
+          t.addColorStop(0.55, "rgba(46,40,36,0.25)"),
+          t.addColorStop(1, "rgba(46,40,36,0)"),
           (e.fillStyle = t),
           e.fillRect(0, 0, 128, 128),
           new tn(s)
@@ -32957,14 +32974,21 @@ vObjN = normalize(position);`,
     (r.position.set(0, 3.85, 0.65), (r.castShadow = !0), s.add(Fe(r, 1.1, !0)), s.add(Fe(_e(1.86, 0.08, 0.1, e, 0, 3.32, 0.65), 0.7)));
     let a = new ne(new Hn(0.23, 0.022, 8, 24), Te(14833451));
     ((a.rotation.x = Math.PI / 2), a.position.set(0, 3.38, 0.96), s.add(Fe(a, 0.8, !0)));
+    // v3.12.0：籃網改成菱形的網（上寬下窄），進球時會晃
     let o = [],
-      c = 12;
-    for (let h = 0; h < c; h++) {
-      let d = (h / c) * Math.PI * 2,
-        u = ((h + 0.5) / c) * Math.PI * 2;
-      o.push(new E(Math.cos(d) * 0.23, 0, Math.sin(d) * 0.23), new E(Math.cos(u) * 0.15, -0.42, Math.sin(u) * 0.15));
-    }
+      c = 12,
+      rows = [[0.228, 0], [0.196, -0.11], [0.166, -0.22], [0.146, -0.33], [0.15, -0.44]],
+      pt = (r, h) => {
+        let d = ((h + (r % 2) * 0.5) / c) * Math.PI * 2;
+        return new E(Math.cos(d) * rows[r][0], rows[r][1], Math.sin(d) * rows[r][0]);
+      };
+    for (let r = 0; r < rows.length - 1; r++)
+      for (let h = 0; h < c; h++) {
+        let q = r % 2 ? [h, h + 1] : [h, h - 1];
+        for (let k of q) o.push(pt(r, h), pt(r + 1, k));
+      }
     let l = new Ro(new it().setFromPoints(o), new jr({ color: 16777215 }));
+    s.userData.net = l;
     return (l.position.copy(a.position), s.add(l), s.add(Dn(2.4, 3, 0.9)), s);
   }
   function xf(s = 1, e = 1) {
@@ -33023,7 +33047,7 @@ vObjN = normalize(position);`,
   function Ch(s, e) {
     let t = q0(),
       n = t.clone();
-    return (t.image && t.image.width && (n.needsUpdate = !0), vf.push(n), n.repeat.set(s, e), new Ct({ map: n }));
+    return (t.image && t.image.width && (n.needsUpdate = !0), vf.push(n), n.repeat.set(s, e), new Ct({ map: n, color: 0xeef0ea }));
   }
   function bf(s, e) {
     let t = new ne(new Qe(s, e), Ch(s / 6, e / 6));
@@ -33097,6 +33121,11 @@ normal = normalize( vNormal );`,
     setWind(e) {
       this.uniforms.uWind.value = e ? 1 : 0;
     }
+    show(on) {
+      if (this.on === on) return;
+      this.on = on;
+      for (let t of this.tiles.values()) t.visible = on;
+    }
     short(e, t) {
       return this.shortZones.some((n) => e > n.minX && e < n.maxX && t > n.minZ && t < n.maxZ);
     }
@@ -33161,7 +33190,7 @@ normal = normalize( vNormal );`,
         if (this.tiles.has(c)) continue;
         let [l, h] = c.split(",").map(Number),
           d = this.makeTile(l, h);
-        d ? (this.scene.add(d), this.tiles.set(c, d)) : this.tiles.set(c, { dispose() {} });
+        d ? ((d.visible = this.on !== !1), this.scene.add(d), this.tiles.set(c, d)) : this.tiles.set(c, { dispose() {} });
       }
     }
     get bladeCount() {
@@ -33212,7 +33241,7 @@ normal = normalize( vNormal );`,
     for (let b of rsStageWalls(t)) e.push(b); // v3.10.0：司令臺可以走上去（兩側後半段樓梯）
     (e.push(At("annex", "structure", s.annex.x, s.annex.z, s.annex.w, s.annex.d, { h: s.annex.h })),
       e.push(At("rack", "structure", s.rack.x, s.rack.z, s.rack.w + 0.3, s.rack.d + 0.3, { h: s.rack.h })),
-      e.push(At("school", "structure", s.school.x, s.school.z, s.school.w, s.school.d, { h: s.school.h })),
+      e.push(...rsSchoolFoot()), // v3.12.0：校舍一樓走廊、穿堂走得進去，教室和樓梯底下擋住
       e.push(At("flagpole", "pole", s.flagpole.x, s.flagpole.z, 2, 2, { h: 1 })),
       e.push(At("board", "structure", RS_BOARD.x, RS_BOARD.z, RS_BOARD.w + 1.2, 1.2, { h: 4 })));
     s.hoops.forEach((h, i) => e.push(At(`hoop${i + 1}`, "pole", h.x, h.z + (h.face === "S" ? 0.2 : -0.2), 1.5, 2.2, { h: 4 })));
@@ -33225,7 +33254,7 @@ normal = normalize( vNormal );`,
       e.push(At("gazebo-w", "pole", g.x + hs - 0.15, g.z, 0.3, g.w - 1.2, { h: 1.1 })));
     for (let b of rsComboBoxes(s)) e.push(At(b.id, "structure", b.x, b.z, b.w, b.d, { h: b.h }));
     for (let k of ["swings", "spinnet"]) e.push(At(k, "pole", s[k].x, s[k].z, s[k].w, s[k].d, { h: 3 }));
-    e.push(At("bigtree", "tree", s.bigtree.x, s.bigtree.z, s.bigtree.w, s.bigtree.d, { h: 7.5, crown: 3.4 }));
+    e.push(At("bigtree", "tree", s.bigtree.x, s.bigtree.z, 1.9, 1.9, { h: 7.5, crown: 3.4, pad: 0.4 })); // v3.12.0：兩層木平台可以站上去，只有樹幹的花臺擋路
     s.volleys.forEach((v, j) => rsVolleyPosts(v).forEach(([x, z], i) => e.push(At(`volley${j + 1}-post${i}`, "pole", x, z, 0.5, 0.5, { h: 2.5 }))));
     e.push(At("gate", "pole", s.gate.x, s.gate.z, s.gate.w, s.gate.d, { h: 3 }));
     e.push(At("gate2", "pole", s.gate2.x, s.gate2.z, s.gate2.w, s.gate2.d, { h: 3 }));
@@ -33435,9 +33464,9 @@ normal = normalize( vNormal );`,
     tile: "#e8eae6",
     woodTile: "#c8b596",
     woodDark: "#8c6249",
-    steel: 7227980,
+    steel: 0x5f4a45,
     canopy: 13625572,
-    rubber: "#4f6b58",
+    rubber: "#526e60",
     wallSky: "#b7ddf3",
     wallGrass: "#5fae7c",
     palmTrunk: 13618370,
@@ -33473,7 +33502,7 @@ normal = normalize( vNormal );`,
         pts = [];
       for (let i = 0; i < N; i++) pts.push([rnd() * W, rnd() * W, (rnd() - 0.5) * 0.14]);
       let img = g.createImageData(W, W),
-        base = [132, 137, 144],
+        base = [152, 158, 168],
         seam = [216, 208, 182];
       for (let y = 0; y < W; y++)
         for (let x = 0; x < W; x++) {
@@ -33556,43 +33585,93 @@ normal = normalize( vNormal );`,
       for (let y = 0; y < W; y += 16) ((g.fillStyle = Yr(RS.woodDark, (r() - 0.5) * 0.18)), g.fillRect(0, y, W, 15));
       Kr(g, W, r, 2e3, "rgba(255,230,200,1)", "rgba(40,20,10,1)", 0.15);
     });
-  // 司令臺背板：原創的簡化插畫（不使用學校布條原圖）
+  // 司令臺背板：原創的簡化插畫（不使用學校布條原圖）。v3.12.0 重畫：太陽、彩虹、校舍剪影、六個穿校服的小朋友
   var rsBannerTex = () =>
-    rsTex("rsBanner", 512, 160, (g, W, H) => {
-      let sky = g.createLinearGradient(0, 0, 0, H);
-      (sky.addColorStop(0, "#7cc7e8"), sky.addColorStop(1, "#d9f0f7"), (g.fillStyle = sky), g.fillRect(0, 0, W, H));
-      g.fillStyle = "#ffffff";
-      for (let [x, y, s] of [
-        [90, 30, 16],
-        [300, 22, 20],
-        [430, 40, 14],
-      ])
-        (g.beginPath(), g.arc(x, y, s, 0, 7), g.arc(x + s, y + 4, s * 0.8, 0, 7), g.arc(x - s, y + 5, s * 0.7, 0, 7), g.fill());
-      ((g.fillStyle = "#86c75a"), g.beginPath(), g.moveTo(0, 110), g.quadraticCurveTo(W / 2, 70, W, 105), g.lineTo(W, H), g.lineTo(0, H), g.fill());
-      let r = Qi(93),
-        cols = ["#e8453c", "#f5b82e", "#e85aa2", "#3b6fd8", "#ffffff"];
-      for (let i = 0; i < 70; i++) {
+    rsTex("rsBanner", 1024, 296, (g, W, H) => {
+      let sky = g.createLinearGradient(0, 0, 0, H),
+        r = Qi(93),
+        circ = (x, y, a, c) => ((g.fillStyle = c), g.beginPath(), g.arc(x, y, a, 0, 7), g.fill());
+      (sky.addColorStop(0, "#6fbbe2"), sky.addColorStop(0.75, "#d3ecf4"), sky.addColorStop(1, "#f7f1d6"), (g.fillStyle = sky), g.fillRect(0, 0, W, H));
+      // 太陽、彩虹
+      (circ(900, 66, 62, "rgba(255,240,180,0.45)"), circ(900, 66, 42, "#ffd35a"));
+      ["#e8604c", "#f3a13f", "#f6d74f", "#7fc065", "#5aa6dd", "#8f79c9"].forEach((c, i) => ((g.strokeStyle = c), (g.globalAlpha = 0.75), (g.lineWidth = 11), g.beginPath(), g.arc(W / 2, 330, 300 - i * 11, Math.PI, 0), g.stroke()));
+      g.globalAlpha = 1;
+      for (let [x, y, s] of [[120, 56, 26], [330, 40, 19], [660, 52, 22]]) for (let [dx, dy, k] of [[0, 0, 1], [1.1, 0.25, 0.8], [-1.1, 0.25, 0.74], [2, 0.45, 0.5]]) circ(x + dx * s, y + dy * s, s * k, "#ffffff");
+      // 遠處的校舍和樹
+      ((g.fillStyle = "#e9e2cf"), g.fillRect(360, 128, 300, 72), (g.fillStyle = "#b9563f"), g.fillRect(352, 120, 316, 10));
+      for (let y = 0; y < 2; y++) for (let x = 0; x < 9; x++) ((g.fillStyle = "#8fb7cc"), g.fillRect(374 + x * 32, 138 + y * 28, 20, 16));
+      for (let i = 0; i < 12; i++) i > 3 && i < 8 ? 0 : circ(30 + i * 88, 182 + (i % 2) * 8, 30 + (i % 3) * 6, i % 2 ? "#6fae5c" : "#86bd66");
+      ((g.fillStyle = "#8dc561"), g.beginPath(), g.moveTo(0, 206), g.quadraticCurveTo(W / 2, 168, W, 204), g.lineTo(W, H), g.lineTo(0, H), g.fill());
+      ((g.fillStyle = "#79b552"), g.beginPath(), g.moveTo(0, 252), g.quadraticCurveTo(W * 0.4, 230, W, 256), g.lineTo(W, H), g.lineTo(0, H), g.fill());
+      // 小朋友：大頭、校服、舉手
+      let kid = (x, y, k, hair, pose) => {
+        let s = 1.12 + k * 0.04;
+        (g.save(), g.translate(x, y), g.scale(s, s), (g.lineCap = "round"));
+        ((g.strokeStyle = "#f0c8a4"), (g.lineWidth = 7));
+        for (let q of [-1, 1]) (g.beginPath(), g.moveTo(q * 15, 6), pose === q || pose === 2 ? g.lineTo(q * 31, -24) : g.lineTo(q * 25, 26), g.stroke(), g.beginPath(), g.moveTo(q * 7, 52), g.lineTo(q * (pose === 2 ? 14 : 8), 82), g.stroke());
+        ((g.strokeStyle = "#2b2c33"), (g.lineWidth = 8));
+        for (let q of [-1, 1]) (g.beginPath(), g.moveTo(q * (pose === 2 ? 11 : 8), 68), g.lineTo(q * (pose === 2 ? 14 : 8), 82), g.stroke(), (g.fillStyle = "#ffffff"), g.beginPath(), g.ellipse(q * (pose === 2 ? 16 : 10), 87, 9, 5, 0, 0, 7), g.fill());
+        ((g.fillStyle = "#f3ecc2"), g.beginPath(), g.moveTo(-14, -2), g.lineTo(14, -2), g.lineTo(17, 36), g.lineTo(-17, 36), g.fill());
+        ((g.fillStyle = "#2f9150"), g.beginPath(), g.moveTo(-7, -4), g.lineTo(-21, 4), g.lineTo(-18, 17), g.lineTo(-11, 14), g.fill(), g.beginPath(), g.moveTo(7, -4), g.lineTo(21, 4), g.lineTo(18, 17), g.lineTo(11, 14), g.fill());
+        (g.fillRect(-17, 36, 34, 17), circ(0, -26, 23, "#f3cfac"));
+        ((g.fillStyle = "#2a2321"), g.beginPath(), g.arc(0, -29, 24, Math.PI * 0.98, Math.PI * 2.02), g.fill());
+        if (hair === 1) (circ(-25, -26, 9, "#2a2321"), circ(25, -26, 9, "#2a2321"));
+        if (hair === 2) (g.fillRect(-24, -30, 8, 24), g.fillRect(16, -30, 8, 24));
+        for (let q of [-1, 1]) (circ(q * 8, -23, 3, "#2a2321"), circ(q * 13, -16, 3.6, "rgba(238,140,120,0.7)"));
+        ((g.strokeStyle = "#b0564e"), (g.lineWidth = 2.4), g.beginPath(), g.arc(0, -17, 6, 0.25, Math.PI - 0.25), g.stroke(), g.restore());
+      };
+      [[110, 0, 1], [270, 2, -1], [420, 1, 2], [600, 0, 2], [760, 2, 1], [912, 1, -1]].forEach(([x, h, p], i) => kid(x, 178 + (i % 2) * 8, i % 3, h, p));
+      let cols = ["#e8453c", "#f5b82e", "#e85aa2", "#ffffff", "#8f79c9"];
+      for (let i = 0; i < 110; i++) {
         let x = r() * W,
-          y = 128 + r() * 30;
-        ((g.fillStyle = "#3f8f3a"), g.fillRect(x, y - 10, 2, 12), (g.fillStyle = cols[i % 5]), g.beginPath(), g.arc(x + 1, y - 11, 4, 0, 7), g.fill());
-      }
-      for (let i = 0; i < 6; i++) {
-        let x = 60 + i * 78,
-          y = 62 + (i % 2) * 6;
-        ((g.fillStyle = "#f4d2b2"), g.beginPath(), g.arc(x, y, 11, 0, 7), g.fill());
-        ((g.fillStyle = "#4a3326"), g.beginPath(), g.arc(x, y - 4, 11, Math.PI, 0), g.fill());
-        ((g.fillStyle = "#f1e27a"), g.fillRect(x - 10, y + 11, 20, 20), (g.fillStyle = "#3c9a4a"), g.fillRect(x - 10, y + 11, 20, 6));
-        (g.fillRect(x - 9, y + 31, 18, 10), (g.fillStyle = "#4a3326"), g.fillRect(x - 7, y + 41, 5, 9), g.fillRect(x + 2, y + 41, 5, 9));
+          y = 262 + r() * 30,
+          s = 2.4 + r() * 2;
+        for (let q = 0; q < 5; q++) circ(x + Math.cos(q * 1.257) * s, y + Math.sin(q * 1.257) * s, s * 0.75, cols[i % 5]);
+        circ(x, y, s * 0.6, "#f7d65c");
       }
     });
+  // 圍牆彩繪：藍天白雲、遠山、草地和小樹（v3.12.0；原本只有兩色漸層）
   var rsMuralTex = () =>
-    rsTex("rsMural", 512, 128, (g, W, H) => {
-      let r = Qi(94);
-      ((g.fillStyle = RS.wallSky), g.fillRect(0, 0, W, H), Fo(g, W, r, 12, RS.wallSky, 0.12, 0.5));
-      let grd = g.createLinearGradient(0, 56, 0, 86);
-      (grd.addColorStop(0, "rgba(95,174,124,0)"), grd.addColorStop(1, RS.wallGrass), (g.fillStyle = grd), g.fillRect(0, 56, W, 30));
-      ((g.fillStyle = RS.wallGrass), g.fillRect(0, 86, W, 42));
-      for (let i = 0; i < 14; i++) ((g.globalAlpha = 0.06 + r() * 0.1), (g.fillStyle = "#3d4a45"), g.fillRect(r() * W, r() * 30, 2 + r() * 3, 20 + r() * 50));
+    rsTex("rsMural", 1024, 192, (g, W, H) => {
+      let r = Qi(94),
+        sky = g.createLinearGradient(0, 0, 0, H * 0.62),
+        wrap = (x, f) => [-W, 0, W].forEach((o) => f(x + o));
+      (sky.addColorStop(0, "#94c6e8"), sky.addColorStop(1, "#cfe6f0"), (g.fillStyle = sky), g.fillRect(0, 0, W, H));
+      // 白雲
+      for (let i = 0; i < 7; i++) {
+        let x = (i + 0.2 + r() * 0.6) * (W / 7),
+          y = 24 + r() * 34,
+          s = 13 + r() * 9;
+        ((g.fillStyle = "rgba(255,255,255,0.92)"), wrap(x, (q) => { for (let [dx, dy, k] of [[0, 0, 1], [1.1, 0.22, 0.8], [-1.1, 0.25, 0.74], [2, 0.46, 0.5], [-1.9, 0.48, 0.46], [0.5, -0.42, 0.7]]) (g.beginPath(), g.arc(q + dx * s, y + dy * s, s * k, 0, 7), g.fill()); }));
+      }
+      // 遠山、草坡
+      let hill = (y0, a, n, c) => {
+        ((g.fillStyle = c), g.beginPath(), g.moveTo(0, H));
+        for (let x = 0; x <= W; x += 8) g.lineTo(x, y0 - a * (0.5 + 0.5 * Math.sin((x / W) * Math.PI * 2 * n + n)) - a * 0.35 * Math.sin((x / W) * Math.PI * 4 * n));
+        (g.lineTo(W, H), g.fill());
+      };
+      (hill(H * 0.56, 24, 2, "#9fc6bb"), hill(H * 0.63, 18, 3, "#86b98d"), hill(H * 0.72, 12, 2, "#6fac78"));
+      // 小樹
+      for (let i = 0; i < 11; i++) {
+        let x = (i + r() * 0.8) * (W / 11),
+          y = H * (0.66 + r() * 0.08),
+          s = 10 + r() * 9;
+        wrap(x, (q) => ((g.fillStyle = "#7a5b40"), g.fillRect(q - 1.6, y, 3.2, s * 1.1), (g.fillStyle = i % 3 ? "#4f9163" : "#7cab4f"), g.beginPath(), g.arc(q, y - s * 0.4, s, 0, 7), g.arc(q + s * 0.7, y, s * 0.7, 0, 7), g.arc(q - s * 0.7, y, s * 0.66, 0, 7), g.fill()));
+      }
+      let gr = g.createLinearGradient(0, H * 0.72, 0, H);
+      (gr.addColorStop(0, "rgba(99,173,128,0)"), gr.addColorStop(0.4, "#63ad80"), gr.addColorStop(1, "#549a70"), (g.fillStyle = gr), g.fillRect(0, H * 0.72, W, H * 0.28));
+      // 小花
+      let cs = ["#ffffff", "#f7d65c", "#f39ab0", "#e98455", "#c7a5e0"];
+      for (let i = 0; i < 90; i++) {
+        let x = r() * W,
+          y = H * 0.8 + r() * H * 0.18,
+          s = 1.8 + r() * 1.8;
+        g.fillStyle = cs[i % 5];
+        for (let q = 0; q < 5; q++) (g.beginPath(), g.arc(x + Math.cos(q * 1.257) * s, y + Math.sin(q * 1.257) * s, s * 0.75, 0, 7), g.fill());
+        ((g.fillStyle = "#f2b33d"), g.beginPath(), g.arc(x, y, s * 0.6, 0, 7), g.fill());
+      }
+      // 牆面的歲月痕跡
+      for (let i = 0; i < 40; i++) ((g.globalAlpha = 0.03 + r() * 0.05), (g.fillStyle = "#4a5a55"), g.fillRect(r() * W, 0, 2 + r() * 4, 20 + r() * 80));
       g.globalAlpha = 1;
     });
   var rsBareTex = () =>
@@ -33629,7 +33708,10 @@ normal = normalize( vNormal );`,
   function rsGroundPlane(tex, x0, x1, z0, z1, y, tile, mat) {
     let w = x1 - x0,
       d = z1 - z0,
-      m = new ne(new Qe(w, d), mat || Te(16777215, { map: rsRep(tex, w / tile, d / tile) }));
+      map = mat ? null : rsRep(tex, w / tile, d / tile);
+    // v3.12.0：花紋照操場座標對齊，兩塊地面接在一起時才看不到接縫
+    map && map.offset.set((x0 / tile) % 1, (-z1 / tile) % 1);
+    let m = new ne(new Qe(w, d), mat || Te(16777215, { map }));
     return ((m.rotation.x = -Math.PI / 2), m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2), (m.receiveShadow = !0), m);
   }
   function rsLine(x0, z0, x1, z1, wid, y, mat) {
@@ -33643,89 +33725,11 @@ normal = normalize( vNormal );`,
       G.add(rsLine(cx - w / 2, cz - d / 2, cx - w / 2, cz + d / 2, wid, y, mat)),
       G.add(rsLine(cx + w / 2, cz - d / 2, cx + w / 2, cz + d / 2, wid, y, mat)));
   }
-  // v3.1.0：穿堂開口改成一張有透視的走廊圖（天花板、兩側牆、地板、盡頭的光和樹），不再是一塊黑底加白色方塊
-  var rsPassageTex = () =>
-    rsTex("rsPassage", 440, 260, (g, W, H) => {
-      let x0 = W * 0.3,
-        x1 = W * 0.7,
-        y0 = H * 0.2,
-        y1 = H * 0.74,
-        quad = (pts, fill) => {
-          (g.beginPath(), pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))), g.closePath(), (g.fillStyle = fill), g.fill());
-        },
-        grad = (xa, ya, xb, yb, a, b) => {
-          let q = g.createLinearGradient(xa, ya, xb, yb);
-          return (q.addColorStop(0, a), q.addColorStop(1, b), q);
-        };
-      // 盡頭：亮的天空、樹、地面
-      ((g.fillStyle = grad(0, y0, 0, y1, "#eef6f4", "#d6e6cf")), g.fillRect(x0, y0, x1 - x0, y1 - y0));
-      g.fillStyle = "#7fae62";
-      for (let i = 0; i < 5; i++) (g.beginPath(), g.arc(x0 + 14 + i * 38, y0 + 62 - (i % 2) * 10, 26, 0, Math.PI * 2), g.fill());
-      ((g.fillStyle = "#5c8d49"), g.fillRect(x0, y0 + 78, x1 - x0, 22), (g.fillStyle = "#c9c6b9"), g.fillRect(x0, y0 + 100, x1 - x0, y1 - y0 - 100));
-      // 天花板、兩側牆、地板（越往裡面越暗）
-      quad([[0, 0], [W, 0], [x1, y0], [x0, y0]], grad(0, 0, 0, y0, "#b9bcb8", "#8f9390"));
-      quad([[0, 0], [x0, y0], [x0, y1], [0, H]], grad(0, 0, x0, 0, "#cfcdc4", "#9d9c95"));
-      quad([[W, 0], [x1, y0], [x1, y1], [W, H]], grad(W, 0, x1, 0, "#cfcdc4", "#9d9c95"));
-      quad([[0, H], [W, H], [x1, y1], [x0, y1]], grad(0, H, 0, y1, "#a7a8a2", "#bfc0b8"));
-      // 牆腳深色腰帶
-      quad([[0, H * 0.72], [x0, y0 + (y1 - y0) * 0.72], [x0, y1], [0, H]], "rgba(58,80,82,0.85)");
-      quad([[W, H * 0.72], [x1, y0 + (y1 - y0) * 0.72], [x1, y1], [W, H]], "rgba(58,80,82,0.85)");
-      // 天花板橫樑、地板磚縫
-      ((g.strokeStyle = "rgba(60,64,66,0.45)"), (g.lineWidth = 2));
-      for (let k of [0.3, 0.58, 0.8]) {
-        let xa = x0 * k,
-          ya = y0 * k,
-          yb = H - (H - y1) * k;
-        (g.beginPath(), g.moveTo(xa, ya), g.lineTo(W - xa, ya), g.stroke());
-        ((g.globalAlpha = 0.5), g.beginPath(), g.moveTo(xa, yb), g.lineTo(W - xa, yb), g.stroke(), (g.globalAlpha = 1));
-      }
-      for (let k = 1; k < 4; k++) (g.beginPath(), (g.globalAlpha = 0.35), g.moveTo((W * k) / 4, H), g.lineTo(x0 + ((x1 - x0) * k) / 4, y1), g.stroke(), (g.globalAlpha = 1));
-      // 盡頭的光灑在地板上
-      quad([[x0, y1], [x1, y1], [x1 + 46, H], [x0 - 46, H]], grad(0, y1, 0, H, "rgba(255,255,245,0.38)", "rgba(255,255,245,0)"));
-      ((g.strokeStyle = "rgba(70,74,76,0.7)"), (g.lineWidth = 3), g.strokeRect(x0, y0, x1 - x0, y1 - y0));
-    });
   // 冷氣室外機（一次畫完，省效能）
   function rsAcUnits(G, list) {
     let im = new ui(new Ze(0.85, 0.6, 0.32), Te(15592422), list.length),
       m = new we();
     return (list.forEach(([x, y, z], i) => (m.makeTranslation(x, y, z), im.setMatrixAt(i, m))), (im.castShadow = !0), G.add(im), im);
-  }
-  // ---------- 主校舍（南側，三層樓，走廊面向操場） ----------
-  function rsSchool() {
-    let s = gt.school,
-      G = new Re(),
-      W = s.w,
-      H = s.h,
-      fl = H / 3,
-      front = s.z + s.d / 2,
-      coreD = s.d - 2.6,
-      gran = Te(16777215, { map: rsRep(rsGraniteTex(), W / 6, 1) }),
-      fac = Te(16777215, { map: rsRep(rsFacadeTex("gray"), W / 8, 1) }),
-      core = new ne(new Ze(W, H, coreD), [gran, gran, gran, gran, fac, gran]);
-    (core.position.set(s.x, H / 2, s.z - s.d / 2 + coreD / 2), (core.castShadow = core.receiveShadow = !0), G.add(Fe(core, 1.3, !0)));
-    let cz = front - 1.3,
-      gm = Te(16777215, { map: rsRep(rsGraniteTex(), W / 4, 0.3) });
-    for (let k = 1; k < 3; k++) G.add(_e(W, 0.32, 2.6, gm, s.x, k * fl, cz));
-    G.add(Fe(_e(W + 0.8, 0.9, s.d + 0.8, gm, s.x, H + 0.3, s.z), 1.2, !0));
-    let railM = Te(16777215, { map: rsRep(rsRailTex(), W / 4, 1) });
-    for (let k = 1; k < 3; k++) {
-      let r = new ne(new Ze(W, 1.05, 0.16), [gm, gm, gm, gm, railM, railM]);
-      (r.position.set(s.x, k * fl + 0.16 + 0.525, front - 0.12), (r.castShadow = !0), G.add(Fe(r, 0.9)));
-      G.add(_e(W, 0.1, 0.32, gm, s.x, k * fl + 1.27, front - 0.12));
-    }
-    for (let i = 0; i <= 12; i++) G.add(Fe(_e(0.5, H, 0.5, gm, s.x - W / 2 + (i * W) / 12, H / 2, front - 0.3), 0.8));
-    // 穿堂：暗色開口，盡頭有光
-    let p = gt.passage,
-      dark = new ne(new Qe(p.w, fl - 0.4), new nt({ map: rsPassageTex() }));
-    (dark.position.set(p.x, (fl - 0.4) / 2, front - 2.58), G.add(dark));
-    let ac = [];
-    for (let i = 0; i < 12; i++)
-      for (let k = 0; k < 3; k++) {
-        let bx = s.x - W / 2 + (i + 0.5) * (W / 12);
-        if (Math.abs(bx - p.x) < 4) continue;
-        ac.push([bx + ((i * 7 + k * 3) % 5) - 2, k * fl + fl * 0.78, front - 2.42]);
-      }
-    return (rsAcUnits(G, ac), G);
   }
   // 白色小口磚（細格線）
   var rsSmallTileTex = () =>
@@ -34013,18 +34017,37 @@ normal = normalize( vNormal );`,
       F = [
         [0, 4, 1], [1, 4, 5], [1, 5, 2], [2, 5, 3], [3, 5, 4], [3, 4, 0],
       ],
-      pos = [];
-    for (let f of F) for (let i of f) pos.push(...P[i]);
+      pos = [],
+      uv = [],
+      sl = Math.hypot(h, a); // 斜面長度：瓦片貼圖用
+    for (let f of F) {
+      let side = f.every((i) => P[i][0] <= 0) || f.every((i) => P[i][0] >= 0); // 東西兩面
+      for (let i of f) (pos.push(...P[i]), uv.push(side && f.length === 3 && new Set(f.map((q) => Math.sign(P[q][0]))).size < 3 ? P[i][2] : P[i][0], ((P[i][1] - y0) / h) * sl));
+    }
     let g = new it();
-    return (g.setAttribute("position", new ve(pos, 3)), g.computeVertexNormals(), g);
+    return (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("uv", new ve(uv, 2)), g.computeVertexNormals(), g);
   }
+  // 深灰瓦片：一片一片往下疊
+  var rsTileTex = () =>
+    rsTex("rsTile", 256, 256, (g, W) => {
+      let r = Qi(151);
+      ((g.fillStyle = "#4c5053"), g.fillRect(0, 0, W, W));
+      for (let y = 0; y < 8; y++)
+        for (let x = -1; x < 9; x++) {
+          let ox = x * 32 + (y % 2) * 16,
+            v = 84 + Math.floor(r() * 26),
+            gr = g.createLinearGradient(0, y * 32, 0, y * 32 + 32);
+          (gr.addColorStop(0, `rgb(${v - 22},${v - 18},${v - 14})`), gr.addColorStop(0.8, `rgb(${v + 14},${v + 18},${v + 22})`), gr.addColorStop(1, `rgb(${v - 6},${v - 2},${v + 2})`));
+          ((g.fillStyle = gr), g.fillRect(ox + 1, y * 32, 30, 30), (g.fillStyle = "rgba(20,24,28,0.5)"), g.fillRect(ox, y * 32 + 30, 32, 2), g.fillRect(ox, y * 32, 1.5, 32));
+        }
+    });
   function rsGazebo() {
     let g = gt.gazebo,
       G = new Re(),
       s = g.w,
       dh = g.deckH,
       ph = g.postH,
-      dark = Te(4342338),
+      dark = Te(0x54595c),
       wood = Te(16777215, { map: rsRep(rsDeckTex(), 1.5, 1.5) }),
       ex = g.x - s / 2; // 東側邊緣（−x＝東）
     (G.add(Fe(_e(s, dh - 0.06, s, dark, g.x, (dh - 0.06) / 2, g.z), 0.9, !0)), G.add(_e(s, 0.06, s, wood, g.x, dh - 0.03, g.z)));
@@ -34068,9 +34091,10 @@ normal = normalize( vNormal );`,
     let y0 = dh + ph,
       a = s / 2 + 0.7,
       geo = rsHipRoof(a, a, 0.9, g.roofH, 0),
-      tile = new ne(geo, Te(5263440)),
+      tile = new ne(geo, Te(16777215, { map: rsRep(rsTileTex(), 0.8, 0.8) })),
       ceil = new ne(geo, Te(15524313, { side: Ot }));
     (tile.position.set(g.x, y0, g.z), ceil.position.set(g.x, y0 - 0.04, g.z), G.add(Fe(tile, 1.1, !0)), G.add(ceil));
+    ceil.castShadow = !0; // v3.12.0：屋頂要有影子（瓦片是單面的，影子由天花板這一片來投）
     // 屋簷一圈深色邊、瓦片線條
     G.add(_e(2 * a, 0.08, 0.08, Te(3355443), g.x, y0, g.z - a), _e(2 * a, 0.08, 0.08, Te(3355443), g.x, y0, g.z + a));
     G.add(_e(0.08, 0.08, 2 * a, Te(3355443), g.x - a, y0, g.z), _e(0.08, 0.08, 2 * a, Te(3355443), g.x + a, y0, g.z));
@@ -34093,6 +34117,7 @@ normal = normalize( vNormal );`,
       gh = g.w / 2 + 0.9,
       A = gt.stage;
     return [
+      ...rsSchoolOcc(),
       { id: "annex-balcony", kind: "structure", minX: a.x + a.w / 2, maxX: a.x + a.w / 2 + 2.3, minZ: a.z - a.d / 2, maxZ: a.z + a.d / 2, y0: 2.7, h: a.h + 0.7 },
       { id: "gazebo-roof", kind: "structure", minX: g.x - gh, maxX: g.x + gh, minZ: g.z - gh, maxZ: g.z + gh, y0: g.deckH + g.postH - 0.3, h: g.deckH + g.postH + g.roofH + 0.4 },
       { id: "stage-roof", kind: "structure", minX: A.x - A.w / 2 - 0.6, maxX: A.x + A.w / 2 + 0.6, minZ: A.z - A.d / 2 - 0.6, maxZ: A.z + A.d / 2 + 0.6, y0: A.roofH - 0.4, h: A.roofH + 1.9 },
@@ -34695,6 +34720,12 @@ normal = normalize( vNormal );`,
         tg = curve.getTangent(u);
       (rg.position.copy(q), rg.lookAt(q.clone().add(tg)), L.add(rg));
     }
+    // v3.12.0：管子一節一節接起來的接縫（外面看得到，溜的時候裡面也看得到）
+    for (let u of [0.2, 0.4, 0.6, 0.8]) {
+      let q = curve.getPointAt(u),
+        rg = new ne(new Hn(tubeR, 0.028, 6, 26), Te(0xb5281d));
+      (rg.position.copy(q), rg.lookAt(q.clone().add(curve.getTangentAt(u))), L.add(rg));
+    }
     let endP = curve.getPoint(1),
       lip = _e(0.8, 0.06, 0.6, Te(CB.red), endP.x - 0.02, 0.1, endP.z - 0.32);
     L.add(Fe(lip, 0.6));
@@ -34913,6 +34944,8 @@ normal = normalize( vNormal );`,
     for (let h of gt.hoops) {
       let K = gf();
       (K.position.set(h.x, 0, h.z), K.scale.setScalar(0.9), (K.rotation.y = h.face === "S" ? Math.PI : 0), G.add(K));
+      let nd = h.face === "S" ? -1 : 1;
+      (RS_DYN.nets = RS_DYN.nets || []).push({ x: h.x, z: h.z + nd * 0.864, m: K.userData.net });
     }
     return G;
   }
@@ -34932,6 +34965,9 @@ normal = normalize( vNormal );`,
     return (sign.position.set(r.x + r.w * 0.2, 2.25, r.z + r.d / 2 + 0.05), G.add(sign), G);
   }
   // ---------- 圍牆與牆外房屋 ----------
+  function rsHouseH(h) {
+    return Math.round((3.4 + h.h * 0.42) * 10) / 10;
+  }
   function rsWalls() {
     let G = new Re(),
       cap = Te(13421772);
@@ -34965,10 +35001,12 @@ normal = normalize( vNormal );`,
     for (let yy of [0.3, 1.2, 2.1]) G.add(_e(g2.w, 0.08, 0.05, rib, g2.x, yy, g2.z - 0.22));
     G.add(_e(g2.w + 4, 0.06, 0.1, Te(6908265), g2.x - 2, 0.03, g2.z - 0.25));
     G.add(rsGroundPlane(null, gx0, gx0 + g2.w, g2.z - 4.2, g2.z - 0.3, 0.026, 1, Te(6127216)));
-    let cols = [15130053, 13417397, 12038058, 14670794, 11050376],
+    // v3.12.0：牆外房屋降低、顏色調淡（實景的民宅在圍牆後面，不搶眼）
+    let cols = [0xe9e5da, 0xdcd9d0, 0xd2d6d8, 0xe6dccb, 0xcfccc4],
       fac = rf().clone();
     ((fac.needsUpdate = !0), fac.repeat.set(2, 1.6));
-    gt.houses.forEach((h, i) => {
+    gt.houses.forEach((h0, i) => {
+      let h = { ...h0, h: rsHouseH(h0) };
       let c = cols[i % cols.length],
         fm = Te(c, { map: fac }),
         pm = Te(c),
@@ -34999,7 +35037,7 @@ normal = normalize( vNormal );`,
       if (!m || Array.isArray(m) || m.transparent || !g.index || !g.attributes.normal || !g.attributes.uv) return;
       if (o.children.some((c) => !c.userData.isOutline)) return;
       let ol = o.userData.outline,
-        key = m.uuid + "|" + (o.castShadow ? "S" : "-") + (ol ? (ol.userData.important ? "I" : "O") : "N");
+        key = m.uuid + "|" + (o.userData.noRecv ? "r" : "R") + (o.castShadow ? "S" : "-") + (ol ? (ol.userData.important ? "I" : "O") : "N");
       (buckets.get(key) || buckets.set(key, []).get(key)).push(o);
     });
     let merged = 0;
@@ -35031,7 +35069,7 @@ normal = normalize( vNormal );`,
       let g = new it();
       (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("normal", new ve(nor, 3)), g.setAttribute("uv", new ve(uv, 2)), g.setIndex(idx));
       let mesh = new ne(g, list[0].material);
-      ((mesh.castShadow = key.slice(-2, -1) === "S"), (mesh.receiveShadow = !0), root.add(mesh));
+      ((mesh.castShadow = key.slice(-2, -1) === "S"), (mesh.receiveShadow = key.slice(-3, -2) !== "r"), root.add(mesh));
       let flag = key.slice(-1);
       flag !== "N" && Zs(mesh, { width: 1, important: flag === "I" });
       for (let o of list) (o.parent.remove(o), o.geometry.dispose(), merged++);
@@ -35195,6 +35233,706 @@ normal = normalize( vNormal );`,
     ((P.needsUpdate = !0), F.geo.computeVertexNormals());
   }
 
+  // ===================== v3.12.0：主校舍重做（走廊、教室、樓梯都是真的，可以走上二、三樓） =====================
+  // 尺寸：每層 3 公尺；走廊深 2.6 公尺（z −50.6～−48）；柱子每 8.17 公尺一根。
+  // 樓梯在穿堂東側那一格（位置是我先決定的，等老師確認）：兩段式，每階高 15 公分、深 30 公分。
+  var RS_SCH = (() => {
+    let s = gt.school,
+      x0 = s.x - s.w / 2,
+      front = s.z + s.d / 2,
+      bay = s.w / 12;
+    return {
+      x0, // 東端
+      x1: s.x + s.w / 2, // 西端
+      front, // 走廊外緣（柱子那條線）
+      wall: front - 2.6, // 教室牆面
+      back: s.z - s.d / 2,
+      fl: 3,
+      bay,
+      col: (i) => x0 + i * bay,
+      // 樓梯：bx0～bx1 是柱子之間；flight 起點 xs（往東走上去）、終點 xe；外側 zo、內側 zi
+      st: { bx0: x0 + 4 * bay + 0.27, bx1: x0 + 5 * bay - 0.27, xs: x0 + 5 * bay - 3.23, n: 10, tread: 0.3, rise: 0.15, zo: [front - 1.25, front - 0.1], zi: [front - 2.55, front - 1.4] },
+      // 樓梯後面的通道（二、三樓才有）：連接兩邊的走廊
+      rc: { x0: x0 + 4 * bay - 1.4, x1: x0 + 5 * bay + 1.25, z0: front - 4.55 },
+      ps: { x0: gt.passage.x - gt.passage.w / 2, x1: gt.passage.x + gt.passage.w / 2, z0: front - 8.0 },
+    };
+  })();
+  RS_SCH.st.xe = RS_SCH.st.xs - RS_SCH.st.n * RS_SCH.st.tread;
+
+  // ---------- 可以站的高處（人物中心能走的範圍）。y 是高度或算高度的函式 ----------
+  var RS_DECKS = (() => {
+    let S = RS_SCH,
+      q = S.st,
+      L = [],
+      zc = [S.wall + 0.42, S.front - 0.62], // 走廊：離牆（鞋櫃）和欄杆的距離
+      add = (id, minX, maxX, minZ, maxZ, y, o) => L.push({ id, minX, maxX, minZ, maxZ, y, ...o });
+    for (let k = 0; k < 2; k++) {
+      let y0 = k * S.fl;
+      add("sf" + k + "a", q.xe, q.xs + 0.55, q.zo[0] + 0.26, q.zo[1] - 0.28, (x) => y0 + q.rise * Math.max(0, Math.min(q.n, Math.floor((q.xs - x) / q.tread + 1e-6) + 1)), { stair: !0 });
+      add("sm" + k, q.bx0 + 0.32, q.xe + 0.001, q.zi[0] + 0.26, q.zo[1] - 0.28, y0 + q.n * q.rise, { stair: !0 });
+      add("sf" + k + "b", q.xe, q.xs, q.zi[0] + 0.26, q.zi[1] - 0.26, (x) => y0 + q.rise * (q.n + Math.min(q.n, Math.floor((x - q.xe) / q.tread + 1e-6) + 1)), { stair: !0 });
+      let y1 = y0 + S.fl;
+      add("sl" + (k + 1), q.xs - 0.001, q.bx1 + 0.3, S.wall - 0.1, q.zo[1] - 0.28, y1, { stair: !0 });
+      add("cw" + (k + 1), q.bx1 - 0.35, S.x1 - 0.5, zc[0], zc[1], y1, { lvl: k + 1 });
+      add("ce" + (k + 1), S.x0 + 0.5, q.bx0 + 0.02 - 0.4, zc[0], zc[1], y1, { lvl: k + 1 });
+      add("rc" + (k + 1), S.rc.x0 + 0.35, S.rc.x1 - 0.35, S.rc.z0 + 0.4, S.wall - 0.28, y1, { lvl: k + 1 });
+      // 通道兩端和走廊的接口
+      add("re" + (k + 1), S.rc.x0 + 0.35, q.bx0 - 0.38, S.rc.z0 + 0.4, zc[1], y1, { lvl: k + 1 });
+      add("rw" + (k + 1), q.bx1 + 0.0, S.rc.x1 - 0.35, S.rc.z0 + 0.4, zc[1], y1, { lvl: k + 1 });
+    }
+    // 大樹的木平台（兩層）
+    let t = gt.bigtree;
+    add("bt1", t.x - t.w / 2, t.x + t.w / 2, t.z - t.d / 2, t.z + t.d / 2, 0.25, { hole: 1.35, low: !0 });
+    add("bt2", t.x - t.w / 2 + 0.8, t.x + t.w / 2 - 0.8, t.z - t.d / 2 + 0.8, t.z + t.d / 2 - 0.8, 0.5, { hole: 1.35, low: !0 });
+    return L;
+  })();
+  var RS_STEP = 0.36; // 一步最多上下多高（公尺）
+  // 平台在 (x, z) 的高度；不在範圍內回傳 null
+  function rsDeckY(d, x, z) {
+    if (x < d.minX || x > d.maxX || z < d.minZ || z > d.maxZ) return null;
+    if (d.hole) {
+      let cx = (d.minX + d.maxX) / 2,
+        cz = (d.minZ + d.maxZ) / 2;
+      if (Math.abs(x - cx) < d.hole && Math.abs(z - cz) < d.hole) return null;
+    }
+    return typeof d.y === "function" ? d.y(x, z) : d.y;
+  }
+  // 從高度 y 走到 (x, z) 時會踩在哪個平台上（沒有就回傳 null）
+  function rsDeckAt(x, z, y) {
+    let best = null;
+    for (let d of RS_DECKS) {
+      let h = rsDeckY(d, x, z);
+      if (h === null || Math.abs(h - y) > RS_STEP) continue;
+      if (!best || h > best.h) best = { h, d };
+    }
+    return best;
+  }
+  // 腳底的地面高度（畫腳步用）：找最接近 y 的那一層，包含樓梯的每一階
+  function rsFloorAt(x, z, y) {
+    let g = rsGroundY(x, z),
+      b = Math.abs(g - y) < 0.6 ? g : null;
+    for (let d of RS_DECKS) {
+      // 腳會比身體中心多踩出去一點，範圍放寬
+      let xx = Math.min(d.maxX, Math.max(d.minX, x)),
+        zz = Math.min(d.maxZ, Math.max(d.minZ, z));
+      if (Math.abs(xx - x) > 0.36 || Math.abs(zz - z) > 0.36) continue;
+      let h = typeof d.y === "function" ? d.y(x, z) : d.y;
+      if (typeof d.y === "function") {
+        let q = RS_SCH.st;
+        if (x > q.xs || x < q.xe) continue;
+      }
+      if (Math.abs(h - y) < 0.6 && (b === null || Math.abs(h - y) < Math.abs(b - y))) b = h;
+    }
+    return b === null ? y : b;
+  }
+  // ---------- 一樓哪裡擋住、鏡頭哪裡擋住 ----------
+  // 校舍以外的南邊仍然只能走到 z＝-47.7
+  function rsSouthOk(x, z) {
+    return x > RS_SCH.x0 + 0.4 && x < RS_SCH.x1 - 0.4 && z > RS_SCH.ps.z0 + 0.3;
+  }
+  function rsSchoolFoot() {
+    let S = RS_SCH,
+      q = S.st,
+      B = (id, minX, maxX, minZ, maxZ, o) => ({ id, minX, maxX, minZ, maxZ, ...o }),
+      L = [
+        B("school-e", S.x0, S.ps.x0, S.back, S.wall, { kind: "structure", h: 9.4, sch: !0 }),
+        B("school-w", S.ps.x1, S.x1, S.back, S.wall, { kind: "structure", h: 9.4, sch: !0 }),
+        B("school-gate", S.ps.x0 + 0.01, S.ps.x1 - 0.01, S.back, S.ps.z0, { kind: "pole", h: 2 }),
+        B("school-stair", q.bx0 - 0.02, q.xs - 0.02, S.wall + 0.01, S.front - 0.06, { kind: "ledge", h: 1.4, pad: 0.3 }),
+      ];
+    for (let i = 0; i <= 12; i++) {
+      let x = S.col(i);
+      L.push(B("school-col" + i, x - 0.24, x + 0.24, S.front - 0.55, S.front - 0.05, { kind: "ledge", h: 9, pad: i === 4 ? 0.2 : 0.32 }));
+    }
+    return L.filter((b) => b.id !== "school-col4");
+  }
+  function rsSchoolOcc() {
+    let S = RS_SCH,
+      sl = (id, y0, h) => ({ id, kind: "structure", minX: S.x0, maxX: S.x1, minZ: S.wall, maxZ: S.front, y0, h, sch: !0 });
+    return [sl("school-slab1", 2.7, 3.02), sl("school-slab2", 5.7, 6.02), sl("school-roof", 8.85, 10)];
+  }
+  // 頭上有樓板的地方（走廊、樓梯、穿堂）：鏡頭高度要壓低
+  function rsRoofed(p) {
+    let S = RS_SCH;
+    return p.x > S.x0 - 0.3 && p.x < S.x1 + 0.3 && p.z < S.front + 0.12 && p.z > S.ps.z0 - 1;
+  }
+  function rsOnStair(p) {
+    let q = RS_SCH.st;
+    return p.x > q.bx0 - 0.1 && p.x < q.xs + 1.2 && p.z > RS_SCH.wall - 0.1 && p.z < RS_SCH.front + 0.1 && ((p.y || 0) > 0.05 || p.x < q.xs + 0.7);
+  }
+  // 每一格：腳底高度平滑跟著（上下樓梯不會一頓一頓）、跳、鏡頭高度
+  function rsHeightTick(w, dt, moved) {
+    let y = w.footY(),
+      y0 = w.feetY === void 0 ? y : w.feetY;
+    Math.abs(y - y0) > 0.8 ? (w.feetY = w.camY = y) : (w.feetY = y0 + (y - y0) * Math.min(1, dt * 13));
+    w.camY = w.camY === void 0 ? y : w.camY + (w.feetY - w.camY) * Math.min(1, dt * 6);
+    w.roofed = rsRoofed(w.pos);
+    let out = {};
+    if (w.vy || w.air > 0) {
+      ((w.air = (w.air || 0) + w.vy * dt), (w.vy -= 10.5 * dt));
+      if (w.air <= 0) ((w.air = 0), (w.vy = 0), (w.landT = 0.2), w.emit({ type: "step" }));
+    }
+    w.landT > 0 && (w.landT -= dt);
+    out.air = w.air || 0;
+    out.squat = w.landT > 0 ? 0.055 * Math.sin((Math.PI * w.landT) / 0.2) : 0;
+    // 有高低差的地方，腳要踩在每一階上
+    let near = y > 0.02 || rsOnStair(w.pos) || rsNearStep(w.pos);
+    if (near) {
+      out.ground = (x, z) => rsFloorAt(x, z, w.footY());
+      let v = moved > 1e-4 ? (w.feetY - y0) / moved : 0;
+      w.slope = (w.slope || 0) + (v - (w.slope || 0)) * Math.min(1, dt * 8);
+      out.slope = Math.max(-1, Math.min(1, w.slope));
+    } else w.slope = 0;
+    return out;
+  }
+  function rsNearStep(p) {
+    let g = gt.gazebo,
+      A = gt.stage,
+      t = gt.bigtree,
+      near = (o, w, d) => Math.abs(p.x - o.x) < w / 2 + 1.2 && Math.abs(p.z - o.z) < d / 2 + 1.2;
+    return near(g, g.w + 1, g.d) || near(A, A.w + A.stairW * 2, A.d) || near(t, t.w, t.d);
+  }
+  /* 走路時鏡頭慢慢轉到人物後面，單手也好操作；自己轉過鏡頭的話先等 1.6 秒。
+     樓梯上固定從外面（北邊）看，人物左右走上去，不會被樓板擋住。「減少動態效果」或老師關閉調整視角時不轉 */
+  function rsAutoCam(w, dt, t, mv, manual, want = w.heading) {
+    w.camHand > 0 && (w.camHand -= dt);
+    if (w.reduced || w.viewLocked || w.camHand > 0 || w.rotateInput) return;
+    let wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x)),
+      V = w.viewTarget;
+    if (rsOnStair(w.pos)) {
+      let d = wrap((w.pos.y > 0.1 ? 0.12 : 0) - V.yaw);
+      ((V.yaw += d * Math.min(1, dt * 2.4)), (V.pitch += (13 - V.pitch) * Math.min(1, dt * 1.5)));
+      return;
+    }
+    if (!mv) return;
+    // 用「想走的方向」算（不是人物轉身轉到一半的方向）：往前走時鏡頭才不會歪掉
+    let d = wrap(want + Math.PI - V.yaw),
+      a = Math.abs(d);
+    if (a > 2.75) return; // 往鏡頭走過來：不轉，免得整個畫面甩過去
+    let s = Math.min(1, w.actualSpeed / 4),
+      k = w.path && !manual ? 1.35 : 1.15 * (1 - 0.7 * Math.min(1, Math.max(0, (a - 0.45) / 1.1)));
+    V.yaw += d * Math.min(1, dt * k * s);
+  }
+
+  // ---------- 樓上找路用的點 ----------
+  var RS_LINKS = (() => {
+    let S = RS_SCH,
+      q = S.st,
+      zo = (q.zo[0] + q.zo[1]) / 2 - 0.02,
+      zi = (q.zi[0] + q.zi[1]) / 2,
+      N = [],
+      E = [],
+      n = (id, x, z, y) => (N.push({ id, x, z, y }), N.length - 1),
+      e = (a, b) => E.push([a, b]),
+      g = n("g", q.xs + 1.1, S.front + 0.85, 0),
+      p0 = n("l0", q.xs + 0.45, zo, 0);
+    e(g, p0);
+    let prev = p0;
+    for (let k = 0; k < 2; k++) {
+      let y = k * S.fl,
+        a = n("a" + k, q.xs - 0.1, zo, y + q.rise),
+        b = n("b" + k, q.xe - 0.55, zo, y + 1.5),
+        c = n("c" + k, q.xe - 0.55, zi, y + 1.5),
+        d = n("d" + k, q.xs + 0.5, zi, y + 3),
+        f = n("f" + k, q.xs + 0.5, zo, y + 3),
+        w = n("w" + k, q.bx1 + 0.75, (S.wall + S.front) / 2, y + 3),
+        r1 = n("r" + k, q.bx1 + 0.55, S.wall - 0.95, y + 3),
+        r2 = n("s" + k, q.bx0 - 0.75, S.wall - 0.95, y + 3),
+        v = n("v" + k, q.bx0 - 0.95, (S.wall + S.front) / 2, y + 3);
+      (e(prev, a), e(a, b), e(b, c), e(c, d), e(d, f), e(d, w), e(f, w), e(w, r1), e(r1, r2), e(r2, v));
+      prev = f;
+    }
+    return { N, E };
+  })();
+  // 從 a 直線走到 b 走得到嗎（一小步一小步試，含上下階梯）；走得到回傳終點高度
+  function rsWalkLine(nav, a, b) {
+    let L = Math.hypot(b.x - a.x, b.z - a.z),
+      n = Math.max(1, Math.ceil(L / 0.12)),
+      y = a.y || 0;
+    for (let i = 1; i <= n; i++) {
+      let x = a.x + ((b.x - a.x) * i) / n,
+        z = a.z + ((b.z - a.z) * i) / n,
+        h = nav.surf(x, z, y);
+      if (h === null) return null;
+      y = h;
+    }
+    return y;
+  }
+  /* 樓上的路：起點或終點在樓上時用。先接到最近的點，沿著點走，再走到目的地；地面那一段交給原本的找路 */
+  function rsUpPath(nav, from, to) {
+    // 「樓上」＝比那一點的地面高 0.6 公尺以上（司令臺、涼亭的臺面算地面，走原本的找路）
+    let up = (p) => (p.y || 0) - (nav.groundFree(p.x, p.z) ? rsGroundY(p.x, p.z) : 0) > 0.6 || (!nav.groundFree(p.x, p.z) && rsDeckAt(p.x, p.z, p.y || 0) !== null);
+    let A = up(from),
+      B = up(to);
+    if (!A && !B) return null;
+    let ok = (a, b, y) => {
+      let r = rsWalkLine(nav, a, b);
+      return r !== null && Math.abs(r - y) < 0.4;
+    };
+    if (A && B && ok(from, to, to.y || 0)) return [from, to];
+    let { N, E } = RS_LINKS,
+      D = N.map(() => 1 / 0),
+      P = N.map(() => -1),
+      done = N.map(() => !1),
+      goal = N.map(() => 1 / 0);
+    if (A) N.forEach((p, i) => ok(from, p, p.y) && (D[i] = Math.hypot(p.x - from.x, p.z - from.z)));
+    else D[0] = 0;
+    if (B) N.forEach((p, i) => ok(p, to, to.y || 0) && (goal[i] = Math.hypot(p.x - to.x, p.z - to.z)));
+    else goal[0] = 0;
+    for (;;) {
+      let u = -1;
+      for (let i = 0; i < N.length; i++) !done[i] && D[i] < 1 / 0 && (u < 0 || D[i] < D[u]) && (u = i);
+      if (u < 0) break;
+      done[u] = !0;
+      for (let [a, b] of E) {
+        let v = a === u ? b : b === u ? a : -1;
+        if (v < 0) continue;
+        let w = D[u] + Math.hypot(N[a].x - N[b].x, N[a].z - N[b].z, N[a].y - N[b].y);
+        w < D[v] && ((D[v] = w), (P[v] = u));
+      }
+    }
+    let best = -1;
+    for (let i = 0; i < N.length; i++) D[i] + goal[i] < 1 / 0 && (best < 0 || D[i] + goal[i] < D[best] + goal[best]) && (best = i);
+    if (best < 0) return [from, to];
+    let mid = [];
+    for (let i = best; i >= 0; i = P[i]) mid.push({ x: N[i].x, z: N[i].z, y: N[i].y });
+    mid.reverse();
+    let head = A ? [from] : nav.findPath(from, { x: N[0].x, z: N[0].z }),
+      tail = B ? [to] : nav.findPath({ x: N[0].x, z: N[0].z }, to).slice(1);
+    // 少走冤枉路：中間的點如果可以直接跳過就跳過
+    let out = head.concat(A ? mid : mid.slice(1), tail),
+      res = [out[0]],
+      i = 0;
+    while (i < out.length - 1) {
+      let j = out.length - 1;
+      for (; j > i + 1; j--) if (Math.abs((out[j].y || 0) - (out[i].y || 0)) < 0.02 && ((out[i].y || 0) > 0.6 || (out[j].y || 0) > 0.6) && ok(out[i], out[j], out[j].y || 0)) break;
+      res.push(out[j]);
+      i = j;
+    }
+    return res;
+  }
+
+  // ---------- 貼圖 ----------
+  // 教室外牆：兩格 16.3 公尺寬。f＝樓層（0 一樓有墨綠腰帶）
+  function rsClassTex(f) {
+    return rsTex("rsClass" + f, 2048, 384, (g, W, H) => {
+      let pm = W / (RS_SCH.bay * 2),
+        ph = H / 2.84,
+        Y = (y) => H - y * ph,
+        r = Qi(300 + f * 7),
+        box = (x, y0, w, y1, c) => ((g.fillStyle = c), g.fillRect(x * pm, Y(y1), w * pm, (y1 - y0) * ph));
+      // 牆：白漆，淡淡的雨痕和拖把痕
+      ((g.fillStyle = "#f3f1ea"), g.fillRect(0, 0, W, H));
+      Fo(g, W, r, 16, "#f3f1ea", 0.05, 0.35);
+      for (let i = 0; i < 70; i++) ((g.globalAlpha = 0.03 + r() * 0.05), (g.fillStyle = "#8f938c"), g.fillRect(r() * W, Y(2.84 - r() * 0.4), 1 + r() * 4, (0.2 + r() * 0.8) * ph));
+      g.globalAlpha = 1;
+      // 一樓墨綠腰帶；二、三樓淺灰腰帶
+      let dado = f === 0 ? "#3c5450" : "#cfd3cd";
+      box(0, 0, 40, f === 0 ? 0.92 : 0.9, dado);
+      for (let i = 0; i < 260; i++) ((g.globalAlpha = 0.05 + r() * 0.05), (g.fillStyle = r() < 0.5 ? "#ffffff" : "#1a2422"), g.fillRect(r() * W, Y(0.9 * r()), 3 + r() * 14, 1 + r() * 2));
+      g.globalAlpha = 1;
+      ((g.strokeStyle = f === 0 ? "rgba(20,34,32,0.35)" : "rgba(130,138,132,0.4)"), (g.lineWidth = 1));
+      for (let x = 0; x < W; x += 0.2 * pm) (g.beginPath(), g.moveTo(x, Y(0.9)), g.lineTo(x, H), g.stroke());
+      for (let y = 0.2; y < 0.95; y += 0.2) (g.beginPath(), g.moveTo(0, Y(y)), g.lineTo(W, Y(y)), g.stroke());
+      box(0, 0.88, 40, 0.94, f === 0 ? "#2c403d" : "#b4bab3");
+      let door = (x) => {
+          // 門：框、門板、上面的小窗、把手、氣窗
+          box(x - 0.07, 0, 1.08, 2.62, "#d9dcd8");
+          box(x, 0, 0.94, 2.06, "#7f9e93");
+          let gr = g.createLinearGradient(x * pm, 0, (x + 0.94) * pm, 0);
+          (gr.addColorStop(0, "rgba(255,255,255,0.12)"), gr.addColorStop(0.5, "rgba(255,255,255,0)"), gr.addColorStop(1, "rgba(0,0,0,0.12)"), (g.fillStyle = gr), g.fillRect(x * pm, Y(2.06), 0.94 * pm, 2.06 * ph));
+          box(x + 0.12, 0.15, 0.7, 0.92, "#76948a");
+          box(x + 0.16, 0.19, 0.62, 0.88, "#86a599");
+          box(x + 0.2, 1.12, 0.54, 1.86, "#e6e9e6");
+          glass(x + 0.24, 1.16, 0.46, 1.82, 3);
+          box(x + 0.82, 0.98, 0.06, 1.1, "#cfd2d0");
+          box(x, 2.12, 0.94, 2.56, "#e6e9e6");
+          glass(x + 0.04, 2.16, 0.86, 2.52, 5);
+        },
+        glass = (x, y0, w, y1, seed) => {
+          // 玻璃：裡面暗、上半映著天空，隱約看到日光燈、窗簾
+          let gr = g.createLinearGradient(0, Y(y1), 0, Y(y0));
+          (gr.addColorStop(0, "#a9c4d2"), gr.addColorStop(0.45, "#7e9aa8"), gr.addColorStop(1, "#5d7680"), (g.fillStyle = gr), g.fillRect(x * pm, Y(y1), w * pm, (y1 - y0) * ph));
+          (g.save(), g.beginPath(), g.rect(x * pm, Y(y1), w * pm, (y1 - y0) * ph), g.clip());
+          ((g.globalAlpha = 0.2), (g.fillStyle = "#ffffff"), g.beginPath());
+          let k = ((seed * 37) % 10) / 10;
+          (g.moveTo((x + w * (0.1 + k * 0.4)) * pm, Y(y1)), g.lineTo((x + w * (0.35 + k * 0.4)) * pm, Y(y1)), g.lineTo((x + w * (0.05 + k * 0.4)) * pm, Y(y0)), g.lineTo((x + w * (-0.2 + k * 0.4)) * pm, Y(y0)), g.fill());
+          (g.restore(), (g.globalAlpha = 1));
+        },
+        win = (x, w, n, cur) => {
+          // 一組窗：鋁框、n 片，上面一排氣窗，窗臺
+          let y0 = 0.98,
+            y1 = 2.06;
+          (box(x - 0.06, y0 - 0.05, w + 0.12, 2.62, "#e9ebe8"), box(x, y0, w, y1, "#4f656d"), box(x, 2.12, w, 2.56, "#4f656d"));
+          let pw = w / n;
+          for (let i = 0; i < n; i++) {
+            (glass(x + i * pw + 0.03, y0 + 0.03, pw - 0.06, y1 - 0.03, i + x * 3), glass(x + i * pw + 0.03, 2.15, pw - 0.06, 2.53, i + 4 + x));
+            if (cur && (i === 0 || i === n - 1)) {
+              // 窗簾（拉到兩邊）
+              ((g.globalAlpha = 0.72), box(i === 0 ? x + 0.04 : x + w - 0.42, y0 + 0.05, 0.38, y1 - 0.05, cur), (g.globalAlpha = 1));
+              for (let q = 0; q < 4; q++) ((g.globalAlpha = 0.18), box((i === 0 ? x + 0.06 : x + w - 0.4) + q * 0.095, y0 + 0.05, 0.02, y1 - 0.05, "#3c4a40"), (g.globalAlpha = 1));
+            }
+            i && box(x + i * pw - 0.02, y0, 0.04, 2.56, "#f4f5f2");
+          }
+          (box(x, y1 - 0.0, w, 2.12, "#f4f5f2"), box(x - 0.1, y0 - 0.1, w + 0.2, y0 - 0.03, "#dfe2dd"));
+          // 窗臺下的影子
+          ((g.fillStyle = "rgba(30,40,38,0.16)"), g.fillRect((x - 0.1) * pm, Y(y0 - 0.1), (w + 0.2) * pm, 5));
+        };
+      for (let b = 0; b < 2; b++) {
+        let o = b * RS_SCH.bay;
+        (door(o + 0.42), door(o + RS_SCH.bay - 0.42 - 0.94));
+        let cur = ["#d9d3b0", "#b9cdbb", "#c4cfd9"][(f + b) % 3];
+        (win(o + 1.72, 2.1, 4, cur), win(o + 4.34, 2.1, 4, cur));
+        // 柱子上的滅火器箱、公布欄
+        if (b === 0) {
+          (box(o + 3.93, 1.02, 0.3, 1.62, "#b8322b"), box(o + 3.96, 1.05, 0.24, 1.59, "#cf4a40"));
+        } else {
+          (box(o + 3.9, 1.12, 0.36, 1.86, "#a87f52"), box(o + 3.93, 1.15, 0.3, 1.83, "#e9e2cc"));
+          (box(o + 3.96, 1.5, 0.11, 1.76, "#ffffff"), box(o + 4.09, 1.42, 0.11, 1.7, "#f6d96a"), box(o + 3.97, 1.2, 0.2, 1.38, "#a9d3e8"));
+        }
+      }
+      // 天花板下方的陰影
+      let gr = g.createLinearGradient(0, 0, 0, 0.5 * ph);
+      (gr.addColorStop(0, "rgba(60,66,70,0.3)"), gr.addColorStop(1, "rgba(60,66,70,0)"), (g.fillStyle = gr), g.fillRect(0, 0, W, 0.5 * ph));
+      gr = g.createLinearGradient(0, H - 0.22 * ph, 0, H);
+      (gr.addColorStop(0, "rgba(30,30,28,0)"), gr.addColorStop(1, "rgba(30,30,28,0.28)"), (g.fillStyle = gr), g.fillRect(0, H - 0.22 * ph, W, 0.22 * ph));
+    });
+  }
+  // 磨石子地板（走廊、樓梯）
+  var rsTerraTex = () =>
+    rsTex("rsTerra", 512, 512, (g, W) => {
+      let r = Qi(121);
+      ((g.fillStyle = "#c8c7bd"), g.fillRect(0, 0, W, W), Fo(g, W, r, 14, "#c8c7bd", 0.06, 0.4));
+      for (let i = 0; i < 5200; i++) ((g.globalAlpha = 0.35 + r() * 0.4), (g.fillStyle = ["#e9e7df", "#a7a79f", "#7f8480", "#b9a68c", "#f4f2ea"][Math.floor(r() * 5)]), g.fillRect(r() * W, r() * W, 1 + r() * 3, 1 + r() * 3));
+      ((g.globalAlpha = 0.55), (g.strokeStyle = "#a89a72"), (g.lineWidth = 2));
+      for (let i = 0; i <= 2; i++) (g.beginPath(), g.moveTo((i * W) / 2, 0), g.lineTo((i * W) / 2, W), g.moveTo(0, (i * W) / 2), g.lineTo(W, (i * W) / 2), g.stroke());
+      g.globalAlpha = 1;
+    });
+  // 教室門牌（101～312）：一張圖切成 36 格
+  var rsRoomTex = () =>
+    rsTex("rsRoom", 512, 512, (g, W) => {
+      ((g.fillStyle = "#fbfaf4"), g.fillRect(0, 0, W, W), (g.textAlign = "center"), (g.textBaseline = "middle"));
+      for (let i = 0; i < 36; i++) {
+        let cx = (i % 4) * 128,
+          cy = Math.floor(i / 4) * 56;
+        ((g.fillStyle = "#2f6b57"), g.fillRect(cx, cy, 128, 56), (g.fillStyle = "#fbfaf4"), g.fillRect(cx + 5, cy + 5, 118, 46));
+        ((g.fillStyle = "#24473c"), (g.font = "700 32px 'Noto Sans TC', sans-serif"), g.fillText(String((Math.floor(i / 12) + 1) * 100 + (i % 12) + 1), cx + 64, cy + 30));
+      }
+    });
+  // 鞋櫃正面：三層，放著鞋子
+  var rsShoeTex = () =>
+    rsTex("rsShoe", 512, 160, (g, W, H) => {
+      let r = Qi(133),
+        cs = ["#f4f4f0", "#3a3d44", "#5b7fb8", "#d9827f", "#e8c35a", "#6f9a72", "#ffffff"];
+      ((g.fillStyle = "#b99064"), g.fillRect(0, 0, W, H));
+      for (let k = 0; k < 3; k++) {
+        let y = 8 + k * 50;
+        ((g.fillStyle = "#6a4f35"), g.fillRect(8, y, W - 16, 42));
+        for (let i = 0; i < 9; i++) {
+          if (r() < 0.16) continue;
+          let x = 16 + i * 54,
+            c = cs[Math.floor(r() * cs.length)];
+          for (let q of [0, 21]) ((g.fillStyle = c), g.beginPath(), g.ellipse(x + 9 + q, y + 32, 9, 9, 0, Math.PI, 0), g.fill(), (g.fillStyle = "#e9e9e6"), g.fillRect(x + q, y + 32, 18, 5));
+        }
+      }
+    });
+  var rsAcTex = () =>
+    rsTex("rsAc", 256, 176, (g, W, H) => {
+      ((g.fillStyle = "#eceeea"), g.fillRect(0, 0, W, H), (g.strokeStyle = "#b9beba"), (g.lineWidth = 4), g.strokeRect(6, 6, W - 12, H - 12));
+      ((g.fillStyle = "#59636a"), g.beginPath(), g.arc(96, H / 2, 66, 0, 7), g.fill(), (g.strokeStyle = "#d5d9d6"), (g.lineWidth = 3));
+      for (let r = 12; r < 68; r += 11) (g.beginPath(), g.arc(96, H / 2, r, 0, 7), g.stroke());
+      for (let i = 0; i < 8; i++) (g.beginPath(), g.moveTo(96, H / 2), g.lineTo(96 + Math.cos((i * Math.PI) / 4) * 66, H / 2 + Math.sin((i * Math.PI) / 4) * 66), g.stroke());
+      g.fillStyle = "#c3c8c4";
+      for (let y = 26; y < H - 20; y += 12) g.fillRect(184, y, 52, 5);
+    });
+  // 樓梯旁的安全標示
+  var rsStairSignTex = () =>
+    rsTex("rsStairSign", 512, 128, (g, W, H) => {
+      ((g.fillStyle = "#2f7a5a"), g.fillRect(0, 0, W, H), (g.fillStyle = "#ffffff"), (g.font = "700 58px 'Noto Sans TC', sans-serif"), (g.textAlign = "center"), (g.textBaseline = "middle"));
+      g.fillText("上下樓梯靠右走", W / 2, H / 2 + 4);
+    });
+
+  // 平面（朝 +z）：左右範圍 x0～x1、上下 y0～y1，貼圖依世界座標接續
+  function rsWallPlane(x0, x1, y0, y1, z, mat, u0, uw, v0 = 0, v1 = 1) {
+    let g = new Qe(x1 - x0, y1 - y0),
+      U = g.attributes.uv;
+    for (let i = 0; i < U.count; i++) U.setXY(i, (x0 + U.getX(i) * (x1 - x0) - u0) / uw, v0 + U.getY(i) * (v1 - v0));
+    let m = new ne(g, mat);
+    return (m.position.set((x0 + x1) / 2, (y0 + y1) / 2, z), (m.receiveShadow = !0), m);
+  }
+  // 任意方向的平面：中心、寬高、繞 y 軸角度（朝下的天花板不接影子：太陽在背面，影子貼圖會出現一條一條的紋路）
+  function rsQuad(mat, w, h, x, y, z, ry = 0, rx = 0) {
+    let m = new ne(new Qe(w, h), mat);
+    return (m.position.set(x, y, z), (m.rotation.order = "YXZ"), (m.rotation.y = ry), (m.rotation.x = rx), (m.receiveShadow = !(rx > 0)), rx > 0 && (m.userData.noRecv = !0), m);
+  }
+
+  // ---------- 主校舍 ----------
+  function rsSchool() {
+    let S = RS_SCH,
+      s = gt.school,
+      G = new Re(),
+      q = S.st,
+      rc = S.rc,
+      ps = S.ps,
+      fl = S.fl,
+      H = s.h,
+      W = s.w,
+      gm = Te(16777215, { map: rsRep(rsGraniteTex(), W / 3, 0.3) }),
+      gc = Te(16777215, { map: rsRep(rsGraniteTex(), 0.3, 4) }),
+      gp = Te(16777215, { map: rsRep(rsGraniteTex(), 1, 0.4) }),
+      white = Te(0xf1efe8),
+      ceil = Te(0xf0f0ee),
+      floorM = Te(16777215, { map: rsRep(rsTerraTex(), W / 2.4, 2.6 / 2.4) }),
+      floorS = Te(16777215, { map: rsRep(rsTerraTex(), 1.3, 0.8) }),
+      dadoM = Te(0x3c5450),
+      dadoL = Te(0xcfd3cd),
+      steel = Te(0x6e8791),
+      wood = Te(0xa97f55),
+      cz = S.front - 1.3;
+    // 教室牆面（三層）：穿堂、樓梯通道的位置留空
+    for (let f = 0; f < 3; f++) {
+      let m = Te(16777215, { map: rsClassTex(f) }),
+        y0 = f * fl,
+        y1 = y0 + 2.84,
+        seg = (a, b) => G.add(rsWallPlane(a, b, y0, y1, S.wall, m, S.x0, S.bay * 2));
+      if (f === 0) (seg(S.x0, q.bx0 - 0.27), seg(ps.x1, S.x1), G.add(rsQuad(white, q.bx1 - q.bx0 + 0.54, 2.84, (q.bx0 + q.bx1) / 2, 1.42, S.wall)), G.add(rsQuad(dadoM, q.bx1 - q.bx0 + 0.54, 0.92, (q.bx0 + q.bx1) / 2, 0.46, S.wall + 0.004)), G.add(rsQuad(white, ps.x0 - q.bx1 - 0.27, 2.84, (ps.x0 + q.bx1 + 0.27) / 2, 1.42, S.wall)), G.add(rsQuad(dadoM, ps.x0 - q.bx1 - 0.27, 0.92, (ps.x0 + q.bx1 + 0.27) / 2, 0.46, S.wall + 0.004)));
+      else (seg(S.x0, rc.x0), seg(rc.x1, S.x1));
+    }
+    // 東西兩端的山牆、屋頂
+    for (let [x, r] of [[S.x0, -Math.PI / 2], [S.x1, Math.PI / 2]]) {
+      let g2 = Te(16777215, { map: rsRep(rsGraniteTex(), 3, 3) });
+      G.add(rsQuad(g2, s.d - 2.6, H, x, H / 2, (S.back + S.wall) / 2, r));
+      for (let f = 1; f < 3; f++) G.add(_e(0.16, 1.2, 2.5, gp, x + (x < 0 ? 0.08 : -0.08), f * fl + 0.6, cz));
+    }
+    G.add(Fe(_e(W + 0.8, 0.34, s.d + 0.8, gm, s.x, H + 0.03, s.z), 1.2, !0));
+    for (let [w, d, x, z] of [[W + 0.8, 0.2, s.x, S.front + 0.3], [W + 0.8, 0.2, s.x, S.back - 0.3], [0.2, s.d + 0.8, S.x0 - 0.3, s.z], [0.2, s.d + 0.8, S.x1 + 0.3, s.z]]) G.add(Fe(_e(w, 0.75, d, gm, x, H + 0.55, z), 0.9));
+    // 屋頂上的水塔、樓梯間
+    let tank = Te(0xc9cfd3);
+    for (let x of [-38, -30, 22, 30]) {
+      let t = Qs(0.9, 0.9, 1.6, tank, 18);
+      (t.position.set(x, H + 1.6, s.z - 1.5), G.add(Fe(t, 0.8)), G.add(_e(2, 0.5, 2, gp, x, H + 0.45, s.z - 1.5)));
+    }
+    G.add(Fe(_e(7.4, 2.3, 4.2, white, (q.bx0 + q.bx1) / 2, H + 1.35, s.z - 2.2), 1, !0));
+    G.add(Fe(_e(7.9, 0.2, 4.7, gp, (q.bx0 + q.bx1) / 2, H + 2.6, s.z - 2.2), 0.9, !0));
+    // 樓板（走廊）：樓梯那一格只留樓層平台
+    let slab = (x0, x1, z0, z1, y, edge = !0) => {
+      let w = x1 - x0,
+        d = z1 - z0,
+        b = _e(w, 0.28, d, gm, (x0 + x1) / 2, y - 0.16, (z0 + z1) / 2);
+      (G.add(edge ? Fe(b, 0.8) : b), G.add(rsGroundPlane(rsTerraTex(), x0, x1, z0, z1, y, 2.4)));
+      let c = rsQuad(ceil, w, d, (x0 + x1) / 2, y - 0.305, (z0 + z1) / 2, 0, Math.PI / 2);
+      G.add(c);
+    };
+    for (let f = 1; f < 3; f++) {
+      let y = f * fl;
+      (slab(S.x0, q.bx0 - 0.27, S.wall, S.front, y), slab(q.xs, S.x1, S.wall, S.front, y), slab(rc.x0, rc.x1, rc.z0, S.wall, y, !1));
+      // 通道的牆：白牆＋淺灰腰帶
+      let mid = (rc.x0 + rc.x1) / 2,
+        rw = rc.x1 - rc.x0;
+      (G.add(rsQuad(white, rw, 2.84, mid, y + 1.42, rc.z0)), G.add(rsQuad(dadoL, rw, 0.9, mid, y + 0.45, rc.z0 + 0.006)));
+      for (let [x, r] of [[rc.x0, Math.PI / 2], [rc.x1, -Math.PI / 2]]) (G.add(rsQuad(white, S.wall - rc.z0, 2.84, x, y + 1.42, (S.wall + rc.z0) / 2, r)), G.add(rsQuad(dadoL, S.wall - rc.z0, 0.9, x + Math.sign(r) * 0.006, y + 0.45, (S.wall + rc.z0) / 2, r)));
+      // 通道和樓梯之間的欄杆
+      rsRailing(G, q.bx0 - 0.1, S.wall, q.xs, S.wall, y, y, steel);
+    }
+    // 三樓天花板
+    (G.add(rsQuad(ceil, W, 2.6, s.x, H - 0.15, cz, 0, Math.PI / 2)), G.add(rsQuad(ceil, rc.x1 - rc.x0, S.wall - rc.z0, (rc.x0 + rc.x1) / 2, H - 0.15, (S.wall + rc.z0) / 2, 0, Math.PI / 2)));
+    // 教室裡的地板、天花板：鏡頭從教室往外看的時候才看得到（不然會看到樓下的欄杆、屋頂的底面）
+    for (let f = 0; f < 3; f++)
+      for (let [a, b] of f ? [[S.x0, rc.x0], [rc.x1, S.x1]] : [[S.x0, ps.x0], [ps.x1, S.x1]]) {
+        G.add(rsGroundPlane(rsTerraTex(), a, b, S.back, S.wall, f * fl + (f ? 0 : 0.014), 2.4));
+        G.add(rsQuad(ceil, b - a, S.wall - S.back, (a + b) / 2, f === 2 ? H - 0.15 : (f + 1) * fl - 0.305, (S.wall + S.back) / 2, 0, Math.PI / 2));
+      }
+    // 一樓走廊地板：比廣場高一點點的磨石子
+    for (let [a, b] of [[S.x0, q.bx0 - 0.27], [q.xs - 0.02, S.x1]]) G.add(rsGroundPlane(rsTerraTex(), a, b, S.wall, S.front - 0.02, 0.014, 2.4));
+    // 走廊欄杆：洗石子上緣＋直條（真的鏤空，看得到後面）
+    let bal = [];
+    for (let f = 1; f < 3; f++)
+      for (let [a, b] of [[S.x0, q.bx0 - 0.27], [q.bx1 + 0.27, S.x1]]) {
+        let y = f * fl,
+          L = b - a,
+          x = (a + b) / 2;
+        (G.add(Fe(_e(L, 0.26, 0.2, gm, x, y + 1.02, S.front - 0.12), 0.8)), G.add(_e(L, 0.24, 0.17, gm, x, y + 0.12, S.front - 0.12)), G.add(_e(L, 0.07, 0.3, gm, x, y + 1.17, S.front - 0.12)));
+        for (let i = 0, n = Math.round(L / 0.21); i <= n; i++) bal.push([a + (i * L) / n, y + 0.565, S.front - 0.12]);
+      }
+    let bm = new ui(new Ze(0.085, 0.66, 0.13), gp, bal.length),
+      M = new we();
+    (bal.forEach(([x, y, z], i) => (M.makeTranslation(x, y, z), bm.setMatrixAt(i, M))), (bm.castShadow = !0), (bm.receiveShadow = !0), (bm.frustumCulled = !1), G.add(bm));
+    // 柱子
+    for (let i = 0; i <= 12; i++) G.add(Fe(_e(0.5, H, 0.5, gc, S.col(i), H / 2, S.front - 0.3), 0.8));
+    rsStairs(G, { steel, floorS, white, gp });
+    // 穿堂：真的走得進去，盡頭是拉起來的伸縮門
+    let pw = ps.x1 - ps.x0,
+      pd = S.wall - ps.z0,
+      pz = (S.wall + ps.z0) / 2,
+      px = (ps.x0 + ps.x1) / 2;
+    G.add(rsGroundPlane(rsTerraTex(), ps.x0, ps.x1, ps.z0 - 0.4, S.front, 0.016, 2.4));
+    G.add(rsQuad(ceil, pw, pd + 2.6, px, 2.84, pz + 1.3, 0, Math.PI / 2));
+    for (let [x, r] of [[ps.x0, Math.PI / 2], [ps.x1, -Math.PI / 2]]) (G.add(rsQuad(white, pd, 2.84, x, 1.42, pz, r)), G.add(rsQuad(dadoM, pd, 0.92, x + Math.sign(r) * 0.006, 0.46, pz, r)));
+    G.add(rsQuad(new nt({ map: rsPassEndTex() }), pw, 2.84, px, 1.42, ps.z0 - 0.6));
+    let gate = Te(0x8a9298);
+    for (let i = 0; i <= 14; i++) {
+      let x = ps.x0 + 0.1 + (i * (pw - 0.2)) / 14;
+      G.add(_e(0.035, 1.75, 0.05, gate, x, 0.92, ps.z0));
+    }
+    for (let y of [0.12, 0.7, 1.28, 1.78]) G.add(_e(pw - 0.1, 0.05, 0.05, gate, px, y, ps.z0));
+    // 穿堂上方的橫梁、兩側的公布欄（色紙示意，沒有文字）
+    G.add(Fe(_e(pw + 0.5, 0.34, 0.3, gm, px, 2.68, S.wall + 0.1), 0.7));
+    let bb = Te(16777215, { map: rsNoticeTex() });
+    (G.add(rsQuad(bb, 2.6, 1.15, ps.x0 + 0.03, 1.62, pz + 0.6, Math.PI / 2)), G.add(rsQuad(bb, 2.6, 1.15, ps.x1 - 0.03, 1.62, pz + 0.6, -Math.PI / 2)));
+    // 冷氣室外機、日光燈、教室門牌、鞋櫃
+    let ac = [],
+      lamp = [],
+      rk = [],
+      sg = { p: [], u: [], n: [], i: [] };
+    for (let i = 0; i < 12; i++)
+      for (let f = 0; f < 3; f++) {
+        let bx = S.x0 + i * S.bay,
+          stair = i === 4,
+          pass = i === 5 && f === 0,
+          y = f * fl;
+        if (!stair && !pass) {
+          let west = i === 5 ? 1 : 0; // 樓梯西邊那一格，前半格是通道
+          ac.push([bx + 4.1 + ((i * 7 + f * 3) % 3) * 0.2 + west * 1.6, y + 2.3, S.wall + 0.2]);
+          for (let dx of [2.77, 5.39]) (west && dx < 3) || rk.push([bx + dx, y, S.wall + 0.17]);
+          // 門牌：釘在前門上方，兩面都看得到
+          let k = f * 12 + i,
+            x = bx + S.bay - 0.62,
+            b = sg.p.length / 3,
+            u0 = (k % 4) / 4,
+            v1 = 1 - (Math.floor(k / 4) * 56) / 512,
+            z0 = S.wall + 0.06,
+            z1 = z0 + 0.5;
+          for (let [d, za, zb] of [[1, z1, z0], [-1, z0, z1]]) {
+            let c = sg.p.length / 3,
+              xx = x + d * 0.012;
+            (sg.p.push(xx, y + 2.34, za, xx, y + 2.34, zb, xx, y + 2.56, zb, xx, y + 2.56, za), sg.n.push(d, 0, 0, d, 0, 0, d, 0, 0, d, 0, 0));
+            (sg.u.push(u0, v1 - 56 / 512, u0 + 0.25, v1 - 56 / 512, u0 + 0.25, v1, u0, v1), sg.i.push(c, c + 1, c + 2, c, c + 2, c + 3));
+          }
+        }
+        pass || stair || lamp.push([bx + S.bay / 2, y + 2.76, cz + 0.1]);
+      }
+    // 冷氣室外機：正面有風扇葉；背面不畫（鏡頭會從教室那一側往外看）
+    let none = new nt({ visible: !1 }),
+      acS = Te(0xe9ebe7),
+      acM = new ui(new Ze(0.82, 0.56, 0.3), [acS, acS, acS, acS, Te(16777215, { map: rsAcTex() }), none], ac.length);
+    (ac.forEach(([x, y, z], i) => (M.makeTranslation(x, y, z), acM.setMatrixAt(i, M))), (acM.castShadow = !0), (acM.frustumCulled = !1), G.add(acM));
+    RS_DYN.schIn = [acM];
+    let lm = new ui(new Ze(1.25, 0.07, 0.2), new nt({ color: 0xfffbe8 }), lamp.length);
+    (lamp.forEach(([x, y, z], i) => (M.makeTranslation(x, y, z), lm.setMatrixAt(i, M))), (lm.userData.noOutline = !0), (lm.frustumCulled = !1), G.add(lm));
+    let sgG = new it();
+    (sgG.setAttribute("position", new ve(sg.p, 3)), sgG.setAttribute("normal", new ve(sg.n, 3)), sgG.setAttribute("uv", new ve(sg.u, 2)), sgG.setIndex(sg.i));
+    let sgM = new ne(sgG, Te(16777215, { map: rsRoomTex() }));
+    ((sgM.userData.noMerge = !0), G.add(sgM), RS_DYN.schIn.push(sgM));
+    let shoe = Te(16777215, { map: rsShoeTex() }),
+      sg2 = new Ze(1.9, 0.72, 0.28),
+      rim = new ui(sg2, [wood, wood, wood, wood, shoe, none], rk.length);
+    (rk.forEach(([x, y, z], i) => (M.makeTranslation(x, y + 0.37, z), rim.setMatrixAt(i, M))), (rim.castShadow = !0), (rim.receiveShadow = !0), (rim.frustumCulled = !1), G.add(rim), RS_DYN.schIn.push(rim));
+    // 飲水機（二樓、三樓通道的牆邊）
+    for (let f = 1; f < 3; f++) {
+      rsFountain(G, RS_FOUNTAIN.x, f * fl, rc.z0 + 0.22);
+      for (let dx of [0.95, 6.6]) G.add(rsQuad(bb, 2.1, 0.92, rc.x0 + 0.9 + dx + (dx > 2 ? 0.8 : 0), f * fl + 1.62, rc.z0 + 0.02));
+    }
+    // 影子：把整棟的外形放一個看不見的方塊來投影（面都是單面的，直接投影會漏光）
+    return (G.add(rsGroundShade(s.x, S.front - 1.2, W + 4, 6, 0.35)), G);
+  }
+  // 鏡頭在教室裡往外看的時候：靠牆的鞋櫃、冷氣、門牌不畫（從背面看會只剩殼）
+  function rsSchoolSee(cam) {
+    let p = cam.position,
+      on = !(p.z < RS_SCH.wall + 0.02 && p.z > RS_SCH.wall - 12 && p.y < 11 && Math.abs(p.x - RS_SCH.x0 - 48) < 52);
+    for (let o of RS_DYN.schIn || []) o.visible !== on && (o.visible = on);
+  }
+  var RS_FOUNTAIN = { x: RS_SCH.st.bx0 + 2.1 };
+  // 公布欄：色紙和圖案示意
+  var rsNoticeTex = () =>
+    rsTex("rsNotice", 512, 224, (g, W, H) => {
+      let r = Qi(141),
+        cs = ["#ffffff", "#ffe38a", "#bfe3f5", "#f9c6cf", "#cde8bf", "#e3d3f3"];
+      ((g.fillStyle = "#8a6440"), g.fillRect(0, 0, W, H), (g.fillStyle = "#4f7d63"), g.fillRect(12, 12, W - 24, H - 24));
+      for (let i = 0; i < 14; i++) {
+        let x = 26 + (i % 7) * 67 + r() * 6,
+          y = 24 + Math.floor(i / 7) * 92 + r() * 8;
+        ((g.fillStyle = cs[i % 6]), g.fillRect(x, y, 54, 76), (g.fillStyle = "rgba(70,80,90,0.5)"));
+        if (i % 3 === 0) {
+          ((g.fillStyle = ["#e58a4a", "#5b9bd5", "#6fae5c"][i % 3 === 0 ? (i / 3) % 3 | 0 : 0]), g.beginPath(), g.arc(x + 27, y + 32, 16, 0, 7), g.fill());
+        } else for (let q = 0; q < 6; q++) g.fillRect(x + 7, y + 12 + q * 10, 24 + r() * 16, 3);
+      }
+    });
+  function rsFountain(G, x, y, z) {
+    let b = Te(0xdfe4e6),
+      d = Te(0x5b87a8);
+    (G.add(Fe(_e(0.78, 1.0, 0.36, b, x, y + 0.5, z), 0.6)), G.add(_e(0.7, 0.34, 0.02, d, x, y + 1.3, z - 0.16)), G.add(Fe(_e(0.78, 0.55, 0.12, b, x, y + 1.27, z - 0.12), 0.5)));
+    for (let q of [-0.2, 0.2]) {
+      let t = Qs(0.018, 0.018, 0.14, Te(0xaab4ba), 8);
+      (t.position.set(x + q, y + 1.07, z + 0.04), G.add(t));
+    }
+    G.add(_e(0.7, 0.04, 0.3, Te(0xaab4ba), x, y + 1.0, z));
+  }
+  // 金屬欄杆：從 (x0,z0,y0) 到 (x1,z1,y1)，扶手、中間兩條、立柱
+  function rsRailing(G, x0, z0, x1, z1, y0, y1, m, h = 0.95) {
+    let L = Math.hypot(x1 - x0, z1 - z0, y1 - y0),
+      flat = Math.hypot(x1 - x0, z1 - z0),
+      ry = -Math.atan2(z1 - z0, x1 - x0),
+      rz = Math.atan2(y1 - y0, flat),
+      bar = (yy, r) => {
+        let b = _e(L, r * 2, r * 2, m, (x0 + x1) / 2, (y0 + y1) / 2 + yy, (z0 + z1) / 2);
+        ((b.rotation.order = "YZX"), (b.rotation.y = ry), (b.rotation.z = rz), G.add(b));
+        return b;
+      };
+    (Fe(bar(h, 0.03), 0.5), bar(h * 0.68, 0.013), bar(h * 0.42, 0.013), bar(h * 0.16, 0.013));
+    let n = Math.max(1, Math.round(flat / 0.85));
+    for (let i = 0; i <= n; i++) {
+      let t = i / n;
+      G.add(_e(0.045, h, 0.045, m, x0 + (x1 - x0) * t, y0 + (y1 - y0) * t + h / 2, z0 + (z1 - z0) * t));
+    }
+  }
+  // ---------- 樓梯：每層兩段，中間有平台；外側看得到人走上去 ----------
+  function rsStairs(G, { steel, floorS, white, gp }) {
+    let S = RS_SCH,
+      q = S.st,
+      nose = Te(0xc9a24a),
+      side = Te(0xb9bab4),
+      ww = q.zo[1] - q.zo[0];
+    for (let k = 0; k < 2; k++) {
+      let y0 = k * S.fl;
+      for (let j = 0; j < 2; j++) {
+        // j＝0 外側往東上；j＝1 內側往西上
+        let [za, zb] = j ? q.zi : q.zo,
+          zc = (za + zb) / 2,
+          yb = y0 + j * q.n * q.rise;
+        for (let i = 0; i < q.n; i++) {
+          let x = j ? q.xe + (i + 0.5) * q.tread : q.xs - (i + 0.5) * q.tread,
+            y = yb + (i + 1) * q.rise;
+          G.add(_e(q.tread + 0.02, q.rise + 0.03, ww, floorS, x, y - (q.rise + 0.03) / 2, zc));
+          let e = x + (j ? -1 : 1) * (q.tread / 2 - 0.02);
+          G.add(_e(0.045, 0.012, ww - 0.06, nose, e, y + 0.004, zc));
+        }
+        // 底下的斜板
+        let L = Math.hypot(q.n * q.tread, q.n * q.rise),
+          b = _e(L + 0.12, 0.14, ww, side, (q.xs + q.xe) / 2, yb + (q.n * q.rise) / 2 - 0.03, zc);
+        ((b.rotation.z = (j ? 1 : -1) * Math.atan2(q.rise, q.tread)), G.add(Fe(b, 0.6)));
+      }
+      // 中間平台
+      let pw = q.xe - q.bx0,
+        pz = (q.zi[0] + q.zo[1]) / 2,
+        pd = q.zo[1] - q.zi[0],
+        py = y0 + q.n * q.rise;
+      (G.add(Fe(_e(pw + 0.02, 0.2, pd, side, (q.xe + q.bx0) / 2, py - 0.11, pz), 0.6)), G.add(rsGroundPlane(rsTerraTex(), q.bx0, q.xe, q.zi[0], q.zo[1], py + 0.001, 2.4)));
+      // 扶手：外側（外面看得到）、兩段中間、平台邊
+      (rsRailing(G, q.xs, q.zo[1] - 0.03, q.xe, q.zo[1] - 0.03, y0, y0 + 1.5, steel), rsRailing(G, q.xe, q.zo[1] - 0.03, q.bx0 + 0.02, q.zo[1] - 0.03, py, py, steel));
+      (rsRailing(G, q.xs, q.zo[0] - 0.05, q.xe, q.zo[0] - 0.05, y0, y0 + 1.5, steel), rsRailing(G, q.xe, q.zi[1] + 0.05, q.xs, q.zi[1] + 0.05, y0 + 1.5, y0 + 3, steel));
+      // 樓層平台外緣
+      rsRailing(G, q.xs, q.zo[1] - 0.03, q.bx1, q.zo[1] - 0.03, y0 + 3, y0 + 3, steel, 1.05);
+    }
+    // 三樓：外側那一段的上面是空的，用欄杆圍起來
+    rsRailing(G, q.xs, q.zo[0] - 0.02, q.xs, q.zo[1] - 0.03, 6, 6, steel, 1.05);
+    // 平台東側的牆（柱子旁）、樓梯標示
+    for (let f = 0; f < 3; f++) G.add(rsQuad(white, 2.5, 2.84, q.bx0 - 0.02, f * 3 + 1.42, S.front - 1.32, Math.PI / 2));
+    // 一樓樓梯下面封起來
+    let low = Te(0xdedcd3);
+    G.add(_e(0.12, 1.3, q.zo[1] - q.zi[0], low, q.xe + 0.06, 0.65, (q.zi[0] + q.zo[1]) / 2));
+    let sign = rsQuad(Te(16777215, { map: rsStairSignTex() }), 1.7, 0.42, q.xs + 1.2, 2.2, S.wall + 0.03);
+    G.add(sign);
+  }
   // ===== v0.8.0：遊樂設施互動（溜滑梯、鞦韆、旋轉塔、籃框、涼亭） =====
   function rsPlayOn() {
     return Ti().playOff !== !0;
@@ -35233,6 +35971,20 @@ normal = normalize( vNormal );`,
   min-height: 52px; padding: 0 22px; font-size: 18px; border-radius: 999px; box-shadow: var(--shadow); display: inline-flex; align-items: center; gap: 6px; }
 .play-near .play-key { font: 700 13px/1 system-ui, sans-serif; background: rgba(255,255,255,0.9); color: #2b2a26; border-radius: 6px; padding: 4px 7px; margin-left: 4px; }
 @media (max-height: 500px) { .play-stat { top: calc(16px + env(safe-area-inset-top, 0px)); font-size: 15px; } .play-breath { width: 110px; height: 110px; margin: -55px 0 0 -55px; font-size: 18px; } .play-tip { font-size: 14px; } .play-hold { width: 60px; height: 60px; } }
+.play-big { position: absolute; right: calc(26px + env(safe-area-inset-right, 0px)); bottom: calc(30px + env(safe-area-inset-bottom, 0px)); width: 116px; height: 116px; border-radius: 50%; border: 4px solid #fff; background: #2f7a4f; color: #fff;
+  box-shadow: 0 6px 20px rgba(20,40,30,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; font-family: inherit; transition: background .12s; }
+.play-big b { font-size: 25px; line-height: 1.1; } .play-big small { font-size: 14px; font-weight: 700; opacity: .95; }
+.play-big.cue { background: #e08a12; box-shadow: 0 0 0 8px rgba(255,190,70,.45), 0 6px 20px rgba(20,40,30,.35); }
+.play-big.on { background: #1f5b39; transform: scale(.96); } .play-big:focus-visible, .play-hold:focus-visible { outline: 4px solid #f5b700; outline-offset: 3px; }
+.play-pad { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); display: flex; gap: 12px; } .play-pad.l { left: calc(22px + env(safe-area-inset-left, 0px)); } .play-pad.r { right: calc(22px + env(safe-area-inset-right, 0px)); } .play-pad.col { flex-direction: column; }
+.play-vig { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .18s; background: radial-gradient(ellipse at 50% 45%, rgba(40,0,0,0) 28%, rgba(40,0,0,.62) 100%); } .play-vig.on { opacity: 1; }
+.play-pick { position: absolute; top: calc(66px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); flex-wrap: nowrap; background: rgba(255,255,255,.9); border-radius: 999px; padding: 5px; box-shadow: var(--shadow); }
+.play-pick .btn { min-height: 44px; font-size: 16px; padding: 0 16px; border-color: transparent; background: transparent; white-space: nowrap; } .play-pick .btn[aria-pressed=true] { background: #2f7a4f; color: #fff; }
+.play-gauge { position: absolute; width: 30px; height: 176px; border-radius: 16px; background: rgba(43,42,38,.72); border: 3px solid #fff; box-shadow: var(--shadow); overflow: hidden; pointer-events: none; opacity: .55; transition: opacity .12s; }
+.play-gauge.on { opacity: 1; } .play-gauge s { position: absolute; left: 0; right: 0; background: #5cc06a; } .play-gauge i { position: absolute; left: -2px; right: -2px; height: 6px; margin-bottom: -3px; background: #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); }
+@media (max-height: 500px), (max-width: 520px) { .play-big { width: 92px; height: 92px; right: calc(16px + env(safe-area-inset-right, 0px)); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); } .play-big b { font-size: 20px; } .play-big small { font-size: 12px; } .play-hold { width: 58px; height: 58px; font-size: 24px; } .play-pad { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); gap: 8px; } .play-gauge { height: 130px; width: 24px; } .play-pick .btn { font-size: 14px; padding: 0 10px; } }
+@media (max-width: 520px) { .play-big { bottom: calc(186px + env(safe-area-inset-bottom, 0px)); } .play-pad { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); } }
+@media (max-height: 500px) { .play-pick { top: calc(52px + env(safe-area-inset-top, 0px)); } }
 @media (prefers-reduced-motion: reduce) { .play-fade { transition: none; } }
 `;
   function plStyle() {
@@ -35334,12 +36086,46 @@ normal = normalize( vNormal );`,
     }
     return bd < 2.2 ? best : null;
   }
+  // ---------- 音效（都用程式合成，跟著「音效」開關） ----------
+  var plSfx = {
+    noise(dur, f0, f1, g0, type = "bandpass", q = 0.8) {
+      let c = dr() ? null : Bc();
+      if (!c) return;
+      let b = c.createBuffer(1, Math.max(1, Math.floor(c.sampleRate * dur)), c.sampleRate),
+        d = b.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      let s = c.createBufferSource(),
+        f = c.createBiquadFilter(),
+        g = c.createGain(),
+        t = c.currentTime;
+      ((s.buffer = b), (f.type = type), (f.Q.value = q), f.frequency.setValueAtTime(f0, t), f.frequency.exponentialRampToValueAtTime(f1, t + dur));
+      (g.gain.setValueAtTime(1e-4, t), g.gain.exponentialRampToValueAtTime(g0, t + dur * 0.3), g.gain.exponentialRampToValueAtTime(1e-4, t + dur));
+      (s.connect(f).connect(g).connect(c.destination), s.start(t));
+    },
+    whoosh: (k = 1) => plSfx.noise(0.55, 320, 900 + 500 * k, 0.05 * k),
+    net: () => plSfx.noise(0.26, 2600, 1200, 0.09, "highpass"),
+    rim: () => (ls(520, 0, 0.16, 0.07, "square"), ls(783, 0.01, 0.2, 0.04, "sine")),
+    board: () => ls(190, 0, 0.12, 0.12, "triangle"),
+    bounce: (k = 1) => ls(118, 0, 0.12, Math.min(0.2, 0.18 * k), "sine"),
+    creak: () => ls(410 + Math.random() * 60, 0, 0.09, 0.014, "sawtooth"),
+    chime: () => [1046, 1318, 1568, 2093].forEach((f, i) => ls(f, i * 0.09, 0.5, 0.09, "sine")),
+    chirp() {
+      let f = 2300 + Math.random() * 900;
+      for (let i = 0, n = 2 + Math.floor(Math.random() * 3); i < n; i++) (ls(f, i * 0.13, 0.07, 0.016, "sine"), ls(f * 1.18, i * 0.13 + 0.045, 0.06, 0.012, "sine"));
+    },
+  };
   // ---------- 共用：鏡頭、姿勢、介面 ----------
   var plV = (x, y, z) => new E(x, y, z);
+  var plSm = (a, b, x) => {
+    let t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+    return t * t * (3 - 2 * t);
+  };
   class PlBase {
     constructor(w, tg, app) {
-      ((this.w = w), (this.tg = tg), (this.app = app), (this.pl = w.player), (this.rig = w.player.userData.rig), (this.t = 0));
+      ((this.w = w), (this.tg = tg), (this.app = app), (this.pl = w.player), (this.rig = w.player.userData.rig), (this.kit = this.rig.kit), (this.t = 0));
       ((this.camP = w.camera.position.clone()), (this.camL = w.camLook ? w.camLook.clone() : plV(0, 1, 0)), (this.camK = 2.2));
+      // 學生自己轉的視角（左右、上下、遠近），加在預設鏡頭上
+      ((this.uy = 0), (this.up = 0), (this.uz = 1));
       this.keys = {};
       this.kd = (e) => {
         if (((this.keys[e.key] = !0), /^(BUTTON|INPUT|A)$/.test((e.target && e.target.tagName) || "") && (e.key === " " || e.key === "Enter"))) return;
@@ -35349,36 +36135,122 @@ normal = normalize( vNormal );`,
         (this.keys[e.key] = !1), this.onKey && this.onKey(e, !1);
       };
       (window.addEventListener("keydown", this.kd), window.addEventListener("keyup", this.ku));
-    }
-    // knee：膝蓋彎曲（坐著時小腿往下垂）；拿著東西的手不動，東西不會掉
-    pose(legs, arms, k, knee = 0) {
-      let r = this.rig,
-        a = Math.min(1, k),
-        held = r.held || [];
-      (r.legs.forEach((l, i) => (l.rotation.x += ((Array.isArray(legs) ? legs[i] : legs) - l.rotation.x) * a)),
-        r.arms.forEach((m, i) => held[i] || (m.rotation.x += ((Array.isArray(arms) ? arms[i] : arms) - m.rotation.x) * a)),
-        r.shins && r.shins.forEach((s) => (s.rotation.x += (knee - s.rotation.x) * a)),
-        (r.body.position.y *= 1 - a),
-        r.kit && r.kit.neutral && r.kit.neutral(a));
+      this.pl.rotation.order = "YXZ";
+      // 手上的東西先收起來，兩手才能抓、握
+      this.kit && this.kit.stow && this.kit.stow(!0);
+      // 附近的場地名稱牌會擋住畫面，玩的時候先藏起來
+      this.hidLabels = [];
+      if (tg.kind !== "race") {
+        let bx = tg.box,
+          cx0 = (bx.minX + bx.maxX) / 2,
+          cz0 = (bx.minZ + bx.maxZ) / 2;
+        w.scene.traverse((o) => {
+          if (!o.isSprite || !o.visible) return;
+          let q = o.getWorldPosition(plV(0, 0, 0));
+          Math.hypot(q.x - cx0, q.z - cz0) < 15 && (this.hidLabels.push(o), (o.visible = !1));
+        });
+      }
     }
     cam(p, l, dt, snap) {
-      let k = snap ? 1 : Math.min(1, dt * this.camK);
+      let k = snap || this.w.reduced ? 1 : Math.min(1, dt * this.camK);
       (this.camP.lerp(p, k), this.camL.lerp(l, k), this.w.camera.position.copy(this.camP), this.w.camera.lookAt(this.camL));
     }
-    // 把根節點放在「臀部在 hip 點」的位置，身體依 pitch（往前傾）與 yaw 轉
-    seat(hip, yaw, pitch) {
-      let h = this.app.playHip || 0.56,
-        sp = Math.sin(pitch || 0),
-        cp = Math.cos(pitch || 0);
-      ((this.pl.rotation.order = "YXZ"),
-        this.pl.rotation.set(pitch || 0, yaw, 0),
-        this.pl.position.set(hip.x - h * sp * Math.sin(yaw), hip.y - h * cp, hip.z - h * sp * Math.cos(yaw)));
+    // 以 c 為中心、從預設位置 p 看過去，再加上學生自己轉的角度
+    camAt(p, c, dt, snap) {
+      let o = p.clone().sub(c),
+        r = o.length() * this.uz,
+        yaw = Math.atan2(o.x, o.z) + this.uy,
+        pit = Math.max(-0.1, Math.min(1.35, Math.asin(Math.max(-1, Math.min(1, o.y / o.length()))) + this.up));
+      let q = plV(Math.sin(yaw) * Math.cos(pit) * r, Math.sin(pit) * r, Math.cos(yaw) * Math.cos(pit) * r).add(c);
+      q.y = Math.max(0.35, q.y);
+      this.cam(q, c, dt, snap);
+    }
+    /* 畫面拖曳：單指（滑鼠左右鍵都可以）滑動轉視角、兩指捏合或滾輪拉近拉遠
+       onHold(down)：按住不動 0.12 秒以上算「按住」（投籃蓄力、盪鞦韆用力）；一開始就滑動則是轉視角 */
+    look(L, onHold) {
+      let P = new Map(),
+        st = null,
+        X = () => rsDragDir().x;
+      let start = (e) => {
+        st && st.mode === "wait" && ((st.mode = "hold"), onHold(!0, e));
+      };
+      ((L.oncontextmenu = (e) => e.preventDefault()),
+        (L.onwheel = (e) => (e.preventDefault(), (this.uz = Math.max(0.5, Math.min(1.8, this.uz * Math.pow(1.0015, e.deltaY)))))),
+        (L.onpointerdown = (e) => {
+          P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          L.setPointerCapture && L.setPointerCapture(e.pointerId);
+          if (P.size > 1) {
+            st && st.mode === "hold" && onHold(!1, e, !0);
+            st && clearTimeout(st.tm);
+            st = { mode: "look" };
+            return;
+          }
+          st = { id: e.pointerId, x: e.clientX, y: e.clientY, mode: onHold && e.button !== 2 ? "wait" : "look" };
+          st.mode === "wait" && (st.tm = setTimeout(() => start(e), 120));
+        }),
+        (L.onpointermove = (e) => {
+          let p = P.get(e.pointerId);
+          if (!p || !st) return;
+          let dx = e.clientX - p.x,
+            dy = e.clientY - p.y;
+          if (P.size > 1) {
+            let a = [...P.values()],
+              d0 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+            ((p.x = e.clientX), (p.y = e.clientY));
+            let d1 = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+            d0 > 10 && (this.uz = Math.max(0.5, Math.min(1.8, (this.uz * d0) / Math.max(10, d1))));
+            ((this.uy += dx * 0.004 * X()), (this.up += dy * 0.003 * rsDragDir().y));
+            return;
+          }
+          if (st.mode === "wait" && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 14) (clearTimeout(st.tm), (st.mode = "look"));
+          // 已經開始蓄力，手指卻滑了一大段：其實是想轉視角，取消這次蓄力
+          else if (st.mode === "hold" && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 32) ((st.mode = "look"), onHold(!1, e, !0));
+          ((p.x = e.clientX), (p.y = e.clientY));
+          st.mode === "look" && ((this.uy += dx * 0.0075 * X()), (this.up = Math.max(-0.5, Math.min(1.1, this.up + dy * 0.0045 * rsDragDir().y))));
+        }),
+        (L.onpointerup = L.onpointercancel =
+          (e) => {
+            P.delete(e.pointerId);
+            if (!st) return;
+            clearTimeout(st.tm);
+            // 很快點一下：也算按一下
+            if (st.mode === "wait" && e.type === "pointerup") (onHold(!0, e), setTimeout(() => onHold(!1, e), 90));
+            else st.mode === "hold" && onHold(!1, e);
+            P.size || (st = null);
+          }));
+    }
+    // 按住型的大按鈕（手指、滑鼠都可以）；fn(true/false)
+    holdBtn(cls, id, html, aria, fn) {
+      let b = T("button", { type: "button", class: cls, id, "aria-label": aria, html });
+      let on = (e) => (e.preventDefault(), b.setPointerCapture && b.setPointerCapture(e.pointerId), b.classList.add("on"), fn(!0)),
+        off = (e) => b.classList.contains("on") && (e && e.preventDefault(), b.classList.remove("on"), fn(!1));
+      ((b.onpointerdown = on), (b.onpointerup = b.onpointercancel = b.onlostpointercapture = off), (b.oncontextmenu = (e) => e.preventDefault()));
+      // 用鍵盤操作按鈕時：按下、放開 Enter 或空白鍵
+      ((b.onkeydown = (e) => (e.key === " " || e.key === "Enter") && !e.repeat && (e.preventDefault(), e.stopPropagation(), b.classList.add("on"), fn(!0))), (b.onkeyup = (e) => (e.key === " " || e.key === "Enter") && (e.preventDefault(), e.stopPropagation(), off())));
+      return b;
+    }
+    btn(id, txt, fn, cls = "btn") {
+      return T("button", { type: "button", class: cls, id, onclick: fn }, txt);
+    }
+    // 人物座標的方向 → 世界方向（握欄杆、鐵鍊時用）
+    dir(x, y, z) {
+      let q = this.pl.getWorldQuaternion(new en()),
+        v = plV(x, y, z).applyQuaternion(q);
+      return [v.x, v.y, v.z];
+    }
+    // 坐著時髖部的高度（離座位）
+    get seatH() {
+      return (0.082 * this.rig.H) / 1.55 - 0.02;
     }
     dispose() {
+      this.hidLabels.forEach((o) => (o.visible = !0));
       (window.removeEventListener("keydown", this.kd), window.removeEventListener("keyup", this.ku));
+      this.w.camera.fov !== vn.fov && ((this.w.camera.fov = vn.fov), this.w.camera.updateProjectionMatrix());
+      this.kit && ((this.kit.armFn = null), (this.kit.mouth = this.kit.eye = null), this.kit.stow && this.kit.stow(!1));
     }
   }
-  // ---------- 溜滑梯（三座各自互動：走過去 → 爬上去 → 溜下來） ----------
+
+  // ---------- 溜滑梯：自己爬上去、選怎麼溜、溜下來 ----------
   var PL_SLIDES = [
     ["wave", "恐龍波浪滑梯", "溜恐龍滑梯"],
     ["dbl", "中間雙道滑梯", "溜雙道滑梯"],
@@ -35388,53 +36260,74 @@ normal = normalize( vNormal );`,
     let C = RS_DYN.combo;
     return C ? (C.L.updateMatrixWorld(!0), (a) => C.L.localToWorld(plV(a[0], a[1], a[2]))) : null;
   }
-  // 投籃的轉視角和操場用同一個拖曳方向（數字依實測：往右拖要往右看）
-  function RS_HOOP_X() {
-    return -rsDragDir().x * RS_HOOP_SIGN;
-  }
-  var RS_HOOP_SIGN = 1;
   class PlSlide extends PlBase {
     constructor(w, tg, app) {
-      (super(w, tg, app), (this.which = tg.slide), (this.title = tg.name));
+      super(w, tg, app);
+      ((this.runs = 0), (this.hands = !1), (this.camK = 3));
+      this.choose(tg.slide);
+      this.startClimb(plV(w.pos.x, 0, w.pos.z), !0);
+    }
+    // 換一座滑梯
+    choose(k) {
       let C = RS_DYN.combo,
-        k = this.which,
         toW = plComboW(),
         pts = [toW(C.top[k])].concat(C[k].map(toW));
+      ((this.which = k), (this.title = PL_SLIDES.find((s) => s[0] === k)[1]));
       ((this.curve = new Zl(pts)), (this.len = this.curve.getLength()));
       this.climb = C.climb[k].map((a) => ({ p: toW(a), m: a[3] }));
-      let all = pts.concat(this.climb.map((c) => c.p)),
-        mid = plV(0, 0, 0);
-      (all.forEach((v) => mid.add(v)), mid.multiplyScalar(1 / all.length));
       let a = pts[0],
         b = pts[pts.length - 1],
         d = plV(b.x - a.x, 0, b.z - a.z).normalize(),
         n = plV(-d.z, 0, d.x),
         cc = plV(gt.combo.x + gt.combo.cx, 0, gt.combo.z + gt.combo.cz),
+        mid = a.clone().add(b).multiplyScalar(0.5),
         sc2 = (v) => Math.hypot(mid.x + v.x * 6 - cc.x, mid.z + v.z * 6 - cc.z) + (v.z < 0 ? 2.5 : 0);
-      (sc2(n.clone().multiplyScalar(-1)) > sc2(n) && n.multiplyScalar(-1), (this.camMid = mid.setY(0.8)), (this.camBase = mid.clone().addScaledVector(n, 7).add(plV(0, 2.6, 0))));
-      // 雙道滑梯兩側都被塔擋住：鏡頭改從西南前方看
-      k === "dbl" && (this.camBase = pts[pts.length - 1].clone().add(plV(3.2, 2.4, -4.6)));
-      // v2.1.4：紅色管子不透明，人物在管子裡看不到（頭和書包會穿出管壁），出了管口才出現
+      sc2(n.clone().multiplyScalar(-1)) > sc2(n) && n.multiplyScalar(-1);
+      ((this.sd = d), (this.sn = n), (this.end = b.clone()), (this.mid = mid));
+      // 爬的時候看樓梯那一側
+      let st = this.climb[0].p,
+        sm = this.climb[2].p.clone().add(st).multiplyScalar(0.5);
+      this.camClimb = k === "tube" ? sm.clone().add(plV(-3.2, 2.0, 3.4)) : sm.clone().add(plV(3.4, 1.7, -3.2));
+      // 爬到上面：從滑梯前面斜斜看上來，臉和滑道都看得到
+      this.camTop = k === "tube" ? a.clone().addScaledVector(d, 1.5).addScaledVector(n, 2.7).setY(a.y + 1.75) : a.clone().addScaledVector(d, 3.7).addScaledVector(n, k === "dbl" ? 0.8 : 2.5).setY(a.y + 1.05);
+      this.camSlide = b.clone().addScaledVector(d, 2.7).addScaledVector(n, 1.7).setY(1.25);
+      this.camEnd = b.clone().addScaledVector(d, 4.3).addScaledVector(n, 2.3).setY(1.55);
+      this.camWalk = this.camClimb.clone().sub(st).setY(0).normalize();
       if (k === "tube") {
         let tb = C.tube.map(toW);
         ((this.hideFrom = pts[0].distanceTo(tb[0]) + 0.12), (this.showFrom = this.len - tb[tb.length - 1].distanceTo(tb[tb.length - 2]) * 0.35));
-      }
-      // v2.1.4：鏡頭附近的場地名稱牌（例如「遊樂設施」）會擋住整個畫面，玩的時候先藏起來
-      this.hidLabels = [];
-      this.w.scene.traverse((o) => {
-        if (!o.isSprite || !o.visible) return;
-        let q = o.getWorldPosition(plV(0, 0, 0));
-        q.distanceTo(this.camBase) < 7 && (this.hidLabels.push(o), (o.visible = !1));
-      });
-      ((this.pl.rotation.order = "YXZ"), this.cam(this.camBase, this.pl.position.clone().lerp(this.camMid, 0.5), 0, !0));
-      this.startClimb(this.pl.position.clone());
+      } else this.hideFrom = this.showFrom = 0;
+      this.titleEl && (this.titleEl.textContent = this.title);
+      this.pick && [...this.pick.children].forEach((e) => e.setAttribute("aria-pressed", String(e.dataset.k === k)));
     }
     ui(u) {
       this.u = u;
-      ((this.go = T("button", { type: "button", class: "btn primary", id: "play-go", disabled: !0, onclick: () => this.press() }, "爬上去……")), u.bottom.append(T("div", { class: "play-acts" }, this.go)));
-      this.app.playTip("正在走過去、爬上滑梯……");
+      this.titleEl = u.root.querySelector(".play-title");
+      ((this.go = this.btn("play-go", "爬上去", () => this.press(), "btn primary")), (this.alt = this.btn("play-hands", "舉手溜", () => this.press(!0), "btn")));
+      this.pick = T("div", { class: "play-acts play-pick", role: "group", "aria-label": "換一座滑梯" }, ...PL_SLIDES.map(([k, n]) => T("button", { type: "button", class: "btn", "data-k": k, "aria-pressed": String(k === this.which), onclick: () => this.swap(k) }, n.replace("滑梯", ""))));
+      (u.bottom.append(T("div", { class: "play-acts" }, this.go, this.alt)), u.root.append(this.pick), u.root.prepend((this.vig = T("div", { class: "play-vig", "aria-hidden": "true" }))));
+      this.look(u.layer);
+      this.btns();
     }
-    startClimb(from) {
+    btns() {
+      if (!this.go) return;
+      let p = this.phase,
+        touch = matchMedia("(pointer: coarse)").matches;
+      ((this.alt.style.display = p === "ready" ? "" : "none"), (this.go.disabled = p === "sit" || p === "slide" || p === "stand"));
+      this.pick.style.display = p === "slide" || p === "sit" || p === "stand" ? "none" : "";
+      if (p === "climb") ((this.go.textContent = this.auto ? "停一下" : "繼續爬"), this.app.playTip(touch ? "爬上去的時候可以按「停一下」看看四周；滑動畫面可以轉視角" : "↑ 往上爬、↓ 往下走；按「停一下」可以看看四周，拖曳畫面轉視角"));
+      else if (p === "ready") ((this.go.textContent = "溜下去"), this.app.playTip("爬到最上面了！坐好，要怎麼溜？"));
+      else if (p === "done") ((this.go.textContent = "再溜一次"), this.app.playTip(this.runs > 1 ? `溜了 ${this.runs} 次！可以再溜，也可以換一座` : "溜到底了！可以再溜一次，或換一座滑梯"));
+      else ((this.go.textContent = p === "slide" ? "咻——" : p === "stand" ? "到了！" : "坐好了……"), this.app.playTip(p === "slide" ? (this.hands ? "兩手舉高，溜下去！" : "扶著旁邊，溜下去！") : p === "stand" ? "到地面了，站起來" : "坐好，準備……"));
+    }
+    swap(k) {
+      if (k === this.which || !/^(climb|ready|done)$/.test(this.phase)) return;
+      let from = this.pl.position.clone();
+      // 在上面時先回到地面
+      from.y > 0.2 && ((from = this.climb[0].p.clone()), this.app.playFlash());
+      (this.choose(k), this.startClimb(from, !0));
+    }
+    startClimb(from, auto) {
       // 地面上走到起點：用操場的路徑規劃繞過設施，不穿過去
       let nav = this.w.nav,
         c0 = this.climb[0].p,
@@ -35443,330 +36336,622 @@ normal = normalize( vNormal );`,
         R = [{ p: plV(from.x, 0, from.z), m: "g" }];
       for (let q of path) R.push({ p: plV(q.x, 0, q.z), m: "g" });
       R.push({ p: c0.clone(), m: "g" });
-      ((this.phase = "climb"), (this.seg = 0), (this.segT = 0), (this.route = R.filter((r, i) => i === 0 || r.p.distanceTo(R[i - 1].p) > 0.02).concat(this.climb.slice(1))), this.pl.position.copy(R[0].p), (this.pl.rotation.x = 0), (this.pl.visible = !0));
-      (this.go && ((this.go.disabled = !0), (this.go.textContent = "爬上去……")), this.app.playTip("正在走過去、爬上滑梯……"));
+      this.ground = R.length - 1;
+      this.route = R.filter((r, i) => i === 0 || r.p.distanceTo(R[i - 1].p) > 0.02).concat(this.climb.slice(1));
+      this.cum = [0];
+      for (let i = 1; i < this.route.length; i++) this.cum.push(this.cum[i - 1] + this.route[i].p.distanceTo(this.route[i - 1].p));
+      ((this.d = 0), (this.phase = "climb"), (this.auto = !!auto), (this.sat = !1), this.kit.fade(0.25), this.btns());
     }
-    press() {
-      this.phase === "ready"
-        ? ((this.phase = "sit"), (this.t = 0), (this.go.disabled = !0), this.app.playTip("坐好了……"))
-        : this.phase === "done" && this.startClimb(this.pl.position.clone());
+    press(hands) {
+      if (this.phase === "climb") ((this.auto = !this.auto), this.btns());
+      else if (this.phase === "ready") ((this.hands = !!hands), (this.phase = "sit"), (this.t = 0), this.kit.fade(0.3), this.btns());
+      else if (this.phase === "done") this.startClimb(this.pl.position.clone(), !0);
     }
     onKey(e, down) {
-      down && (e.key === " " || e.key === "Enter") && (e.preventDefault(), this.press());
+      if (/^Arrow(Up|Down|Left|Right)$/.test(e.key)) e.preventDefault();
+      down && !e.repeat && (e.key === " " || e.key === "Enter") && (e.preventDefault(), this.press());
+    }
+    // 樓梯：每一階的高度（腳要踩在踏板上），以及兩邊扶手的位置
+    stairAt(x, z) {
+      let S = this.stair;
+      if (!S) return null;
+      let t = (z - S.z0) / (S.z1 - S.z0);
+      if (t < -0.12 || t > 1.02) return null;
+      return S.y0 + (S.y1 - S.y0) * Math.min(1, Math.max(0, Math.floor(t * S.n + 0.5) / S.n));
     }
     climbStep(dt) {
-      let R = this.route,
-        A = R[this.seg].p,
-        Bq = R[this.seg + 1],
+      let k = this.keys,
+        up = (k.ArrowUp || k.w || k.W ? 1 : 0) - (k.ArrowDown || k.s || k.S ? 1 : 0);
+      up && this.auto && ((this.auto = !1), this.btns());
+      let mv = up || (this.auto ? 1 : 0),
+        i = 0;
+      while (i < this.route.length - 2 && this.d > this.cum[i + 1] + 1e-6) i++;
+      let A = this.route[i].p,
+        Bq = this.route[i + 1],
         B = Bq.p,
         m = Bq.m,
-        len = Math.max(0.01, A.distanceTo(B)),
-        sp = m === "c" ? 1.1 : m === "h" ? 2.2 : m === "g" ? ut.walkSpeed * 0.75 : 2.0;
-      this.segT += (dt * sp) / len;
-      let u = Math.min(1, this.segT),
-        q = A.clone().lerp(B, u),
+        steep = Math.abs(B.y - A.y) / Math.max(0.05, Math.hypot(B.x - A.x, B.z - A.z)),
+        sp = m === "g" ? ut.walkSpeed * 0.7 : m === "h" ? 2.2 : steep > 0.3 ? 1.15 : 1.5,
+        v = mv * sp;
+      this.v = (this.v || 0) + (v - (this.v || 0)) * Math.min(1, dt * 8);
+      let d0 = this.d;
+      this.d = Math.max(0, Math.min(this.cum[this.cum.length - 1], this.d + this.v * dt));
+      let u = (this.d - this.cum[i]) / Math.max(0.01, this.cum[i + 1] - this.cum[i]),
+        q = A.clone().lerp(B, Math.min(1, Math.max(0, u))),
         hz = Math.hypot(B.x - A.x, B.z - A.z);
-      (hz > 0.05 && m !== "c" && (this.yaw = Math.atan2(B.x - A.x, B.z - A.z)), this.pl.position.copy(q), (this.pl.rotation.y = this.yaw || 0), (this.pl.rotation.x = 0));
-      let r = this.rig;
-      if (m === "c") {
-        let s = Math.sin(this.t * 9);
-        (r.kit && r.kit.neutral && r.kit.neutral(Math.min(1, dt * 10)), (r.held && r.held[0]) || (r.arms[0].rotation.x = -2.5 + s * 0.4), (r.held && r.held[1]) || (r.arms[1].rotation.x = -2.5 - s * 0.4), (r.legs[0].rotation.x = -0.5 + s * 0.4), (r.legs[1].rotation.x = -0.5 - s * 0.4));
-      } else sc(this.pl, dt, !0, m === "g" ? 1.6 : 1.1, { dist: dt * sp, speed: sp, calm: true });
-      // 在機器人身體和藍色管子裡面時看不到人
+      if (hz > 0.05 && Math.abs(this.v) > 0.05) {
+        let want = Math.atan2((B.x - A.x) * (mv < 0 && m === "g" ? -1 : 1), (B.z - A.z) * (mv < 0 && m === "g" ? -1 : 1)),
+          e = Math.atan2(Math.sin(want - (this.yaw || 0)), Math.cos(want - (this.yaw || 0)));
+        this.yaw = (this.yaw || 0) + e * Math.min(1, dt * 10);
+      }
+      // 正在爬的是不是樓梯
+      let onSt = m !== "g" && m !== "h" && steep > 0.3 && hz > 1;
+      this.stair = onSt ? { z0: Math.min(A.z, B.z) + (B.z > A.z ? 0.11 : 0), z1: B.z > A.z ? B.z : A.z, y0: B.z > A.z ? A.y : B.y, y1: B.z > A.z ? B.y : A.y, n: this.which === "tube" ? 7 : 8, x: A.x } : null;
+      (this.pl.position.copy(q), this.pl.rotation.set(0, this.yaw || 0, 0));
       this.pl.visible = m !== "h";
-      u >= 1 && ((this.seg += 1), (this.segT = 0), this.seg >= R.length - 1 && this.atTop());
+      let dist = Math.abs(this.d - d0),
+        kit = this.kit,
+        S = this.stair;
+      kit.armFn = S
+        ? (kk) => {
+            // 手扶著兩邊的扶手，比身體前面一點
+            let f = Math.sign(Math.cos(this.yaw)) || 1,
+              z = q.z + f * 0.2,
+              t = (z - S.z0) / (S.z1 - S.z0),
+              y = S.y0 + (S.y1 - S.y0) * t + 0.74,
+              sx = (kk ? 1 : -1) * f;
+            // 快到最上面就放手，手臂才不會碰到旁邊的造型板
+            if (t > 0.74) return null;
+            return { g: plV(q.x + sx * 0.39, y, z), f: this.dir(0, -0.25, 0.97), n: [0, -1, 0], r: 0.02, p: [kk ? 1 : -1, -0.2, -0.7], curl: 0.55 };
+          }
+        : null;
+      kit.walk(dt, Math.abs(this.v) > 0.12, 1, { dist, speed: Math.abs(this.v), calm: !0, slope: S ? 0.6 : 0, ground: S ? (x, z) => { let y = this.stairAt(x, z); return y === null ? q.y : y; } : void 0 });
+      dist > 0 && ((this.stp = (this.stp || 0) + dist), this.stp > 0.42 && ((this.stp = 0), Ri.step()));
+      this.d >= this.cum[this.cum.length - 1] - 1e-4 && this.atTop();
     }
     atTop() {
-      this.pl.visible = !0;
+      ((this.pl.visible = !0), (this.kit.armFn = null));
       let t = this.curve.getTangentAt(0.02);
-      ((this.phase = "ready"), (this.s = 0), (this.v = 0), (this.yaw = Math.atan2(t.x, t.z)), (this.pl.rotation.y = this.yaw));
-      ((this.go.disabled = !1), (this.go.textContent = "溜下去！"), this.app.playTip("爬到上面了！按「溜下去！」（或空白鍵）"));
+      ((this.phase = "ready"), (this.s = 0), (this.v = 0), (this.yawT = Math.atan2(t.x, t.z)), (this.t = 0), (this.slp = 0));
+      this.btns();
+      if (this.reduceGo) this.press();
+    }
+    // 坐著溜的姿勢：root 在滑面上，身體往後靠
+    ride(dt, p, yaw, pitch, hands, lie, wait) {
+      let k = this.rig.H / 1.55,
+        w = Math.sin(this.t * 7) * 0.03;
+      ((this.pl.position.copy(p)), this.pl.rotation.set(pitch, yaw, 0), this.pl.updateMatrixWorld(!0));
+      let hipZ = lie ? -0.05 : -0.02,
+        back = lie ? -1.02 : wait ? -0.08 : -0.24,
+        arm = (i) => {
+          let s = i ? 1 : -1;
+          if (lie) return { t: [s * 0.09 * k, this.rig.waistY + 0.14 * k, 0.16 * k], p: [s, -0.3, -0.2], f: [-s * 0.75, 0.55, 0.1], n: [-s * 0.1, -0.2, -1], curl: 0.3 };
+          if (hands) return { t: [s * (0.3 + w) * k, this.rig.shY + 0.34 * k, 0.1 * k], p: [s, 0, -0.4], f: [s * 0.25, 1, 0.1], n: [-s * 0.3, 0, 1], curl: 0.12 };
+          return { t: [s * 0.24 * k, this.rig.crotchY + 0.1 * k, 0.1 * k], p: [s, 0.1, -0.8], f: [s * 0.15, -0.3, 0.95], n: [-s * 0.2, -1, -0.1], curl: 0.35 };
+        };
+      this.kit.play(dt, {
+        hip: [0, this.seatH, hipZ],
+        rot: [back, 0, 0],
+        spine: [lie ? 0.1 : hands ? 0.02 : 0.1, 0, 0],
+        head: [lie ? 0.35 : 0.1, wait ? 0.45 * Math.sin(this.t * 0.8) * plSm(0.8, 1.6, this.t) : 0, 0],
+        legs: [{ h: Math.PI / 2 + back - 0.06, k: 0.16 + w, o: 0.07, f: -0.1 }, { h: Math.PI / 2 + back + 0.02, k: 0.22 - w, o: 0.07, f: -0.1 }],
+        arms: [arm(0), arm(1)],
+        eye: wait ? null : hands ? "happy" : "wide",
+        mouth: wait ? "smile" : hands ? "laugh" : "open",
+      });
+    }
+    // 進出管子：鏡頭換到眼睛的位置，近的東西也要畫得到；畫面四周暗一點
+    inside(on) {
+      let cam = this.w.camera;
+      (this.near0 = this.near0 || cam.near), (cam.near = on ? 0.05 : this.near0), (cam.fov = on ? 78 : vn.fov), cam.updateProjectionMatrix();
+      this.vig && this.vig.classList.toggle("on", on);
+      // 從自己的眼睛看：上半身先收起來才不會擋住，只看得到自己的腳
+      this.rig.B.spine.scale.setScalar(on ? 1e-4 : 1);
+      on && plSfx.noise(1.1, 240, 520, 0.05, "lowpass");
+    }
+    endCheck() {
+      this.s >= this.len && ((this.phase = "stand"), (this.t = 0), (this.stood = !1), this.kit.fade(0.2), this.runs++, Ri.soft(), this.btns());
     }
     update(dt) {
       this.t += dt;
-      let c = this.curve;
-      // v2.1.4：人物腳下的圓形影子是畫在地上的，爬到滑梯上面時藏起來（不然會插進造型板）
-      this.blob || (this.blob = this.pl.children.find((o) => o.isMesh && o.geometry && o.geometry.type === "CircleGeometry") || !1);
-      this.blob && (this.blob.visible = this.pl.position.y < 0.08 && this.phase !== "slide");
-      if (this.phase === "climb") this.climbStep(dt);
-      else if (this.phase === "ready") {
-        let p = c.getPointAt(0);
-        (this.pl.position.set(p.x, p.y, p.z), this.pose(0, 0, dt * 8));
+      let c = this.curve,
+        blob = this.rig.blob,
+        W = this.w;
+      blob && (blob.visible = this.pl.position.y < 0.08 && this.phase !== "slide");
+      let tb = this.which === "tube",
+        lift = (s) => (tb && s < this.hideFrom ? 0.14 : 0),
+        camP = this.camClimb,
+        look = null,
+        fov = vn.fov;
+      if (this.phase === "climb") {
+        this.climbStep(dt);
+        let p = this.pl.position,
+          onG = p.y < 0.05 && this.d < this.cum[this.ground] - 0.6;
+        look = p.clone().add(plV(0, 1.0, 0));
+        // 走過去的時候跟在旁邊，快到樓梯時慢慢換到樓梯的側面
+        let gk = onG ? plSm(2.6, 0.6, this.cum[this.ground] - this.d) : 1;
+        camP = p.clone().addScaledVector(this.camWalk, 4.4).setY(2.3).lerp(this.camClimb.clone().add(plV(0, p.y * 0.55, 0)), gk);
+        // 爬到上面以後慢慢換到滑梯那一側
+        let far = this.d / this.cum[this.cum.length - 1];
+        far > 0.8 && (camP = camP.clone().lerp(this.camTop, plSm(0.8, 1, far)));
+      } else if (this.phase === "ready") {
+        let p = c.getPointAt(0),
+          e = Math.atan2(Math.sin(this.yawT - (this.yaw || 0)), Math.cos(this.yawT - (this.yaw || 0)));
+        this.yaw = (this.yaw || 0) + e * Math.min(1, dt * 9);
+        // 轉過身來，在滑梯口坐下
+        if (this.t < 0.3) (this.pl.position.copy(p), this.pl.rotation.set(0, this.yaw, 0), this.kit.walk(dt, !1, 1, { calm: !0 }));
+        else {
+          this.sat || ((this.sat = !0), this.kit.fade(0.45));
+          this.ride(dt, plV(p.x, p.y + lift(0), p.z), this.yaw, 0, !1, !1, !0);
+        }
+        ((camP = this.camTop), (look = p.clone().add(plV(0, 0.65, 0))));
+        // 往下走
+        if (this.keys.ArrowDown || this.keys.s || this.keys.S) ((this.phase = "climb"), (this.auto = !1), (this.d -= 0.02), this.kit.fade(0.35), this.btns());
       } else if (this.phase === "sit") {
-        // v2.1.4：腿先伸到前面（原本身體先坐低、腿還垂著，腳會穿過板子和地板）
-        this.which === "tube" ? this.pose(-1.5, -0.15, 1) : this.pose(-1.5, -0.5, 1);
         let p = c.getPointAt(0);
-        // v2.1.4：管子滑梯坐在管口的邊緣上（坐太低腳會穿過手掌板）
-        (this.seat(plV(p.x, p.y + 0.09 + (this.which === "tube" ? 0.17 : 0), p.z), this.yaw, 0), this.t > 0.2 && ((this.phase = "slide"), (this.v = 1.6), this.app.playTip("咻——")));
+        ((this.yaw = this.yawT), this.ride(dt, plV(p.x, p.y + lift(0), p.z), this.yaw, 0, this.hands, !1));
+        ((camP = this.camTop), (look = p.clone().add(plV(0, 0.6, 0))));
+        this.t > 0.45 && ((this.phase = "slide"), (this.v = 1.0), plSfx.whoosh(1), this.btns());
       } else if (this.phase === "slide") {
-        let u = Math.min(1, this.s / this.len),
-          tg = c.getTangentAt(Math.min(0.999, u));
-        ((this.v += (-9.8 * tg.y * 0.75 - 0.5 * this.v) * dt), (this.v = Math.max(1.1, Math.min(5.2, this.v))), (this.s += this.v * dt));
+        let u = Math.min(0.999, this.s / this.len),
+          tg = c.getTangentAt(u);
+        this.v = Math.max(1.0, Math.min(5.4, this.v + (-9.8 * tg.y * 0.78 - 0.42 * this.v) * dt));
+        this.s += this.v * dt;
         let p = c.getPointAt(Math.min(1, this.s / this.len)),
           hz = Math.hypot(tg.x, tg.z);
-        let tb = this.which === "tube";
-        (hz > 0.05 && (this.yaw = Math.atan2(tg.x, tg.z)),
-          this.seat(plV(p.x, p.y + 0.09 + (tb && this.s < this.hideFrom ? 0.17 : 0), p.z), this.yaw, tb ? -1.1 : Math.max(0, Math.atan2(-tg.y, hz)) * 0.7),
-          this.pose(tb ? -0.45 : -1.5, tb ? -2.9 : -0.4, dt * 10));
-        tb && (this.pl.visible = this.s < this.hideFrom || this.s >= this.showFrom);
-        if (this.s >= this.len) {
-          ((this.phase = "stand"), (this.t = 0));
-          try {
-            Ri.correct();
-          } catch {}
+        hz > 0.05 && (this.yaw = Math.atan2(tg.x, tg.z));
+        // 朝滑下去的方向傾斜（root 繞 x 軸：正值＝往前低）
+        let slope = Math.max(-0.1, Math.atan2(-tg.y, hz)) * (tb ? 1 : 0.92);
+        this.slp = (this.slp || 0) + (slope - (this.slp || 0)) * Math.min(1, dt * 12);
+        this.ride(dt, plV(p.x, p.y + lift(this.s), p.z), this.yaw, this.slp, this.hands && !tb, tb);
+        ((camP = this.camSlide), (look = p.clone().add(plV(0, 0.55, 0))), (fov = vn.fov + (W.reduced ? 0 : 9 * plSm(1.5, 4.6, this.v))));
+        if (tb) {
+          let inn = this.s >= this.hideFrom && this.s < this.showFrom;
+          if (W.reduced) this.pl.visible = !inn;
+          else if (inn !== !!this.inn) ((this.inn = inn), (this.snapped = !1), this.inside(inn));
+          if (inn && !W.reduced) {
+            // 在管子裡面：從自己的眼睛看出去
+            let e = c.getPointAt(Math.max(0, Math.min(1, (this.s + 0.02) / this.len))).add(plV(0, 0.4 + 0.012 * Math.sin(this.t * 21), 0)),
+              q = c.getPointAt(Math.min(1, (this.s + 1.0) / this.len)).add(plV(0, 0.24, 0)),
+              cam = W.camera;
+            (this.camP.copy(e), this.camL.copy(q), cam.position.copy(e), cam.lookAt(q));
+            return this.endCheck();
+          }
         }
+        this.endCheck();
       } else if (this.phase === "stand") {
         this.pl.visible = !0;
+        // 兩腳先踩到地上、手撐一下站起來，再往前走兩步
         let p = c.getPointAt(1),
-          t = c.getTangentAt(0.999),
-          d = plV(t.x, 0, t.z).normalize(),
-          k = Math.min(1, this.t / 0.5),
-          q = p.clone().addScaledVector(d, 0.7 * k);
-        ((this.pl.rotation.x = 0), this.pl.position.set(q.x, 0.02, q.z), this.pose(0, 0, dt * 8));
-        this.t > 0.6 && ((this.phase = "done"), (this.go.disabled = !1), (this.go.textContent = "再溜一次"), this.app.playTip("溜到底了！按「再溜一次」會再爬上去"));
-      } else this.pose(0, 0, dt * 8);
-      // 鏡頭固定在側面，只有視線跟著人物（不拖延）
-      let look = this.pl.position.clone().add(plV(0, 0.6, 0)).lerp(this.camMid, 0.35);
-      (this.camP.copy(this.camBase), this.camL.lerp(look, Math.min(1, dt * 10)), this.w.camera.position.copy(this.camP), this.w.camera.lookAt(this.camL));
+          T1 = 0.62,
+          k = plSm(0.06, T1, this.t),
+          F0 = p.clone().addScaledVector(this.sd, 0.5).setY(0),
+          H = this.rig.H / 1.55,
+          g = this.rig.gaitGeo;
+        if (this.t < T1) {
+          let q = p.clone().lerp(F0, k);
+          (this.pl.position.copy(q), this.pl.rotation.set((this.slp || 0) * (1 - k) * 0.5, this.yaw, 0), this.pl.updateMatrixWorld(!0));
+          let sd = plV(-this.sd.z, 0, this.sd.x),
+            ank = (i) => ({ w: F0.clone().addScaledVector(sd, (i ? -1 : 1) * 0.1 * H).addScaledVector(this.sd, i ? -0.03 : 0.05).setY(g.ankleH), p: 0, pole: [(i ? 1 : -1) * 0.12, 0.3, 1] }),
+            bend = Math.sin(Math.PI * Math.min(1, k * 1.05)),
+            arm = (i) => {
+              let s = i ? 1 : -1;
+              return { t: [s * 0.23 * H, this.rig.crotchY + (0.1 + 0.06 * bend) * H, (0.1 + 0.1 * bend) * H], p: [s * 0.7, 0, -0.9], f: [s * 0.1, -0.75, 0.55], n: [-s * 0.6, -0.4, -0.3], curl: 0.3 };
+            };
+          this.kit.play(dt, { hip: [0, this.seatH + (g.hipY - this.seatH) * k, -0.02 - 0.05 * bend], rot: [-0.24 * (1 - k) + 0.62 * bend, 0, 0], spine: [0.1 + 0.12 * bend, 0, 0], head: [-0.42 * bend, 0, 0], legs: [ank(0), ank(1)], arms: [arm(0), arm(1)], eye: this.hands ? "happy" : null, mouth: "laugh" });
+        } else {
+          this.stood || ((this.stood = !0), this.kit.fade(0.22));
+          let u = Math.min(1, (this.t - T1) / 0.8),
+            s = 0.75 * (1 - (1 - u) * (1 - u)),
+            v = 1.9 * (1 - u),
+            q = F0.clone().addScaledVector(this.sd, s);
+          (this.pl.position.set(q.x, 0, q.z), this.pl.rotation.set(0, this.yaw, 0), this.kit.walk(dt, v > 0.25, 1, { dist: v * dt, speed: v }));
+        }
+        ((camP = this.camEnd), (look = this.pl.position.clone().setY(0.85)));
+        this.t > T1 + 0.85 && ((this.phase = "done"), (this.stood = !1), this.hands && this.kit.emote("cheer"), this.btns());
+      } else {
+        this.kit.walk(dt, !1);
+        ((camP = this.camEnd), (look = this.pl.position.clone().add(plV(0, 0.85, 0))));
+      }
+      let cam = W.camera;
+      Math.abs(cam.fov - fov) > 0.05 && ((cam.fov += (fov - cam.fov) * (this.snapped ? Math.min(1, dt * 4) : 1)), cam.updateProjectionMatrix());
+      this.camK = this.phase === "slide" ? 4.5 : 3;
+      this.camAt(camP, look, dt, !this.snapped);
+      this.snapped = !0;
     }
     dispose() {
-      (super.dispose(), (this.pl.visible = !0), this.blob && (this.blob.visible = !0), (this.hidLabels || []).forEach((o) => (o.visible = !0)));
+      this.inn && this.inside(!1);
+      (super.dispose(), (this.pl.visible = !0), this.rig.blob && (this.rig.blob.visible = !0));
     }
   }
-  // ---------- 盪鞦韆 ----------
+
+  // ---------- 盪鞦韆：往前盪的時候按住用力，往後的時候放開 ----------
   class PlSwing extends PlBase {
     constructor(w, tg, app) {
-      (super(w, tg, app), (this.title = "盪鞦韆"), (this.th = 0), (this.om = 0), (this.maxA = 0));
+      (super(w, tg, app), (this.title = "盪鞦韆"), (this.th = 0), (this.om = 0), (this.maxA = 0), (this.hold = !1), (this.ex = 0), (this.view = 0), (this.n = 0));
       // 用最西邊的座位：斜側面鏡頭不會被旋轉塔、大樹和其他座位擋住
       let S = RS_DYN.swings,
         s = S[0];
       for (let q of S) q.x > s.x && (s = q);
       ((this.s = s), (this.L = s.L));
-      let h = app.playHip || 0.56;
-      (this.pl.parent && this.pl.parent.remove(this.pl), s.pivot.add(this.pl), (this.pl.rotation.order = "XYZ"), this.pl.rotation.set(0, Math.PI, 0));
-      this.pl.position.set(0, -this.L + 0.05 - h, 0.04);
-      ((this.camK = 3), this.cam(plV(s.x + 3.9, 1.8, s.z - 2.6), plV(s.x, 1.25, s.z), 0, !0));
+      // 人物掛在鞦韆上一起擺；面向南邊（操場）
+      (this.pl.parent && this.pl.parent.remove(this.pl), s.pivot.add(this.pl), this.pl.rotation.set(0, Math.PI, 0), this.pl.position.set(0, -this.L + 0.025, 0));
+      this.rig.blob && (this.rig.blob.visible = !1);
+      // 擺動範圍：淡淡的扇形（和第六單元的圓心角一樣）
+      this.fan = new ne(new it(), new nt({ color: 0xffffff, transparent: !0, opacity: 0.2, side: _t, depthWrite: !1 }));
+      ((this.fan.userData.noOutline = !0), (this.fan.renderOrder = 2), this.fan.position.set(s.x - 0.42, s.top, s.z), w.scene.add(this.fan), (this.fanA = -1));
+      ((this.camK = 3), this.kit.fade(0.3), this.shot(0, !0));
     }
     ui(u) {
-      ((this.u = u), (this.meter = T("div", { class: "play-meter" }, T("i"))), u.root.append(this.meter), (this.stat = T("div", { class: "play-stat" }, "擺動角度 0°")), u.root.append(this.stat));
-      this.app.playTip("在畫面上按住往後拖曳，放開就會盪出去；拖越長越用力");
-      let L = u.layer;
-      ((L.onpointerdown = (e) => {
-        ((this.drag = { x: e.clientX, y: e.clientY, p: 0 }), L.setPointerCapture && L.setPointerCapture(e.pointerId), this.meter.classList.add("on"));
-      }),
-        (L.onpointermove = (e) => {
-          if (!this.drag) return;
-          let d = Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y);
-          ((this.drag.p = Math.min(1, d / (Math.min(this.w.w, this.w.h) * 0.42))), (this.meter.firstChild.style.height = Math.round(this.drag.p * 100) + "%"));
-        }),
-        (L.onpointerup = L.onpointercancel =
-          () => {
-            this.drag && this.push(this.drag.p);
-            ((this.drag = null), this.meter.classList.remove("on"));
-          }));
+      ((this.u = u), (this.stat = T("div", { class: "play-stat" }, "擺動角度 0°")), u.root.append(this.stat));
+      this.big = this.holdBtn("play-big", "play-pump", "<b>用力</b><small>按住</small>", "用力盪：往前盪時按住，往後盪時放開", (d) => this.pump(d));
+      u.root.append(this.big);
+      ((this.pushB = this.btn("play-push", "推我一下", () => this.push())), (this.vb = this.btn("play-view", "換視角", () => ((this.view = (this.view + 1) % 3), (this.uy = this.up = 0), (this.uz = 1)))));
+      u.bottom.append(T("div", { class: "play-acts" }, this.pushB, this.vb));
+      this.look(u.layer);
+      this.app.playTip(matchMedia("(pointer: coarse)").matches ? "往前盪的時候按住「用力」，往後盪的時候放開，會越盪越高" : "往前盪的時候按住「用力」（或空白鍵），往後盪的時候放開，會越盪越高");
     }
-    push(p) {
-      if (p < 0.04) return;
-      Math.abs(this.om) < 0.35 && Math.abs(this.th) < 0.2 ? (this.om -= 2.4 * p) : (this.om += Math.sign(this.om || -1) * 1.5 * p);
-      try {
-        Ri.soft();
-      } catch {}
-      this.app.playTip(p > 0.66 ? "好用力！" : p > 0.3 ? "盪起來了！" : "輕輕的盪");
+    pump(d) {
+      if (d && !this.hold && Math.abs(this.om) < 0.25 && Math.abs(this.th) < 0.12) ((this.om = 0.45), plSfx.whoosh(0.4)); // 從靜止：腳蹬一下
+      this.hold = d;
+    }
+    // 不會抓時間的時候，可以請人推一下
+    push() {
+      if (this.pushT > 0) return;
+      let room = Math.max(0, 1 - this.maxA / 0.9);
+      ((this.pushT = 0.9), (this.om += (this.om >= -0.05 ? 1 : -1) * 0.6 * Math.min(1, room * 2.5)), Ri.soft());
     }
     onKey(e, down) {
-      down && e.key === " " && !e.repeat && (e.preventDefault(), this.push(0.5));
+      if (e.key !== " " && e.key !== "ArrowUp" && e.key !== "w") return;
+      (e.preventDefault(), e.repeat || (this.pump(down), this.big && this.big.classList.toggle("on", down)));
+    }
+    shot(dt, snap) {
+      let s = this.s,
+        seat = s.pivot.localToWorld(plV(0, -this.L + 0.75, 0));
+      if (this.view === 1) this.camAt(plV(s.x + 0.6, 2.5, s.z + 4.3), plV(s.x, 1.3, s.z - 0.6), dt, snap); // 後面：看得到整個操場
+      else if (this.view === 2) this.camAt(plV(s.x - 1.7, 1.7, s.z - 6.3), seat.clone().lerp(plV(s.x, 1.25, s.z), 0.6), dt, snap); // 正面
+      else this.camAt(plV(s.x + 2.9, 1.6, s.z - 4.9), seat.clone().lerp(plV(s.x, 1.3, s.z - 0.2), 0.72), dt, snap); // 側前方：避開鞦韆架的柱子
     }
     update(dt) {
-      let n = 4;
+      ((this.t += dt), (this.pushT = Math.max(0, (this.pushT || 0) - dt)));
+      let n = 4,
+        om0 = this.om,
+        lim = 1.02;
       for (let i = 0; i < n; i++) {
-        let h = dt / n;
-        ((this.om += (-(9.8 / this.L) * Math.sin(this.th) - 0.16 * this.om) * h), (this.th += this.om * h));
-        Math.abs(this.th) > 1.25 && ((this.th = Math.sign(this.th) * 1.25), (this.om *= -0.2));
+        let h = dt / n,
+          f = Math.min(1, Math.abs(this.om) / 1.1),
+          room = Math.max(0, 1 - this.maxA / 0.9); // 最高大約 50 度，再高就推不上去了
+        // 用力的時機對了才會加速；一直按著不放、或反過來按，會慢慢變小
+        let drive = this.hold ? (this.om > 0 ? 0.58 : -0.45) : 0;
+        ((this.om += (-(9.8 / this.L) * Math.sin(this.th) - 0.06 * this.om + Math.sign(this.om) * drive * f * (drive > 0 ? Math.min(1, room * 2.2) : 1)) * h), (this.th += this.om * h));
+        Math.abs(this.th) > lim && ((this.th = Math.sign(this.th) * lim), (this.om *= -0.05));
       }
+      // 盪到最前面、最後面
+      if (om0 > 0 && this.om <= 0) ((this.n += this.maxA > 0.12 ? 1 : 0), (this.last = Math.abs(this.th)), this.maxA > 0.5 && plSfx.creak());
+      om0 < 0 && this.om >= 0 && this.maxA > 0.35 && plSfx.whoosh(Math.min(1, this.maxA));
       this.s.pivot.rotation.x = this.th;
+      this.s.pivot.updateMatrixWorld(!0);
       let a = Math.abs(this.th);
-      ((this.maxA = Math.max(a, this.maxA * Math.exp(-dt * 0.9))), (this.stat.textContent = `擺動角度 ${Math.round((this.maxA * 180) / Math.PI)}°`));
-      // 往前盪時腳伸直、往後盪時腳收起來
-      let lg = this.om < 0 ? -1.75 : -1.05;
-      this.pose(lg, -2.55, dt * 6, this.om < 0 ? 0.5 : 1.3);
-      let sp = this.s.pivot.getWorldPosition(plV(0, 0, 0)),
-        seatZ = sp.z - Math.sin(this.th) * this.L * 0.6;
-      this.cam(plV(this.s.x + 3.9, 1.8, sp.z - 2.6), plV(this.s.x, 1.2, seatZ), dt);
+      this.maxA = Math.max(a, this.maxA * Math.exp(-dt * 0.35));
+      let deg = Math.round((this.maxA * 180) / Math.PI);
+      this.stat.textContent = `擺動角度 ${deg}°${this.n > 1 ? `　盪了 ${this.n} 下` : ""}`;
+      // 提示時機：往前盪的時候按鈕亮起來
+      let fwd = this.om > 0.05;
+      this.big && (this.big.classList.toggle("cue", fwd && !this.hold && this.maxA > 0.05), (this.big.lastChild.textContent = this.maxA < 0.06 ? "按一下開始" : fwd ? "按住" : "放開"));
+      // 姿勢：用力＝身體後仰、腿往前伸；放開＝身體回來、小腿收起來
+      // 盪到最前面時身體會自己回正一點，不會一直往後躺
+      let mid = Math.min(1, Math.abs(this.om) / 0.9);
+      this.ex += ((this.hold ? 0.35 + 0.65 * mid : this.maxA > 0.1 && this.om > 0 ? 0.3 : 0) - this.ex) * Math.min(1, dt * 7);
+      this.pose(dt, this.ex);
+      if (Math.abs(this.maxA - this.fanA) > 0.03) this.drawFan();
+      this.shot(dt);
+    }
+    pose(dt, x) {
+      let k = this.rig.H / 1.55,
+        back = 0.1 - 0.42 * x,
+        P = this.s.pivot,
+        gy = -this.L + (0.7 - 0.05 * x) * k,
+        arm = (i) => {
+          let s = i ? 1 : -1; // 人物轉了 180 度：左手在世界 −x 側
+          return { g: P.localToWorld(plV(-s * 0.25, gy, 0)), f: this.dir(-s * 0.72, 0.12, 0.68), n: this.dir(-s * 0.55, 0, -0.85), r: 0.018, p: [s * 0.9, -0.75, -0.3], curl: 0.92 };
+        },
+        kn = (1 - x) * (0.95 + 0.55 * plSm(0.1, -0.5, this.om)) + 0.12 * x;
+      this.kit.play(dt, {
+        hip: [0, this.seatH, -0.015 + 0.03 * x],
+        rot: [back, 0, 0],
+        spine: [0.06 - 0.02 * x, 0, 0],
+        head: [-0.1 - back * 0.55, 0, 0],
+        legs: [{ h: 1.42 + back + 0.14 * x, k: kn, o: 0.05, f: 0.25 * x }, { h: 1.42 + back + 0.1 * x, k: kn + 0.06, o: 0.05, f: 0.25 * x }],
+        arms: [arm(0), arm(1)],
+        force: !0,
+        eye: this.maxA > 0.55 ? "happy" : null,
+        mouth: this.maxA > 0.7 ? "laugh" : this.maxA > 0.3 ? "open" : "smile",
+      });
+    }
+    drawFan() {
+      this.fanA = this.maxA;
+      let n = 24,
+        r0 = this.L - 0.42,
+        r1 = this.L + 0.02,
+        P = [],
+        I = [];
+      for (let i = 0; i <= n; i++) {
+        let t = -this.maxA + (2 * this.maxA * i) / n;
+        for (let r of [r0, r1]) P.push(0, -Math.cos(t) * r, -Math.sin(t) * r);
+        i < n && I.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+      }
+      (this.fan.geometry.dispose(), (this.fan.geometry = new it()), this.fan.geometry.setAttribute("position", new ve(P, 3)), this.fan.geometry.setIndex(I), (this.fan.visible = this.maxA > 0.06));
     }
     dispose() {
-      (super.dispose(), (this.s.pivot.rotation.x = 0));
+      (super.dispose(), (this.s.pivot.rotation.x = 0), this.w.scene.remove(this.fan), this.fan.geometry.dispose(), this.fan.material.dispose());
+      this.rig.blob && (this.rig.blob.visible = !0);
     }
   }
-  // ---------- 旋轉塔 ----------
+
+  // ---------- 旋轉塔：站在轉盤上轉、沿著繩網爬到最上面 ----------
   class PlSpin extends PlBase {
     constructor(w, tg, app) {
-      (super(w, tg, app), (this.title = "旋轉塔"), (this.om = 0), (this.R = RS_DYN.spin.g));
-      (this.pl.parent && this.pl.parent.remove(this.pl), this.R.add(this.pl), (this.pl.rotation.order = "XYZ"));
-      let c = RS_DYN.spin;
+      (super(w, tg, app), (this.title = "旋轉塔"), (this.om = 0), (this.R = RS_DYN.spin.g), (this.c = 0), (this.cv = 0), (this.mt = 0), (this.btnX = 0), (this.btnY = 0), (this.top = !1));
+      (this.pl.parent && this.pl.parent.remove(this.pl), this.R.add(this.pl));
       this.R.updateMatrixWorld(!0);
-      (this.pl.position.copy(this.R.worldToLocal(plV(c.x, 0.22, c.z - 1.7))), (this.pl.rotation.y = -this.R.rotation.y), (this.camK = 2.5));
-      this.cam(plV(c.x, 4.4, c.z - 8.6), plV(c.x, 1.1, c.z), 0, !0);
+      // 站的方向：南邊（鏡頭這一側）
+      this.A = Math.PI - this.R.rotation.y;
+      this.rig.blob && (this.rig.blob.visible = !1);
+      ((this.camK = 2.6), this.kit.fade(0.3), (this.CM = 1.62), this.shot(0, !0));
     }
     ui(u) {
       this.u = u;
-      let hold = (lbl, dir, aria) => {
-          let b = T("button", { type: "button", class: "play-hold", "aria-label": aria }, lbl),
-            on = (e) => {
-              (e.preventDefault(), (this.btn = dir), b.classList.add("on"));
-            },
-            off = () => {
-              (this.btn === dir && (this.btn = 0), b.classList.remove("on"));
-            };
-          return ((b.onpointerdown = on), (b.onpointerup = b.onpointerleave = b.onpointercancel = off), (b.oncontextmenu = (e) => e.preventDefault()), b);
-        },
-        acts = T("div", { class: "play-acts" }, hold("◀", 1, "往左轉"), hold("▶", -1, "往右轉"));
-      (u.bottom.append(acts), (this.stat = T("div", { class: "play-stat" }, "轉速 0")), u.root.append(this.stat));
-      this.app.playTip("按住鍵盤 ← → 方向鍵（或下面的按鈕）讓旋轉塔轉起來");
-    }
-    update(dt) {
-      let k = this.keys,
-        inp = (k.ArrowLeft || k.a || k.A ? 1 : 0) - (k.ArrowRight || k.d || k.D ? 1 : 0) || this.btn || 0;
-      ((this.om += inp * 2.2 * dt), (this.om *= Math.exp(-dt * (inp ? 0.25 : 0.55))), (this.om = Math.max(-3.2, Math.min(3.2, this.om))), (this.R.rotation.y += this.om * dt));
-      let sp = Math.abs(this.om);
-      ((this.stat.textContent = `轉速 ${"●".repeat(Math.min(5, Math.ceil(sp / 0.64)))}${"○".repeat(5 - Math.min(5, Math.ceil(sp / 0.64)))}`), this.pose(0, sp > 1.6 ? -2.2 : -1.6, dt * 6));
-      let c = RS_DYN.spin;
-      this.cam(plV(c.x, 4.4, c.z - 8.6), plV(c.x, 1.1, c.z), dt);
+      let H = (lbl, k, v, aria, id) => this.holdBtn("play-hold", id, lbl, aria, (d) => (this[k] = d ? v : this[k] === v ? 0 : this[k]));
+      let pad = T("div", { class: "play-pad l" }, H("◀", "btnX", 1, "往左轉", "spin-l"), H("▶", "btnX", -1, "往右轉", "spin-r")),
+        pad2 = T("div", { class: "play-pad r col" }, H("▲", "btnY", 1, "往上爬", "spin-up"), H("▼", "btnY", -1, "往下爬", "spin-dn"));
+      ((this.stat = T("div", { class: "play-stat" }, "轉速 ○○○○○")), u.root.append(this.stat, pad, pad2));
+      this.look(u.layer);
+      this.app.playTip(matchMedia("(pointer: coarse)").matches ? "左邊 ◀ ▶ 讓塔轉起來，右邊 ▲ ▼ 沿著繩網爬上爬下" : "← → 讓塔轉起來，↑ ↓ 沿著繩網爬上爬下");
     }
     onKey(e) {
-      /^Arrow(Left|Right)$/.test(e.key) && e.preventDefault();
+      /^(Arrow(Left|Right|Up|Down)| )$/.test(e.key) && e.preventDefault();
+    }
+    // 繩網在高度 y 的半徑（和場景裡的旋轉塔一樣）
+    rad(y) {
+      return 1.95 - ((y - 0.24) / (3.3 - 0.24)) * (1.95 - 0.62);
+    }
+    // 轉盤座標：角度 a、高度 y、離網子 off → 世界座標
+    at(a, y, off) {
+      let r = this.rad(y) + off;
+      return this.R.localToWorld(plV(Math.sin(a) * r, y, Math.cos(a) * r));
+    }
+    shot(dt, snap) {
+      let s = RS_DYN.spin,
+        h = this.c;
+      if (this.top) this.camAt(plV(s.x + 1.4, 4.9, s.z + 5.6), plV(s.x, 1.9, s.z - 3), dt, snap); // 爬到頂：從後面看整個操場
+      else this.camAt(plV(s.x + 0.6, 2.5 + h * 0.5, s.z - 6.4), plV(s.x, 1.15 + h * 0.7, s.z), dt, snap);
+    }
+    update(dt) {
+      this.t += dt;
+      let k = this.keys,
+        ix = (k.ArrowLeft || k.a || k.A ? 1 : 0) - (k.ArrowRight || k.d || k.D ? 1 : 0) || this.btnX,
+        iy = (k.ArrowUp || k.w || k.W ? 1 : 0) - (k.ArrowDown || k.s || k.S ? 1 : 0) || this.btnY,
+        mx = 2.8;
+      ((this.om += ix * 1.9 * dt), (this.om *= Math.exp(-dt * (ix ? 0.2 : 0.42))), (this.om = Math.max(-mx, Math.min(mx, this.om))), (this.R.rotation.y += this.om * dt), this.R.updateMatrixWorld(!0));
+      let sp = Math.abs(this.om);
+      // 爬上爬下
+      this.cv += (iy * 0.62 - this.cv) * Math.min(1, dt * 9);
+      let c0 = this.c;
+      this.c = Math.max(0, Math.min(this.CM, this.c + this.cv * dt));
+      this.mt += Math.abs(this.c - c0);
+      let q = Math.floor(this.mt / 0.36);
+      q !== this.stp && ((this.stp = q), this.c !== c0 && Ri.step());
+      if (this.c >= this.CM - 0.01 && !this.top) ((this.top = !0), plSfx.chime(), this.app.playTip("你爬到最上面了！看看整個操場，再按 ▼ 慢慢爬下來"), this.kit.eye === null && (this.kit.eye = "happy"));
+      if (this.top && this.c < this.CM - 0.25) ((this.top = !1), (this.kit.eye = null), this.app.playTip("慢慢爬下來"));
+      let dots = Math.min(5, Math.ceil(sp / 0.56));
+      this.stat.textContent = `轉速 ${"●".repeat(dots)}${"○".repeat(5 - dots)}　高度 ${(0.2 + this.c).toFixed(1)} 公尺`;
+      sp > 1.6 && (this.wT = (this.wT || 0) - dt) <= 0 && ((this.wT = 1.5), plSfx.whoosh(0.35));
+      this.pose(dt, sp, ix);
+      this.shot(dt);
+    }
+    pose(dt, sp, ix) {
+      let y0 = 0.22,
+        a = this.A,
+        H = this.rig.H / 1.55,
+        w = Math.min(1, sp / 2.5), // 轉得快：身體往外傾，手臂拉直
+        q = plSm(0.02, 0.4, this.c), // 0＝站在轉盤上、1＝爬在繩網上（身體貼著網子的斜面）
+        yf = y0 + this.c,
+        r = this.rad(yf) + 0.12;
+      (this.pl.position.set(Math.sin(a) * r, yf, Math.cos(a) * r), this.pl.rotation.set(0, a + Math.PI, 0), this.pl.updateMatrixWorld(!0));
+      // 手腳輪流往上（或往下）抓：每次移動 0.36 公尺
+      let st = 0.36,
+        limb = (ph) => {
+          let u = this.c / st + ph,
+            n = Math.floor(u),
+            f = u - n;
+          return { y: (n + plSm(0.25, 0.85, f) - ph) * st, lift: Math.sin(Math.PI * plSm(0.25, 0.85, f)) * 0.08 };
+        },
+        L = [limb(0), limb(0.5)],
+        F = [limb(0.5), limb(0)],
+        hy = (1.12 + 0.2 * q) * H,
+        grip = (i) => {
+          let s = i ? 1 : -1,
+            y = Math.min(3.27, y0 + hy + L[i].y + (i ? 0.04 : 0)),
+            da = (s * 0.19) / Math.max(0.5, this.rad(y));
+          // 人物面向塔心：左手在世界的另一側
+          return { g: this.at(a - da, y, 0.015 + L[i].lift), f: this.dir(-s * 0.3, 0.5 + 0.25 * q, 0.75), n: this.dir(0, -0.4, 0.92), r: 0.02, p: [s * 0.9, -0.75, -0.3], curl: 0.9 };
+        },
+        foot = (i) => {
+          let s = i ? 1 : -1,
+            y = y0 + Math.max(0, F[i].y),
+            da = (s * (0.11 + 0.03 * q)) / Math.max(0.5, this.rad(y)),
+            kick = this.c < 0.04 && ix && i === (ix > 0 ? 0 : 1) ? 0.5 - 0.5 * Math.cos(this.t * 7) : 0,
+            p = this.at(a - da + kick * 0.13 * ix, y + 0.075 - kick * 0.17, 0.055 + 0.05 * q + F[i].lift + kick * 0.24);
+          return { w: p, p: 0.05 + 0.1 * q, pole: [s * (0.3 + 0.4 * q), 0.25, 1] };
+        };
+      this.kit.play(dt, {
+        hip: [0, this.rig.gaitGeo.hipY - 0.05 - 0.07 * q, 0.09 + 0.12 * q - 0.05 * w * (1 - 0.5 * q)],
+        rot: [0.16 + 0.2 * q - 0.16 * w, 0, 0],
+        spine: [0.02, 0, 0.04 * Math.sin((this.c / st) * Math.PI * 2) * q],
+        head: [-0.2 - 0.22 * q + 0.1 * w, this.top ? 0.8 * Math.sin(this.t * 0.6) : 0, 0],
+        legs: [foot(0), foot(1)],
+        arms: [grip(0), grip(1)],
+        force: !0,
+        eye: sp > 1.7 || this.top ? "happy" : null,
+        mouth: this.top || sp > 1.7 ? "laugh" : sp > 0.7 ? "open" : "smile",
+      });
+    }
+    dispose() {
+      super.dispose();
+      this.rig.blob && (this.rig.blob.visible = !0);
     }
   }
-  // ---------- 投籃 ----------
+
+  // ---------- 投籃：按住蓄力，指針到綠色時放開 ----------
+  var PL_SPOTS = [
+    ["正面", 0],
+    ["右邊 45°", 0.7],
+    ["右側", 1.25],
+    ["左側", -1.25],
+    ["左邊 45°", -0.7],
+  ];
+  var PL_DIST = [
+    ["近", 2.5, 0.135],
+    ["罰球線", 3.7, 0.105],
+    ["三分線", 4.75, 0.08],
+  ];
   class PlHoop extends PlBase {
     constructor(w, tg, app) {
-      (super(w, tg, app), (this.title = "投籃練習"), (this.made = 0), (this.shots = 0));
-      let d = tg.dir;
-      ((this.fwd = plV(0, 0, -d)), (this.spot = plV(tg.spot.x, 0, tg.spot.z)), (this.yaw = Math.atan2(0, -d)));
-      ((this.pl.rotation.order = "XYZ"), this.pl.rotation.set(0, this.yaw, 0), this.pl.position.set(this.spot.x, 0.03, this.spot.z));
-      ((this.rb = 0.11), (this.ball = Fe(new ne(new dt(this.rb, 18, 14), Te(14710058)), 0.9)), w.scene.add(this.ball));
-      let dm = new nt({ color: 16777215, transparent: !0, opacity: 0.85, depthTest: !1 });
-      this.dots = [];
-      for (let i = 0; i < 14; i++) {
-        let m = new ne(new dt(0.035, 8, 6), dm);
-        ((m.visible = !1), (m.renderOrder = 5), w.scene.add(m), this.dots.push(m));
-      }
-      (this.hold(), (this.camK = 3));
-      let r = tg.rim;
-      this.cam(this.spot.clone().addScaledVector(this.fwd, -6.2).add(plV(1.8, 3.4, 0)), plV(r.x, 2.1, (r.z + this.spot.z) / 2), 0, !0);
+      (super(w, tg, app), (this.title = "投籃練習"), (this.made = 0), (this.shots = 0), (this.run = 0), (this.si = 0), (this.di = 1), (this.m = 0), (this.charge = 0));
+      this.rb = 0.118;
+      this.ball = Fe(new ne(new dt(this.rb, 26, 18), pf("ball")), 0.8);
+      ((this.ball.castShadow = !0), w.scene.add(this.ball));
+      this.sh = Dn(0.42, 0.42, 0.8);
+      w.scene.add(this.sh);
+      // 按住時畫出球會飛的路線（小圓點）
+      ((this.arcN = 16), (this.arcM = new nt({ color: 0xffffff, transparent: !0, opacity: 0.85, depthWrite: !1 })), (this.arc = new ui(new dt(0.035, 10, 8), this.arcM, this.arcN)));
+      ((this.arc.userData.noOutline = !0), (this.arc.frustumCulled = !1), (this.arc.visible = !1), w.scene.add(this.arc));
+      ((this.net = (RS_DYN.nets || []).find((n) => Math.hypot(n.x - tg.rim.x, n.z - tg.rim.z) < 0.6) || null), (this.netT = 9));
+      ((this.camK = 3.2), this.setSpot(!0), this.shotCam(0, !0));
     }
-    hand() {
-      return this.spot.clone().addScaledVector(this.fwd, 0.28).add(plV(0, 1.55, 0));
+    // 站的位置：離籃框多遠、從哪個角度
+    spotAt() {
+      let r = this.tg.rim,
+        d = this.tg.dir,
+        a = PL_SPOTS[this.si][1],
+        D = PL_DIST[this.di][1],
+        ox = Math.sin(a) * D;
+      return { x: r.x + (d > 0 ? -ox : ox), z: r.z + d * Math.cos(a) * D };
     }
-    hold() {
-      ((this.state = "hold"), (this.bv = null), (this.scored = !1), this.ball.position.copy(this.hand()));
+    spotOK() {
+      let p = this.spotAt();
+      return this.w.nav.free(p.x, p.z);
+    }
+    setSpot(first) {
+      let r = this.tg.rim,
+        p = this.spotAt();
+      this.spot = plV(p.x, 0, p.z);
+      this.fwd = plV(r.x - p.x, 0, r.z - p.z).normalize();
+      this.yaw = Math.atan2(this.fwd.x, this.fwd.z);
+      if (first) (this.pl.position.copy(this.spot), this.pl.rotation.set(0, this.yaw, 0), (this.state = "hold"), this.hold());
+      else ((this.state = "move"), (this.mvFrom = this.pl.position.clone()), (this.mvT = 0));
+      this.posB && ((this.posB.textContent = "位置：" + PL_SPOTS[this.si][0]), (this.disB.textContent = "距離：" + PL_DIST[this.di][0]));
     }
     ui(u) {
-      ((this.u = u), (this.stat = T("div", { class: "play-stat" }, "投進 0／0 球")), u.root.append(this.stat), (this.meter = T("div", { class: "play-meter" }, T("i"))), u.root.append(this.meter));
-      // 視角：滑鼠右鍵拖曳、兩指拖曳／捏合、滾輪縮放，或按「轉視角」後單指拖曳
-      ((this.vy = 0), (this.vh = 3.4), (this.vz = 1), (this.pts = new Map()), (this.viewMode = !1));
-      let tog = T("button", { type: "button", class: "btn", id: "play-view", "aria-pressed": "false" }, "轉視角"),
-        rst = T("button", { type: "button", class: "btn", id: "play-view-reset" }, "視角回正");
-      ((tog.onclick = () => {
-        ((this.viewMode = !this.viewMode), tog.classList.toggle("on", this.viewMode), tog.setAttribute("aria-pressed", String(this.viewMode)), (tog.textContent = this.viewMode ? "改回投籃" : "轉視角"), this.tipNow());
-      }),
-        (rst.onclick = () => {
-          ((this.vy = 0), (this.vh = 3.4), (this.vz = 1));
-        }),
-        u.bottom.append(T("div", { class: "play-acts" }, tog, rst)),
-        this.tipNow());
+      ((this.u = u), (this.stat = T("div", { class: "play-stat" }, "投進 0／0 球")), u.root.append(this.stat));
+      this.gauge = T("div", { class: "play-gauge", "aria-hidden": "true" }, T("s"), T("i"));
+      u.root.append(this.gauge);
+      this.big = this.holdBtn("play-big", "play-shoot", "<b>投籃</b><small>按住再放開</small>", "投籃：按住蓄力，指針到綠色時放開", (d) => (d ? this.press() : this.release()));
+      u.root.append(this.big);
+      ((this.posB = this.btn("play-pos", "位置：正面", () => this.shift("si", PL_SPOTS.length))), (this.disB = this.btn("play-dist", "距離：罰球線", () => this.shift("di", PL_DIST.length))), (this.rst = this.btn("play-view-reset", "視角回正", () => ((this.uy = this.up = 0), (this.uz = 1)))));
+      let acts = T("div", { class: "play-acts" }, this.posB, this.disB, this.rst);
+      u.bottom.append(acts);
       // v3.2.0：自由活動時可以按「挑戰：投 10 球」，投完算比和比值
       if (this.app.free) {
         let ch = T("button", { type: "button", class: "btn primary", id: "play-chal" }, "挑戰：投 10 球");
         ((ch.onclick = () => {
           if (this.chal || this.state !== "hold") return;
-          ((this.chal = !0), (this.made = 0), (this.shots = 0), (ch.style.display = "none"), this.app.playTip("挑戰開始！投 10 球，看進幾球。"));
+          ((this.chal = !0), (this.made = 0), (this.shots = 0), (this.run = 0), (ch.style.display = "none"), this.app.playTip("挑戰開始！投 10 球，看進幾球。"));
         }),
           (this.chalBtn = ch),
-          u.bottom.querySelector(".play-acts").prepend(ch));
+          acts.prepend(ch));
       }
-      let L = u.layer,
-        vd = (dx, dy) => {
-          ((this.vy -= dx * 0.008 * RS_HOOP_X()), (this.vh = Math.max(1.0, Math.min(8, this.vh + dy * 0.02 * rsDragDir().y))));
-        };
-      ((L.oncontextmenu = (e) => e.preventDefault()),
-        (L.onwheel = (e) => {
-          (e.preventDefault(), (this.vz = Math.max(0.55, Math.min(1.7, this.vz * Math.pow(1.0015, e.deltaY)))));
-        }),
-        (L.onpointerdown = (e) => {
-          (this.pts.set(e.pointerId, { x: e.clientX, y: e.clientY }), L.setPointerCapture && L.setPointerCapture(e.pointerId));
-          if (e.button === 2 || this.viewMode || this.pts.size >= 2) {
-            this.drag && ((this.drag = null), this.meter.classList.remove("on"), this.dots.forEach((m) => (m.visible = !1)));
-            this.look = { x: e.clientX, y: e.clientY };
-            return;
-          }
-          this.state === "hold" && ((this.drag = { x: e.clientX, y: e.clientY, p: 0, a: 0 }), this.meter.classList.add("on"));
-        }),
-        (L.onpointermove = (e) => {
-          let pv = this.pts.get(e.pointerId);
-          if (!pv) return;
-          if (this.pts.size >= 2) {
-            let arr = [...this.pts.values()],
-              d0 = Math.hypot(arr[0].x - arr[1].x, arr[0].y - arr[1].y);
-            ((pv.x = e.clientX), (pv.y = e.clientY));
-            let arr2 = [...this.pts.values()],
-              d1 = Math.hypot(arr2[0].x - arr2[1].x, arr2[0].y - arr2[1].y);
-            (d0 > 10 && (this.vz = Math.max(0.55, Math.min(1.7, (this.vz * d0) / Math.max(10, d1)))), vd((e.clientX - (this.look ? this.look.x : e.clientX)) / 2, (e.clientY - (this.look ? this.look.y : e.clientY)) / 2));
-            this.look = { x: e.clientX, y: e.clientY };
-            return;
-          }
-          if (((pv.x = e.clientX), (pv.y = e.clientY), this.look)) {
-            (vd(e.clientX - this.look.x, e.clientY - this.look.y), (this.look = { x: e.clientX, y: e.clientY }));
-            return;
-          }
-          let d = this.drag;
-          if (!d) return;
-          ((d.p = Math.max(0, Math.min(1, (d.y - e.clientY) / (this.w.h * 0.5)))),
-            (d.a = Math.max(-1, Math.min(1, (e.clientX - d.x) / (this.w.w * 0.35))) * 0.25),
-            (this.meter.firstChild.style.height = Math.round(d.p * 100) + "%"),
-            this.preview(d));
-        }),
-        (L.onpointerup = L.onpointercancel =
-          (e) => {
-            (this.pts.delete(e.pointerId), this.pts.size || (this.look = null));
-            let d = this.drag;
-            ((this.drag = null), this.meter.classList.remove("on"), this.dots.forEach((m) => (m.visible = !1)));
-            d && d.p > 0.05 && this.shoot(d);
-          }));
+      this.look(u.layer, (d, e, cancel) => (d ? this.press() : cancel ? this.cancel() : this.release()));
+      this.tipNow();
     }
     tipNow() {
-      this.app.playTip(
-        this.viewMode
-          ? "拖曳畫面可以轉動、抬高或降低視角；按「改回投籃」再投球"
-          : matchMedia("(pointer: coarse)").matches
-            ? "按住往上拖曳再放開投籃（拖越長越遠，左右拖調方向）；兩指拖曳可以轉視角"
-            : "按住往上拖曳再放開投籃（拖越長越遠，左右拖調方向）；右鍵拖曳轉視角、滾輪拉近拉遠",
-      );
+      this.app.playTip(matchMedia("(pointer: coarse)").matches ? "按住「投籃」，指針跑到綠色時放開" : "按住「投籃」（或空白鍵），指針跑到綠色時放開");
     }
-    camPos() {
-      let o = this.fwd.clone().multiplyScalar(-6.2).add(plV(1.8, 0, 0)).applyAxisAngle(plV(0, 1, 0), this.vy || 0).multiplyScalar(this.vz || 1);
-      return this.spot.clone().add(o).add(plV(0, (this.vh || 3.4) * (0.6 + 0.4 * (this.vz || 1)), 0));
-    }
-    vel(d) {
-      let v = 5 + d.p * 5,
-        ang = (55 * Math.PI) / 180,
-        h = this.fwd.clone().applyAxisAngle(plV(0, 1, 0), -d.a);
-      return h.multiplyScalar(v * Math.cos(ang)).add(plV(0, v * Math.sin(ang), 0));
-    }
-    preview(d) {
-      let v = this.vel(d),
-        p = this.hand();
-      this.dots.forEach((m, i) => {
-        let t = (i + 1) * 0.045;
-        ((m.visible = d.p > 0.02), m.position.set(p.x + v.x * t, p.y + v.y * t - 4.9 * t * t, p.z + v.z * t));
-      });
-    }
-    shoot(d) {
-      ((this.state = "fly"), (this.bv = this.vel(d)), (this.ft = 0), (this.acc = 0), (this.scored = !1), this.shots++, (this.throwT = 0));
-      this.app.playTip("看球……");
+    shift(k, n) {
+      if (this.state !== "hold" || this.charge) return;
+      // 換到下一個可以站的位置（被別的籃球架擋住的就跳過）
+      for (let i = 0; i < n; i++) if (((this[k] = (this[k] + 1) % n), this.spotOK())) break;
+      this.setSpot(!1);
     }
     onKey(e, down) {
-      down && e.key === " " && this.state === "hold" && !Mi() && (e.preventDefault(), this.shoot({ p: 0.44, a: 0 }));
+      if (e.key !== " " || Mi()) return;
+      (e.preventDefault(), e.repeat || (this.big && this.big.classList.toggle("on", down), down ? this.press() : this.release()));
     }
+    press() {
+      this.state === "hold" && !this.charge && ((this.charge = 1), (this.m = 0), (this.md = 1), (this.idleT = 0), (this.bs = this.drib ? 1 : 0), (this.drib = !1), this.kit.fade(0.16));
+    }
+    cancel() {
+      this.charge && ((this.charge = 0), (this.m = 0), (this.arc.visible = !1), this.kit.fade(0.2));
+    }
+    release() {
+      if (this.state !== "hold" || !this.charge) return;
+      this.charge = 0;
+      if (this.m < 0.12) return ((this.arc.visible = !1), void this.kit.fade(0.2)); // 只碰一下不算投
+      this.shoot(this.m);
+    }
+    // 綠色區的中心和一半寬度
+    get zone() {
+      return { c: 0.72, h: PL_DIST[this.di][2] };
+    }
+    // m＝指針位置。在綠色裡一定會進；離綠色越遠，球就越短或越長、也會偏一點
+    shoot(m) {
+      let { off, ae } = this.offOf(m),
+        side = ae <= 1 ? 0 : (Math.random() - 0.5) * 0.26 * Math.min(1, ae - 0.8);
+      ((this.state = "throw"), (this.ft = 0), (this.acc = 0), (this.scored = !1), (this.perfect = ae < 0.36), (this.sure = ae <= 1), this.shots++, (this.shotOff = off), (this.shotSide = side), (this.touch = !1), (this.arc.visible = !1));
+      this.app.playTip("看球……");
+    }
+    // 指針位置 → 球會落在籃框中心的前面（負）或後面（正）多遠
+    offOf(m) {
+      let z = this.zone,
+        e = (m - z.c) / z.h,
+        ae = Math.abs(e);
+      // 最短也不會離人太近（不然球會往上直直丟，反而掉進去）
+      return { ae, off: Math.max(-0.32 * PL_DIST[this.di][1], ae <= 1 ? e * 0.03 : Math.sign(e) * (0.03 + 0.5 * Math.min(1, ae - 1) + 0.35 * Math.max(0, ae - 2))) };
+    }
+    // 從 p 點出手，要用多快的速度才會剛好通過籃框那一點
+    aim(p, off, side) {
+      let r = this.tg.rim,
+        sd = plV(-this.fwd.z, 0, this.fwd.x),
+        T0 = plV(r.x, r.y, r.z).addScaledVector(this.fwd, off).addScaledVector(sd, side),
+        dx = T0.x - p.x,
+        dz = T0.z - p.z,
+        d = Math.max(0.6, Math.hypot(dx, dz)),
+        h = T0.y - p.y,
+        a = ((61 + (this.di === 0 ? 6 : 0)) * Math.PI) / 180,
+        v = Math.sqrt((9.8 * d * d) / (2 * Math.cos(a) ** 2 * Math.max(0.2, d * Math.tan(a) - h)));
+      return { v: plV((dx / d) * v * Math.cos(a), v * Math.sin(a), (dz / d) * v * Math.cos(a)), T: d / (v * Math.cos(a)) };
+    }
+    launch() {
+      ((this.bv = this.aim(this.ball.position, this.shotOff, this.shotSide).v), (this.state = "fly"), (this.ft = 0), plSfx.whoosh(0.3));
+    }
+    drawArc() {
+      let k = this.rig.H / 1.55,
+        p = this.pl.localToWorld(plV(-0.05, this.rig.chinY + 0.56 * k, 0.33 * k)),
+        { off, ae } = this.offOf(this.m),
+        { v, T } = this.aim(p, off, 0),
+        M = new we();
+      for (let i = 0; i < this.arcN; i++) {
+        let t = (T * (i + 1)) / this.arcN,
+          s = 1.15 - 0.45 * (i / this.arcN);
+        (M.makeScale(s, s, s), M.setPosition(p.x + v.x * t, p.y + v.y * t - 4.9 * t * t, p.z + v.z * t), this.arc.setMatrixAt(i, M));
+      }
+      ((this.arc.instanceMatrix.needsUpdate = !0), this.arcM.color.setHex(ae <= 1 ? 0x5be36c : 0xffffff), (this.arc.visible = !0));
+    }
+    hold() {
+      ((this.state = "hold"), (this.bv = null), (this.scored = !1), (this.charge = 0), (this.m = 0), (this.idleT = 0), (this.drib = !1), (this.bs = 0));
+      this.gauge && this.gaugeAt();
+    }
+    // 一小步物理：籃框、籃板、地面
     step(h) {
       let p = this.ball.position,
         v = this.bv,
@@ -35775,101 +36960,369 @@ normal = normalize( vNormal );`,
         B = this.tg.board,
         dir = this.tg.dir,
         py = p.y;
-      // v3.2.0：位置用「等加速度」的正確算式（原本先減速度再移動，每一步都會少飛一點，畫面越慢誤差越大）
       (p.addScaledVector(v, h), (p.y -= 4.9 * h * h), (v.y -= 9.8 * h));
-      // 籃框（圓環）碰撞
       let ox = p.x - r.x,
         oz = p.z - r.z,
         od = Math.hypot(ox, oz) || 1e-4,
         q = plV(r.x + (ox / od) * r.r, r.y, r.z + (oz / od) * r.r),
         df = p.clone().sub(q),
         dl = df.length(),
-        rr = rb + 0.02;
-      if (dl < rr) {
+        rr = rb + 0.018;
+      if (dl < rr && !(this.sure && !this.scored)) {
         let n = df.divideScalar(dl || 1e-4),
           vn = v.dot(n);
-        (vn < 0 && v.addScaledVector(n, -(1 + 0.5) * vn), p.copy(q).addScaledVector(n, rr));
-        try {
-          this.hitT || Ri.step();
-        } catch {}
-        this.hitT = 0.15;
+        (vn < 0 && v.addScaledVector(n, -(1 + 0.45) * vn), p.copy(q).addScaledVector(n, rr), (this.touch = !0));
+        ((this.hitT || 0) > 0 || plSfx.rim(), (this.hitT = 0.15));
       }
-      // 籃板
       let front = B.z + dir * 0.03;
-      Math.abs(p.x - B.x) < B.hw + rb * 0.5 && Math.abs(p.y - B.y) < B.hh + rb * 0.5 && (p.z - front) * dir < rb && (p.z - front) * dir > -0.2 && v.z * dir < 0 && ((v.z *= -0.55), (p.z = front + dir * rb));
-      // 進球：由上往下穿過籃框平面，而且在框內
-      !this.scored && py > r.y && p.y <= r.y && Math.hypot(p.x - r.x, p.z - r.z) < r.r - 0.03 && v.y < 0 && this.goal();
-      // 地面
-      p.y < rb && ((p.y = rb), (v.y = Math.abs(v.y) > 0.6 ? -v.y * 0.6 : 0), (v.x *= 0.82), (v.z *= 0.82));
+      Math.abs(p.x - B.x) < B.hw + rb * 0.5 && Math.abs(p.y - B.y) < B.hh + rb * 0.5 && (p.z - front) * dir < rb && (p.z - front) * dir > -0.2 && v.z * dir < 0 && ((v.z *= -0.55), (p.z = front + dir * rb), (this.touch = !0), plSfx.board());
+      !this.scored && py > r.y && p.y <= r.y && Math.hypot(p.x - r.x, p.z - r.z) < r.r - 0.02 && v.y < 0 && this.goal();
+      // 網子會讓球慢一點
+      this.scored && p.y < r.y && p.y > r.y - 0.42 && ((v.x *= 0.985), (v.z *= 0.985), v.y < -2.4 && (v.y *= 0.99));
+      if (p.y < rb) {
+        let k = Math.abs(v.y);
+        ((p.y = rb), k > 0.8 && plSfx.bounce(Math.min(1, k / 6)), (v.y = k > 0.6 ? k * 0.66 : 0), (v.x *= 0.84), (v.z *= 0.84));
+      }
     }
     // v3.2.0：挑戰投滿 10 球 → 出數學小題（進球數：投球數、比值）
     chalCheck() {
       if (!this.chal || this.shots < 10) return;
       let made = this.made;
-      ((this.chal = !1), (this.drag = null), this.pts && this.pts.clear(), (this.look = null));
+      this.chal = !1;
       rsFpHoopEnd(this.app, made).then(() => {
         this.chalBtn && ((this.chalBtn.style.display = ""), (this.chalBtn.textContent = "再挑戰一次：投 10 球"));
         this.app.play === this && this.tipNow();
       });
     }
     goal() {
-      ((this.scored = !0), this.made++, this.app.playTip("進了！好球！"));
-      try {
-        Ri.correct();
-      } catch {}
+      ((this.scored = !0), this.made++, this.run++, (this.netT = 0), plSfx.net(), setTimeout(() => Ri.correct(), 120));
+      this.app.playTip(this.run >= 3 ? `連進 ${this.run} 球！` : !this.touch && this.perfect ? "空心進籃！" : "進了！好球！");
+    }
+    gaugeAt() {
+      let z = this.zone,
+        G = this.gauge,
+        s = G.children[0],
+        i = G.children[1];
+      ((s.style.bottom = (z.c - z.h) * 100 + "%"), (s.style.height = z.h * 200 + "%"), (i.style.bottom = this.m * 100 + "%"));
+    }
+    // 投籃的姿勢。c：0 站好拿球～1 蹲低、球舉到額頭；r：出手後 0～1
+    pose(dt, c, r) {
+      let k = this.rig.H / 1.55,
+        rg = this.rig,
+        W = plSm(0, 0.35, r),
+        hold = r <= 0,
+        dip = hold ? 0.03 + 0.13 * c : 0.16 * (1 - W),
+        hop = hold ? 0 : 0.14 * Math.sin(Math.PI * Math.min(1, r / 0.55)) * (r < 0.55 ? 1 : 0),
+        root = this.spot;
+      (this.pl.position.set(root.x, hop, root.z), this.pl.rotation.set(0, this.yaw, 0), this.pl.updateMatrixWorld(!0));
+      // 球的位置（人物座標）
+      let bx = -0.03 - 0.02 * c,
+        by = rg.chinY - 0.2 * k + (0.32 * k + 0.02) * c + 0.42 * k * W,
+        bz = 0.3 * k - 0.1 * k * c + 0.12 * k * W,
+        ankle = (i) => {
+          let s = i ? 1 : -1,
+            up = hop + 0.05 * W * (r < 0.5 ? 1 : 0);
+          return { w: this.pl.localToWorld(plV(s * 0.115 * k, rg.gaitGeo.ankleH + up * 0.35, i ? -0.05 : 0.06)), p: 0.35 * Math.min(1, up * 6), pole: [s * 0.15, 0.1, 1] };
+        },
+        bw = this.pl.localToWorld(plV(bx, by, bz));
+      let arms;
+      if (r < 0.2) {
+        // 兩手拿著球：右手在後下方，左手扶側面
+        arms = [
+          { g: bw.clone().add(plV(...this.dir(-0.02, -this.rb * 0.55, -this.rb * 0.83))), f: this.dir(0.12, 0.92, 0.1 - 0.4 * c), n: this.dir(0.05, 0.42, 0.9), p: [-0.85, -0.8, 0.1], curl: [0.12, 0.16, 0.05] },
+          { g: bw.clone().add(plV(...this.dir(this.rb, 0, -0.01))), f: this.dir(-0.05, 0.85, 0.5), n: this.dir(-1, 0, 0), p: [0.85, -0.7, 0.1], curl: [0.14, 0.18, 0.05] },
+        ];
+      } else {
+        // 出手後右手跟進、手腕往下壓；左手慢慢放下
+        let q = plSm(0.2, 0.42, r),
+          dn = plSm(0.75, 1.15, r);
+        arms = [
+          { t: [-0.1 * k, rg.shY + (0.42 - 0.12 * dn) * k, (0.3 + 0.02 * q) * k], p: [-0.8, -0.6, 0.1], f: [0.05, 0.75 - 1.3 * q, 0.7], n: [0, -0.7 * q - 0.05, 0.7 - 1.2 * q], curl: [0.12, 0.2, 0.05] },
+          { t: [0.2 * k, rg.shY + (0.22 - 0.34 * q) * k, 0.26 * k], p: [0.9, -0.8, 0], f: [-0.1, 0.8 - 0.5 * q, 0.55], n: [-0.8, 0, 0.4], curl: [0.14, 0.2, 0.05] },
+        ];
+      }
+      this.kit.play(dt, {
+        hip: [0, rg.gaitGeo.hipY - dip + (hold ? 0 : 0.015 * W), -0.02 - 0.09 * (hold ? c : 1 - W)],
+        rot: [0.06 + 0.16 * (hold ? c : 1 - W), 0, 0],
+        spine: [-0.04 - 0.1 * c - 0.05 * W, 0, 0],
+        head: [-0.18 - 0.06 * c, 0, 0],
+        legs: [ankle(0), ankle(1)],
+        arms,
+        force: !0,
+        eye: hold && c > 0.1 ? "focus" : null,
+        mouth: hold ? "flat" : "open",
+      });
+      if (r < 0.2) this.ball.position.copy(bw);
+    }
+    // 從拍球換回拿球：球很快回到手上，不會突然跳過去
+    settle(dt) {
+      if (!(this.bs > 0)) return;
+      this.bs = Math.max(0, this.bs - dt / 0.16);
+      this.ball.position.lerp(this.bp0 || this.ball.position, this.bs);
+    }
+    dribble(dt) {
+      let k = this.rig.H / 1.55,
+        rg = this.rig,
+        T = 0.62,
+        q0 = Math.floor(this.db / T);
+      this.db += dt;
+      let u = (this.db % T) / T,
+        top = 0.8 * k,
+        y = this.rb + (top - this.rb) * (1 - Math.pow(2 * u - 1, 2)), // 著地時最快、手邊最慢
+        push = plSm(0.35, 0.5, u) * (1 - plSm(0.5, 0.72, u));
+      // u＝0 是著地
+      if (Math.floor(this.db / T) !== q0) plSfx.bounce(0.22);
+      (this.pl.position.set(this.spot.x, 0, this.spot.z), this.pl.rotation.set(0, this.yaw, 0), this.pl.updateMatrixWorld(!0));
+      let bw = this.pl.localToWorld(plV(-0.27 * k, y, 0.27 * k)),
+        hy = Math.max(top + 0.02 - 0.1 * push, y + this.rb * 0.9),
+        ank = (i) => ({ w: this.pl.localToWorld(plV((i ? 1 : -1) * 0.13 * k, rg.gaitGeo.ankleH, i ? 0.1 : -0.06)), p: 0, pole: [(i ? 1 : -1) * 0.2, 0.1, 1] });
+      this.kit.play(dt, {
+        hip: [0.01, rg.gaitGeo.hipY - 0.075 - 0.012 * Math.sin(u * Math.PI * 2), -0.05],
+        rot: [0.2, 0, 0],
+        spine: [0.06, -0.08, 0],
+        head: [-0.08, -0.12, 0],
+        legs: [ank(0), ank(1)],
+        arms: [
+          { g: this.pl.localToWorld(plV(-0.27 * k, hy + 0.005, 0.25 * k)), f: this.dir(0.05, -0.12, 1), n: this.dir(0, -1, 0), p: [-0.8, -0.2, -0.8], curl: [0.16, 0.2, 0.08] },
+          { t: [0.24 * k, rg.waistY + 0.03 * k, 0.17 * k], p: [0.9, -0.5, -0.4], f: [-0.45, 0.15, 0.85], n: [-0.5, -0.8, 0.1], curl: 0.3 },
+        ],
+        force: !0,
+        eye: null,
+        mouth: "smile",
+      });
+      // 從拿球換到拍球：慢慢接上
+      this.bs > 0 && (this.bs = Math.max(0, this.bs - dt / 0.3));
+      this.ball.position.lerp(bw, 1 - this.bs);
+      this.ball.rotateX(dt * 1.5);
+      this.bp0 = this.ball.position.clone();
+    }
+    shotCam(dt, snap) {
+      let r = this.tg.rim,
+        sd = plV(-this.fwd.z, 0, this.fwd.x),
+        D = PL_DIST[this.di][1],
+        c = plV(r.x, 2.0, r.z).lerp(plV(this.spot.x, 1.7, this.spot.z), 0.5),
+        p = this.spot.clone().addScaledVector(this.fwd, -3.9 - 0.12 * D).addScaledVector(sd, 1.35).setY(2.05);
+      if (this.state === "fly" && !this.w.reduced) c.lerp(this.ball.position, 0.16);
+      this.camAt(p, c, dt, snap);
     }
     update(dt) {
       ((this.t += dt), (this.hitT = Math.max(0, (this.hitT || 0) - dt)));
+      let G = this.gauge;
       if (this.state === "hold") {
-        (this.ball.position.copy(this.hand()), this.pose(0, -2.75, dt * 8));
-        this.drag || this.pose(0, -2.75, dt * 8);
-      } else {
-        ((this.ft += dt), this.pose(0, this.ft < 0.25 ? -3.0 : -0.3, dt * 10));
-        // v3.2.0：固定每 1/240 秒算一步，不管畫面每秒幾格，球飛的路線都一樣
-        this.acc = Math.min(0.25, (this.acc || 0) + dt);
-        for (; this.acc >= 1 / 240; this.acc -= 1 / 240) this.step(1 / 240);
-        this.ball.rotation.x -= dt * 8;
-        let still = this.ball.position.y <= this.rb + 0.001 && Math.hypot(this.bv.x, this.bv.z) < 0.4;
-        (this.ft > 3.2 || (still && this.ft > 1)) && (this.scored || this.app.playTip("差一點！看著白色虛線，再試一次"), this.hold(), this.chalCheck());
+        if (this.charge) {
+          // 指針來回跑
+          let v = 0.92;
+          this.m += this.md * v * dt;
+          this.m >= 1 ? ((this.m = 1), (this.md = -1)) : this.m <= 0 && ((this.m = 0), (this.md = 1));
+          this.pose(dt, plSm(0, 0.85, this.m), 0);
+          this.settle(dt);
+          this.drawArc();
+        } else {
+          this.arc.visible = !1;
+          this.idleT = (this.idleT || 0) + dt;
+          // 等一下沒投：原地拍球
+          if (this.idleT > 1.4) {
+            this.drib || ((this.drib = !0), this.kit.fade(0.3), (this.db = 0), (this.bs = 1));
+            this.dribble(dt);
+          } else (this.pose(dt, 0, 0), this.settle(dt));
+        }
+      } else if (this.state === "throw") {
+        ((this.ft += dt), this.pose(dt, 0.75, Math.max(0.001, this.ft)));
+        this.ft > 0.17 && this.launch();
+      } else if (this.state === "fly" || this.state === "back") {
+        this.ft += dt;
+        let r = 0.2 + this.ft;
+        if (r < 1.2) this.pose(dt, 0, r);
+        else {
+          this.idle || ((this.idle = !0), this.kit.fade(0.35), this.scored && this.kit.emote(this.run >= 3 ? "cheer" : "thumb"));
+          (this.pl.position.set(this.spot.x, 0, this.spot.z), this.kit.walk(dt, !1));
+        }
+        if (this.state === "fly") {
+          this.acc = Math.min(0.25, (this.acc || 0) + dt);
+          for (; this.acc >= 1 / 240; this.acc -= 1 / 240) this.step(1 / 240);
+          let v = this.bv,
+            ax = plV(v.z, 0, -v.x);
+          ax.lengthSq() > 0.01 && this.ball.rotateOnWorldAxis(ax.normalize(), (this.ball.position.y <= this.rb + 0.01 ? 1 : -1) * Math.hypot(v.x, v.z) * dt * 3);
+          let still = this.ball.position.y <= this.rb + 0.001 && Math.hypot(v.x, v.z) < 0.35;
+          if (this.ft > 2.5 || (still && this.ft > 1.2)) {
+            this.scored || ((this.run = 0), this.app.playTip(this.shotOff < 0 ? "差一點，短了。等指針再高一點" : "差一點，太大力了。指針到綠色就放開"));
+            ((this.state = "back"), (this.bt = 0), (this.bf = this.ball.position.clone()));
+          }
+        } else {
+          // 球彈回來手上
+          this.bt += dt / 0.6;
+          let u = Math.min(1, this.bt),
+            to = this.pl.localToWorld(plV(-0.03, this.rig.chinY - 0.2, 0.3));
+          (this.ball.position.lerpVectors(this.bf, to, u), (this.ball.position.y += Math.sin(Math.PI * u) * 0.9));
+          u >= 1 && ((this.idle = !1), this.kit.emote(null), (this.kit._em = null), this.kit.fade(0.25), this.hold(), this.tipNow(), this.chalCheck());
+        }
+      } else if (this.state === "move") {
+        // 走到新的位置，抱著球
+        let D = this.mvFrom.distanceTo(this.spot),
+          sp = 2.6;
+        this.mvT += (dt * sp) / Math.max(0.01, D);
+        let u = Math.min(1, this.mvT),
+          q = this.mvFrom.clone().lerp(this.spot, u),
+          face = u > 0.86 ? this.yaw : Math.atan2(this.spot.x - this.mvFrom.x, this.spot.z - this.mvFrom.z),
+          e = Math.atan2(Math.sin(face - this.pl.rotation.y), Math.cos(face - this.pl.rotation.y));
+        (this.pl.position.copy(q), (this.pl.rotation.y += e * Math.min(1, dt * 9)), this.kit.walk(dt, u < 1, 1, { dist: sp * dt, speed: sp }));
+        this.ball.position.copy(this.pl.localToWorld(plV(-0.2, this.rig.waistY + 0.12, 0.16)));
+        u >= 1 && Math.abs(e) < 0.1 && (this.kit.fade(0.25), this.hold());
       }
-      this.stat.textContent = this.chal ? `挑戰：投了 ${this.shots}／10 球，進 ${this.made} 球` : `投進 ${this.made}／${this.shots} 球`;
-      let r = this.tg.rim;
-      this.cam(this.camPos(), plV(r.x, 2.1, (r.z + this.spot.z) / 2), dt);
+      // 球的影子、網子晃動
+      (this.sh.position.set(this.ball.position.x, 0.05, this.ball.position.z), this.sh.material.opacity !== void 0 && (this.sh.material.opacity = Math.max(0.12, 0.7 - this.ball.position.y * 0.16)));
+      this.netT += dt;
+      if (this.net) {
+        let q = this.netT;
+        q < 0.9 ? this.net.m.scale.set(1 - 0.2 * Math.sin(Math.min(1, q / 0.22) * Math.PI), 1 + 0.32 * Math.exp(-q * 4.5) * Math.cos(q * 22), 1 - 0.2 * Math.sin(Math.min(1, q / 0.22) * Math.PI)) : this.net.m.scale.setScalar(1);
+      }
+      if (G) {
+        // 指針條跟在人物旁邊
+        let h = this.w.project(this.pl.localToWorld(plV(-0.62, 1.05, 0)));
+        ((G.style.display = this.state === "hold" && !this.chalWait && h ? "" : "none"), G.classList.toggle("on", !!this.charge));
+        h && ((G.style.left = Math.round(Math.max(24, Math.min(this.w.w - 60, h.x))) + "px"), (G.style.top = Math.round(Math.max(90, Math.min(this.w.h - 260, h.y - 80))) + "px"), this.gaugeAt());
+      }
+      this.stat.textContent = this.chal ? `挑戰：投了 ${this.shots}／10 球，進 ${this.made} 球` : `投進 ${this.made}／${this.shots} 球${this.run >= 2 ? `　連進 ${this.run} 球` : ""}`;
+      this.shotCam(dt);
     }
     dispose() {
-      (super.dispose(), this.w.scene.remove(this.ball), this.dots.forEach((m) => this.w.scene.remove(m)));
+      (super.dispose(), this.w.scene.remove(this.ball), this.w.scene.remove(this.sh), this.w.scene.remove(this.arc), this.arc.dispose && this.arc.dispose(), this.arcM.dispose(), this.net && this.net.m.scale.setScalar(1));
     }
   }
-  // ---------- 涼亭：坐下休息 ----------
+
+  // ---------- 涼亭：坐下休息——深呼吸、喝水、伸展、看風景 ----------
   class PlGazebo extends PlBase {
     constructor(w, tg, app) {
-      (super(w, tg, app), (this.title = "涼亭休息"));
-      let g = gt.gazebo,
-        bz = g.z + (g.w / 2 - 0.42);
-      ((this.hip = plV(g.x, g.deckH + 0.44, bz - 0.02)), (this.yaw = Math.PI), this.seat(this.hip, this.yaw, 0), this.pose(-1.45, -0.15, 1, 1.45));
-      ((this.camK = 1.6), (this.camA = plV(g.x - 2.05, 1.85, g.z - 1.0)), this.cam(this.camA, plV(g.x + 0.2, 1.05, bz), 0, !0));
+      (super(w, tg, app), (this.title = "涼亭休息"), (this.act = "breath"), (this.at = 0), (this.side = 1));
+      ((this.camK = 1.8), this.sit(), this.kit.fade(0.3), this.shot(0, !0), (this.bird = 2));
+    }
+    // side：1＝北邊長椅（面向南）、−1＝南邊長椅（面向北）
+    sit() {
+      let g = gt.gazebo;
+      ((this.sx = g.x - 0.55), (this.sz = g.z + this.side * (g.w / 2 - 0.42)), (this.sy = g.deckH + 0.45), (this.yaw = this.side > 0 ? Math.PI : 0));
     }
     ui(u) {
       ((this.u = u), (this.circle = T("div", { class: "play-breath" }, "吸氣")), u.root.append(this.circle), (this.stat = T("div", { class: "play-stat" }, "休息了 0 秒")), u.root.append(this.stat));
-      this.app.playTip("坐下來休息一下。跟著圓圈慢慢吸氣、吐氣");
+      this.acts = [
+        ["breath", "深呼吸"],
+        ["drink", "喝口水"],
+        ["stretch", "伸展一下"],
+        ["view", "看風景"],
+      ].map(([k, n]) => this.btn("rest-" + k, n, () => this.choose(k)));
+      ((this.sideB = this.btn("rest-side", "換一邊坐", () => ((this.side *= -1), this.sit(), (this.snap = !0), (this.uy = this.up = 0)))), u.bottom.append(T("div", { class: "play-acts" }, ...this.acts, this.sideB)));
+      (this.look(u.layer), this.choose("breath"));
+    }
+    choose(k) {
+      (this.act === "view") !== (k === "view") && (this.snap = !0); // 前後視角差很多，直接換，不要穿過人物
+      ((this.act = k), (this.at = 0), (this.said = -1), this.kit.fade(0.4), (this.uy = this.up = 0));
+      // 看風景：坐到面向操場的那一邊
+      k === "view" && this.side > 0 && ((this.side = -1), this.sit(), (this.snap = !0));
+      this.acts.forEach((b) => (b.classList.toggle("on", b.id === "rest-" + k), b.setAttribute("aria-pressed", String(b.id === "rest-" + k))));
+      this.circle.style.display = k === "breath" ? "" : "none";
+      k !== "stretch" && this.app.playTip({ breath: "跟著圓圈，慢慢吸氣、慢慢吐氣", drink: "喝幾口水，休息一下", view: "看看遠遠的樹和天空，讓眼睛休息" }[k]);
+    }
+    shot(dt, snap) {
+      let s = this.side,
+        x = this.sx,
+        z = this.sz;
+      if (this.act === "view") this.camAt(plV(x + 0.7, this.sy + 1.2, z + s * 2.0), plV(x - 0.9, this.sy + 1.0, z - s * 5), dt, snap); // 從背後看出去
+      else this.camAt(plV(x - 1.25, this.sy + 0.95, z - s * 2.65), plV(x + 0.12, this.sy + 0.42, z), dt, snap);
     }
     update(dt) {
-      this.t += dt;
-      let ph = (this.t % 8) / 8,
-        inh = ph < 0.5,
-        e = inh ? ph / 0.5 : 1 - (ph - 0.5) / 0.5,
-        s = 0.62 + 0.38 * (0.5 - 0.5 * Math.cos(e * Math.PI));
-      ((this.circle.style.transform = `scale(${s.toFixed(3)})`), (this.circle.textContent = inh ? "吸氣" : "吐氣"));
+      ((this.t += dt), (this.at += dt));
+      let t = this.at,
+        k = this.rig.H / 1.55,
+        rg = this.rig;
+      (this.pl.position.set(this.sx, this.sy, this.sz), this.pl.rotation.set(0, this.yaw, 0), this.pl.updateMatrixWorld(!0));
+      let lap = (i) => {
+          let s = i ? 1 : -1;
+          return { t: [s * 0.13 * k, rg.crotchY + 0.19 * k, 0.22 * k], p: [s, -0.5, -0.4], f: [-s * 0.25, -0.2, 0.95], n: [0, -1, -0.1], curl: [0.25, 0.32, 0.2] };
+        },
+        ank = (i) => {
+          let s = i ? 1 : -1;
+          return { w: this.pl.localToWorld(plV(s * 0.105 * k, gt.gazebo.deckH + rg.gaitGeo.ankleH - this.sy, (i ? 0.36 : 0.42) * k)), p: 0, pole: [s * 0.12, 0.6, 1] };
+        },
+        P = { hip: [0, this.seatH, -0.03], rot: [0, 0, 0], spine: [0.03, 0, 0], head: [0, 0, 0], legs: [ank(0), ank(1)], arms: [lap(0), lap(1)], mouth: "smile", eye: null };
+      if (this.act === "breath") {
+        // 吸 4 秒、吐 4 秒：胸口跟著起伏，手放在肚子上
+        let ph = (t % 8) / 8,
+          inh = ph < 0.5,
+          e = inh ? ph / 0.5 : 1 - (ph - 0.5) / 0.5,
+          b = 0.5 - 0.5 * Math.cos(e * Math.PI);
+        ((this.circle.style.transform = `scale(${(0.62 + 0.38 * b).toFixed(3)})`), (this.circle.textContent = inh ? "吸氣" : "吐氣"));
+        P.spine = [0.05 - 0.1 * b, 0, 0];
+        P.head = [0.04 - 0.1 * b, 0, 0];
+        P.hip = [0, this.seatH + 0.006 * b, -0.03];
+        P.arms = [0, 1].map((i) => ({ t: [(i ? 1 : -1) * 0.115 * k, rg.waistY + 0.045 * k, rg.chest.rz + (0.055 + 0.02 * b) * k], p: [i ? 1 : -1, -0.7, -0.35], f: [(i ? -1 : 1) * 0.92, 0.12, 0.12], n: [0, 0, -1], curl: [0.15, 0.2, 0.15] }));
+        ((P.eye = "closed"), (P.mouth = inh ? "smile" : "o"));
+      } else if (this.act === "drink") {
+        let u = t % 5.2,
+          up = plSm(0.3, 1.0, u) * (1 - plSm(3.2, 3.9, u));
+        this.cup();
+        P.arms[0] = { t: [(-0.14 + 0.02 * up) * k, rg.crotchY + 0.3 * k + (rg.chinY - rg.crotchY - 0.28 * k) * up, (0.27 - 0.09 * up) * k], p: [-1, -0.75 + 0.4 * up, 0], f: [0.8, 0.12 + 0.25 * up, 0.2], n: [0.3, 0.1, -1], curl: 0.6 };
+        ((P.head = [-0.3 * up * plSm(1.0, 1.6, u), 0, 0]), (P.eye = up > 0.8 ? "closed" : null), (P.mouth = up > 0.7 ? "o" : "smile"));
+        let q = Math.floor(t / 5.2);
+        q !== this.said && ((this.said = q), q === 3 && this.app.playTip("喝夠了，記得去補水喔"));
+      } else if (this.act === "stretch") {
+        // 三個動作輪流：雙手往上、身體側彎、轉轉肩膀
+        let seg = Math.floor(t / 5) % 3,
+          u = t % 5,
+          w = plSm(0, 0.8, u) * (1 - plSm(4.2, 5, u));
+        seg !== this.said && ((this.said = seg), this.app.playTip(["雙手往上伸，數到 4", "身體往旁邊彎，左右各一次", "手放肩膀上，慢慢畫圈"][seg]));
+        if (seg < 2) {
+          let sd = seg === 1 ? Math.sin((u / 5) * Math.PI * 2) : 0;
+          P.arms = [0, 1].map((i) => {
+            let s = i ? 1 : -1;
+            return { t: [s * (0.13 - 0.085 * w) * k, rg.crotchY + 0.19 * k + (rg.shY + 0.43 * k - rg.crotchY - 0.19 * k) * w, (0.22 - 0.22 * w) * k], p: [s, 0.2, -0.1], f: [-s * 0.3, w > 0.5 ? 0.95 : -0.2, w > 0.5 ? 0.05 : 0.95], n: [0, w > 0.5 ? 1 : -1, 0.1], curl: 0.35 };
+          });
+          ((P.spine = [-0.06 * w, 0, -0.32 * sd * w]), (P.head = [-0.14 * w, 0, -0.1 * sd]));
+        } else {
+          P.arms = [0, 1].map((i) => {
+            let s = i ? 1 : -1,
+              a = u * 2.6,
+              r = 0.1 * w;
+            return w > 0.4 ? { t: [s * 0.15 * k, rg.shY + 0.02 * k, 0.1 * k], p: [s, Math.sin(a) * 1.2, Math.cos(a) * 1.2], f: [-s * 0.5, 0.3, -0.8], n: [-s * 0.2, -1, 0], curl: 0.4 } : lap(i);
+          });
+          P.spine = [0.03, 0.05 * Math.sin(u * 2.6), 0];
+        }
+        P.eye = "happy";
+      } else {
+        // 看風景：手撐在旁邊，頭慢慢左右看
+        P.arms = [0, 1].map((i) => ({ t: [(i ? 1 : -1) * 0.25 * k, rg.crotchY + 0.055 * k, -0.02 * k], p: [i ? 1 : -1, 0.1, -0.7], f: [(i ? 1 : -1) * 0.2, -0.15, 0.95], n: [0, -1, -0.1], curl: [0.3, 0.36, 0.2] }));
+        ((P.head = [-0.1, 0.55 * Math.sin(t * 0.45), 0]), (P.spine = [-0.02, 0.1 * Math.sin(t * 0.45), 0]));
+      }
+      this.act === "drink" || (this.cupM && (this.cupM.visible = !1));
+      (this.kit.play(dt, P), this.cupM && this.cupM.visible && this.cupAt());
+      // 偶爾有鳥叫
+      this.bird -= dt;
+      this.bird < 0 && ((this.bird = 5 + Math.random() * 6), plSfx.chirp());
       let sec = Math.floor(this.t);
       this.stat.textContent = sec < 60 ? `休息了 ${sec} 秒` : `休息了 ${Math.floor(sec / 60)} 分 ${sec % 60} 秒`;
-      (this.seat(this.hip.clone().add(plV(0, Math.sin(this.t * 0.785) * 0.01, 0)), this.yaw, 0), this.pose(-1.45, -0.15, dt * 6, 1.45));
-      let g = gt.gazebo;
-      this.cam(this.camA.clone().add(plV(Math.sin(this.t * 0.2) * 0.15, 0, 0)), plV(g.x + 0.2, 1.05, this.hip.z), dt);
+      (this.shot(dt, this.snap), (this.snap = !1));
+    }
+    // 水杯（右手拿著）
+    cup() {
+      if (!this.cupM) {
+        let G = new Re(),
+          a = Fe(Qs(0.031, 0.026, 0.1, Te(0x6fb3d9), 18), 0.5),
+          b = Qs(0.032, 0.032, 0.012, Te(0xf4f7f8), 18);
+        ((b.position.y = 0.05), G.add(a, b), this.w.scene.add(G), (this.cupM = G));
+      }
+      this.cupM.visible = !0;
+    }
+    cupAt() {
+      let h = this.rig.hands[0],
+        l = this.rig.d.hl;
+      (h.updateWorldMatrix(!0, !1), this.cupM.position.copy(h.localToWorld(plV(l * 0.27, -l * 0.45, l * 0.04))));
+      let q = h.getWorldQuaternion(new en());
+      this.cupM.quaternion.copy(q).multiply(new en().setFromUnitVectors(plV(0, 1, 0), plV(0, 0, 1)));
+    }
+    dispose() {
+      (super.dispose(), this.cupM && this.w.scene.remove(this.cupM));
     }
   }
   var PL_GAMES = { slide: PlSlide, swing: PlSwing, spin: PlSpin, hoop: PlHoop, gazebo: PlGazebo };
   window.__plList = () => plList();
-
 /* 操場學生人物 3D 造型（v0.9 樣本）
  * 1 單位 = 1 公尺。人物面向 +z，腳底在 y = 0（含 2 公分鞋底）。
  * 身高 H＝赤腳時頭頂到腳底（不含蓬起的頭髮）；六人統一加 2 公分鞋底。
@@ -35911,6 +37364,7 @@ function CharKit(T) {
   }
   // 輪廓線：沿法線外推的背面網格（inverted hull）
   function outline(mesh, w = 0.004) {
+    const w0 = w;
     w *= OLW;
     const g = mesh.geometry,
       p = g.attributes.position,
@@ -35926,6 +37380,7 @@ function CharKit(T) {
     og.setIndex(g.index ? Array.from(g.index.array) : null);
     const o = new T.Mesh(og, outlineMat);
     o.userData.outline = true;
+    o.userData.w = w0;
     mesh.add(o);
     return mesh;
   }
@@ -36176,30 +37631,390 @@ function CharKit(T) {
   };
   const at = (o, x, y, z) => (o.position.set(x, y, z), o);
 
-  // ---------- v3.0 造型風格：身高不變，頭略放大、五官放大有神（學生／成人各一組） ----------
-  const AV_STYLE = { headKid: 1.16, headAdult: 1.07, eyeW: 1.42, eyeHAdd: 0.0135, brow: 1.25, mouth: 1.2 };
+
+  // ===================== v3.12.0：人物重做 =====================
+  // 做法：衣服、手、鞋子先用「距離函數」描述形狀（肩膀、腋下、指縫會自然相接），再轉成網格；
+  //       整個人物綁在骨架上合成一個網格（一次畫完），手肘、膝蓋彎的時候表面是連續的，不會看到一節一節。
+  // 部位資料格式 D＝{ P:[x,y,z…], N:[…], I:[…], R:[每個三角形的區域編號] }
+  const smin = (a, b, k) => {
+    const h = Math.max(k - Math.abs(a - b), 0) / k;
+    return Math.min(a, b) - h * h * k * 0.25;
+  };
+  const smax = (a, b, k) => -smin(-a, -b, k);
+  // 兩端半徑不同的膠囊
+  function sdCone(a, b, r1, r2, fx = 1, fz = 1) {
+    const dx = b[0] - a[0],
+      dy = b[1] - a[1],
+      dz = b[2] - a[2],
+      L = dx * dx + dy * dy + dz * dz || 1e-9;
+    return (x, y, z) => {
+      let t = ((x - a[0]) * dx + (y - a[1]) * dy + (z - a[2]) * dz) / L;
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      const px = (x - a[0] - dx * t) / fx,
+        py = y - a[1] - dy * t,
+        pz = (z - a[2] - dz * t) / fz;
+      return Math.sqrt(px * px + py * py + pz * pz) - (r1 + (r2 - r1) * t);
+    };
+  }
+  function sdEll(c, r) {
+    const mr = Math.min(r[0], r[1], r[2]);
+    return (x, y, z) => {
+      const a = (x - c[0]) / r[0],
+        b = (y - c[1]) / r[1],
+        d = (z - c[2]) / r[2],
+        k0 = Math.sqrt(a * a + b * b + d * d);
+      if (k0 < 1e-3) return -mr;
+      const e = a / r[0],
+        f = b / r[1],
+        g = d / r[2];
+      return (k0 * (k0 - 1)) / Math.sqrt(e * e + f * f + g * g);
+    };
+  }
+  // 沿 y 變化的橢圓柱：tab＝[[y, rx, rz, cz], …]（由下往上）
+  function sdColumn(tab) {
+    return (x, y, z) => {
+      let i = 0;
+      while (i < tab.length - 2 && y > tab[i + 1][0]) i++;
+      const A = tab[i],
+        B = tab[i + 1];
+      let t = (y - A[0]) / (B[0] - A[0]);
+      t = t < 0 ? 0 : t > 1 ? 1 : t;
+      t = t * t * (3 - 2 * t) * 0.5 + t * 0.5;
+      const rx = A[1] + (B[1] - A[1]) * t,
+        rz = A[2] + (B[2] - A[2]) * t,
+        cz = A[3] + (B[3] - A[3]) * t,
+        a = x / rx,
+        b = (z - cz) / rz,
+        k = Math.sqrt(a * a + b * b);
+      if (k < 1e-3) return -Math.min(rx, rz);
+      const e = a / rx,
+        f = b / rz;
+      return (k * (k - 1)) / Math.sqrt(e * e + f * f);
+    };
+  }
+  /* 距離函數 → 網格（surface nets）。b＝[x0,y0,z0,x1,y1,z1]，h＝格子大小（公尺）
+     先用大格子把離表面遠的區塊跳過，再把頂點拉回真正的表面，法線直接用距離函數的梯度（表面很平滑） */
+  function sdMesh(f, b, h) {
+    const nx = Math.ceil((b[3] - b[0]) / h) + 1,
+      ny = Math.ceil((b[4] - b[1]) / h) + 1,
+      nz = Math.ceil((b[5] - b[2]) / h) + 1,
+      v = new Float32Array(nx * ny * nz),
+      B = 5,
+      rad = ((B + 1) / 2) * h * 1.7321 * 1.5;
+    for (let k0 = 0; k0 < nz; k0 += B)
+      for (let j0 = 0; j0 < ny; j0 += B)
+        for (let i0 = 0; i0 < nx; i0 += B) {
+          const c = (B - 1) / 2,
+            d = f(b[0] + (i0 + c) * h, b[1] + (j0 + c) * h, b[2] + (k0 + c) * h),
+            far = Math.abs(d) > rad,
+            i1 = Math.min(nx, i0 + B),
+            j1 = Math.min(ny, j0 + B),
+            k1 = Math.min(nz, k0 + B);
+          for (let k = k0; k < k1; k++)
+            for (let j = j0; j < j1; j++)
+              for (let i = i0; i < i1; i++) v[(k * ny + j) * nx + i] = far ? d : f(b[0] + i * h, b[1] + j * h, b[2] + k * h);
+        }
+    const id = new Int32Array(nx * ny * nz).fill(-1),
+      P = [],
+      N = [],
+      I = [],
+      at = (i, j, k) => (k * ny + j) * nx + i,
+      C = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]],
+      ED = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]],
+      q = new Float32Array(8);
+    for (let k = 0; k < nz - 1; k++)
+      for (let j = 0; j < ny - 1; j++)
+        for (let i = 0; i < nx - 1; i++) {
+          let m = 0;
+          for (let c = 0; c < 8; c++) {
+            q[c] = v[at(i + C[c][0], j + C[c][1], k + C[c][2])];
+            if (q[c] < 0) m |= 1 << c;
+          }
+          if (m === 0 || m === 255) continue;
+          let sx = 0,
+            sy = 0,
+            sz = 0,
+            n = 0;
+          for (const [a, d] of ED) {
+            if (q[a] < 0 === q[d] < 0) continue;
+            const t = q[a] / (q[a] - q[d]);
+            sx += C[a][0] + (C[d][0] - C[a][0]) * t;
+            sy += C[a][1] + (C[d][1] - C[a][1]) * t;
+            sz += C[a][2] + (C[d][2] - C[a][2]) * t;
+            n++;
+          }
+          id[at(i, j, k)] = P.length / 3;
+          P.push(b[0] + (i + sx / n) * h, b[1] + (j + sy / n) * h, b[2] + (k + sz / n) * h);
+        }
+    const e = h * 0.35;
+    for (let i = 0; i < P.length; i += 3) {
+      let x = P[i],
+        y = P[i + 1],
+        z = P[i + 2],
+        gx,
+        gy,
+        gz,
+        L;
+      const ox = x,
+        oy = y,
+        oz = z;
+      for (let it = 0; it < 3; it++) {
+        gx = (f(x + e, y, z) - f(x - e, y, z)) / (2 * e);
+        gy = (f(x, y + e, z) - f(x, y - e, z)) / (2 * e);
+        gz = (f(x, y, z + e) - f(x, y, z - e)) / (2 * e);
+        L = gx * gx + gy * gy + gz * gz || 1;
+        if (it === 2) break;
+        const d = (f(x, y, z) / L) * 0.9;
+        x -= gx * d;
+        y -= gy * d;
+        z -= gz * d;
+        // 尖角附近不要拉過頭
+        const mv = Math.hypot(x - ox, y - oy, z - oz);
+        if (mv > h * 0.7) (x = ox + ((x - ox) * h * 0.7) / mv), (y = oy + ((y - oy) * h * 0.7) / mv), (z = oz + ((z - oz) * h * 0.7) / mv);
+      }
+      L = Math.sqrt(L);
+      P[i] = x;
+      P[i + 1] = y;
+      P[i + 2] = z;
+      N.push(gx / L, gy / L, gz / L);
+    }
+    const quad = (a, c, d, g, fl) => {
+      if (a < 0 || c < 0 || d < 0 || g < 0) return;
+      // 沿較短的對角線切，表面比較平順
+      const D = (p, r) => Math.hypot(P[p * 3] - P[r * 3], P[p * 3 + 1] - P[r * 3 + 1], P[p * 3 + 2] - P[r * 3 + 2]);
+      if (D(a, d) <= D(c, g)) fl ? I.push(a, c, d, a, d, g) : I.push(a, d, c, a, g, d);
+      else fl ? I.push(a, c, g, c, d, g) : I.push(a, g, c, c, g, d);
+    };
+    for (let k = 0; k < nz - 1; k++)
+      for (let j = 0; j < ny - 1; j++)
+        for (let i = 0; i < nx - 1; i++) {
+          const a = v[at(i, j, k)] < 0;
+          if (j > 0 && k > 0 && a !== v[at(i + 1, j, k)] < 0) quad(id[at(i, j - 1, k - 1)], id[at(i, j, k - 1)], id[at(i, j, k)], id[at(i, j - 1, k)], a);
+          if (i > 0 && k > 0 && a !== v[at(i, j + 1, k)] < 0) quad(id[at(i - 1, j, k - 1)], id[at(i - 1, j, k)], id[at(i, j, k)], id[at(i, j, k - 1)], a);
+          if (i > 0 && j > 0 && a !== v[at(i, j, k + 1)] < 0) quad(id[at(i - 1, j - 1, k)], id[at(i, j - 1, k)], id[at(i, j, k)], id[at(i - 1, j, k)], a);
+        }
+    return { P, N, I, R: new Array(I.length / 3).fill(0) };
+  }
+  // 依 g 的正負把三角形切開：g>0 的那一邊改成區域 to（只切區域在 from 裡的）；邊界是一條俐落的線
+  function cut(D, from, to, g) {
+    const { P, N } = D,
+      I = [],
+      R = [],
+      val = new Map(),
+      G = (i) => (val.has(i) ? val.get(i) : (val.set(i, g(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], N[i * 3], N[i * 3 + 1], N[i * 3 + 2])), val.get(i))),
+      mids = new Map(),
+      mid = (a, b) => {
+        const key = a < b ? a + "_" + b : b + "_" + a;
+        if (mids.has(key)) return mids.get(key);
+        const t = G(a) / (G(a) - G(b)),
+          n = P.length / 3;
+        for (let c = 0; c < 3; c++) P.push(P[a * 3 + c] + (P[b * 3 + c] - P[a * 3 + c]) * t);
+        let nn = [0, 1, 2].map((c) => N[a * 3 + c] + (N[b * 3 + c] - N[a * 3 + c]) * t);
+        const L = Math.hypot(...nn) || 1;
+        N.push(nn[0] / L, nn[1] / L, nn[2] / L);
+        mids.set(key, n);
+        val.set(n, 0);
+        return n;
+      };
+    for (let t = 0; t < D.I.length; t += 3) {
+      const r = D.R[t / 3],
+        tri = [D.I[t], D.I[t + 1], D.I[t + 2]];
+      if (from !== null && r !== from && !(Array.isArray(from) && from.includes(r))) {
+        I.push(...tri), R.push(r);
+        continue;
+      }
+      const s = tri.map((i) => G(i) > 0),
+        c = s.filter(Boolean).length;
+      if (c === 0) I.push(...tri), R.push(r);
+      else if (c === 3) I.push(...tri), R.push(to);
+      else {
+        const one = c === 1,
+          k = s.findIndex((q) => q === one),
+          a = tri[k],
+          b = tri[(k + 1) % 3],
+          d = tri[(k + 2) % 3],
+          ab = mid(a, b),
+          ad = mid(a, d),
+          ra = one ? to : r,
+          rb = one ? r : to;
+        I.push(a, ab, ad), R.push(ra);
+        I.push(ab, b, d, ab, d, ad), R.push(rb, rb);
+      }
+    }
+    return Object.assign(D, { I, R });
+  }
+  // 沿 g＝0 剪掉 g>0 的部分（下襬、袖口、領口會是一條整齊的邊），開口往裡面 dep 補一片深色（區域 r）
+  function trim(D, g, r, dep = 0.012) {
+    cut(D, null, 98, g);
+    const I = [],
+      R = [],
+      E = new Map();
+    D.R.forEach((q, t) => q !== 98 && (I.push(D.I[t * 3], D.I[t * 3 + 1], D.I[t * 3 + 2]), R.push(q)));
+    for (let t = 0; t < I.length; t += 3) for (let k = 0; k < 3; k++) E.set(I[t + k] * 1e6 + I[t + ((k + 1) % 3)], 1);
+    const next = new Map(),
+      at0 = (i) => Math.abs(g(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2])) < 2e-3;
+    for (const key of E.keys()) {
+      const a = Math.floor(key / 1e6),
+        b = key % 1e6;
+      if (!E.has(b * 1e6 + a) && at0(a) && at0(b)) next.set(b, a);
+    }
+    while (next.size) {
+      const loop = [],
+        s0 = next.keys().next().value;
+      let q = s0;
+      while (next.has(q)) {
+        loop.push(q);
+        const nx = next.get(q);
+        next.delete(q);
+        q = nx;
+      }
+      if (loop.length < 6 || q !== s0) continue;
+      const c = [0, 0, 0];
+      for (const i of loop) for (let k = 0; k < 3; k++) c[k] += D.P[i * 3 + k] / loop.length;
+      const e = 0.004,
+        n = [g(c[0] + e, c[1], c[2]) - g(c[0] - e, c[1], c[2]), g(c[0], c[1] + e, c[2]) - g(c[0], c[1] - e, c[2]), g(c[0], c[1], c[2] + e) - g(c[0], c[1], c[2] - e)],
+        L = Math.hypot(...n) || 1,
+        b0 = D.P.length / 3;
+      for (let k = 0; k < 3; k++) n[k] /= L;
+      D.P.push(c[0] - n[0] * dep, c[1] - n[1] * dep, c[2] - n[2] * dep);
+      D.N.push(...n);
+      for (const i of loop) {
+        // 邊緣內側多一圈，看起來有布的厚度
+        const d = [c[0] - D.P[i * 3], c[1] - D.P[i * 3 + 1], c[2] - D.P[i * 3 + 2]],
+          m = Math.hypot(...d) || 1;
+        D.P.push(D.P[i * 3], D.P[i * 3 + 1], D.P[i * 3 + 2]);
+        D.N.push(...n);
+        D.P.push(D.P[i * 3] + (d[0] / m) * 0.006 - n[0] * dep, D.P[i * 3 + 1] + (d[1] / m) * 0.006 - n[1] * dep, D.P[i * 3 + 2] + (d[2] / m) * 0.006 - n[2] * dep);
+        D.N.push(...n);
+      }
+      const N2 = loop.length;
+      for (let k = 0; k < N2; k++) {
+        const a = b0 + 1 + k * 2,
+          b = b0 + 1 + ((k + 1) % N2) * 2;
+        I.push(a, b, a + 1, b, b + 1, a + 1, a + 1, b + 1, b0);
+        R.push(r, r, r);
+      }
+    }
+    return Object.assign(D, { I, R });
+  }
+  // 一般幾何（ringTube、warpSphere…）轉成 D
+  function toD(g, M) {
+    const p = g.attributes.position,
+      n = g.attributes.normal,
+      D = { P: [], N: [], I: Array.from(g.index.array), R: [] },
+      v = V(0, 0, 0),
+      nm = M ? new T.Matrix3().getNormalMatrix(M) : null;
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      M && v.applyMatrix4(M);
+      D.P.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(n, i);
+      nm && v.applyMatrix3(nm).normalize();
+      D.N.push(v.x, v.y, v.z);
+    }
+    D.R = new Array(D.I.length / 3).fill(0);
+    return D;
+  }
+  // 首尾相接的環（ringTube 的第一欄和最後一欄）法線要平均，不然背後會有一條縫
+  function weldSeam(g, seg, rings) {
+    const n = g.attributes.normal;
+    for (let i = 0; i < rings; i++) {
+      const a = i * (seg + 1),
+        b = a + seg,
+        x = n.getX(a) + n.getX(b),
+        y = n.getY(a) + n.getY(b),
+        z = n.getZ(a) + n.getZ(b),
+        L = Math.hypot(x, y, z) || 1;
+      n.setXYZ(a, x / L, y / L, z / L);
+      n.setXYZ(b, x / L, y / L, z / L);
+    }
+    return g;
+  }
+  // ---------- 骨架（Three.js 精簡版沒有這兩個類別，依 r160 的格式補上） ----------
+  class Skeleton {
+    constructor(bones, inv) {
+      this.uuid = "sk" + Math.random().toString(36).slice(2);
+      this.bones = bones;
+      this.boneInverses = inv;
+      this.boneMatrices = null;
+      this.boneTexture = null;
+      this.computeBoneTexture();
+    }
+    update() {
+      const M = Skeleton.M || (Skeleton.M = new T.Matrix4()),
+        o = this.boneMatrices;
+      for (let i = 0; i < this.bones.length; i++) M.multiplyMatrices(this.bones[i].matrixWorld, this.boneInverses[i]).toArray(o, i * 16);
+      if (this.boneTexture) this.boneTexture.needsUpdate = true;
+    }
+    computeBoneTexture() {
+      const s = Math.max(4, Math.ceil(Math.sqrt(this.bones.length * 4) / 4) * 4);
+      this.boneMatrices = new Float32Array(s * s * 4);
+      this.boneTexture = new T.DataTexture(this.boneMatrices, s, s, 1023, 1015);
+      this.boneTexture.needsUpdate = true;
+      return this;
+    }
+    dispose() {
+      this.boneTexture && this.boneTexture.dispose();
+    }
+  }
+  class SkinnedMesh extends T.Mesh {
+    constructor(g, m, sk) {
+      super(g, m);
+      this.isSkinnedMesh = true;
+      this.type = "SkinnedMesh";
+      this.bindMode = "attached";
+      this.bindMatrix = new T.Matrix4();
+      this.bindMatrixInverse = new T.Matrix4();
+      this.skeleton = sk;
+      this.boundingSphere = null;
+    }
+    computeBoundingSphere() {
+      this.boundingSphere = this.geometry.boundingSphere;
+    }
+    raycast() {}
+    updateMatrixWorld(f) {
+      super.updateMatrixWorld(f);
+      this.bindMatrixInverse.copy(this.matrixWorld).invert();
+    }
+  }
+
+  // ---------- v3.12.0 造型風格：身高不變，頭略放大、五官放大有神（學生／成人各一組） ----------
+  const AV_STYLE = { headKid: 1.16, headAdult: 1.07, eyeW: 1.44, eyeHAdd: 0.0152, brow: 1.45, mouth: 1.2 };
   // ---------- 校服配色（沿用遊戲中的北屯國小運動服） ----------
-  const UNI = { shirt: 0xf5f0c8, green: 0x23894a, stripe: 0xf7f7f7, sock: 0x1e1e1e };
+  const UNI = { shirt: 0xf5f0c8, green: 0x23894a, stripe: 0xf7f7f7, sock: 0x2a2b30 };
+  const lin = (h) => hex(h).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  const mixC = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+  const gauss = (x, s) => Math.exp(-(x * x) / (s * s));
 
   // ---------- 頭 ----------
   /* 頭部形狀：以單位球變形。hp = {w,h,d, cheek, jaw, chinF}
-     y 往上、z 往前。額頭微凸、臉頰豐滿、下巴往前下，後腦較圓 */
+     y 往上、z 往前。額頭微凸、眼窩微凹、鼻子和臉頰連成一片、下巴往前下，後腦較圓 */
   function headFn(hp) {
+    const ns = hp.nose === undefined ? 1 : hp.nose;
     return (d) => {
       let { x, y, z } = d;
       const front = Math.max(0, z),
-        low = smooth(0.0, -1.0, y);
+        low = smooth(0.0, -1.0, y),
+        x0 = x,
+        y0 = y;
       // 臉頰：前下方往兩側鼓
-      const cheek = hp.cheek * Math.exp(-Math.pow((y + 0.3) / 0.32, 2)) * (0.45 + 0.55 * front);
+      const cheek = hp.cheek * gauss(y + 0.34, 0.34) * (0.45 + 0.55 * front);
       // 下顎往中間收
-      const jaw = hp.jaw * Math.pow(low, 1.4) * (0.6 + 0.4 * front);
-      let sx = 1 + cheek - jaw;
+      const jaw = hp.jaw * Math.pow(low, 1.35) * (0.6 + 0.4 * front),
+        temple = 0.03 * gauss(y - 0.12, 0.26) * smooth(0.55, 0.9, Math.abs(x));
+      const sx = 1 + cheek - jaw - temple;
       // 前臉較平、後腦較飽滿
-      let sz = z > 0 ? 0.94 + 0.06 * smooth(0.3, 1, y) : 1.04;
+      const sz = z > 0 ? 0.94 + 0.06 * smooth(0.3, 1, y) : 1.04;
       x *= sx;
       z *= sz;
       // 額頭往前一點
       z += 0.05 * front * smooth(0.1, 0.6, y) * (1 - smooth(0.6, 1, y));
+      // 眼窩：眼睛高度微微往內
+      z -= 0.03 * gauss(y0 - 0.02, 0.2) * gauss(Math.abs(x0) - 0.4, 0.24) * front;
+      // 鼻子：鼻樑淺、鼻頭圓
+      z += ns * gauss(x0, 0.085) * smooth(0.5, 0.85, d.z) * (0.085 * gauss(y0 + 0.235, 0.075) + 0.022 * gauss(y0 + 0.08, 0.13));
+      // 嘴唇一點點的厚度
+      z += 0.012 * gauss(x0, 0.16) * gauss(y0 + 0.47, 0.07) * smooth(0.5, 0.8, d.z);
       // 下巴：前下方往前、往下；後下方（枕骨下）往上收，接脖子
       y -= 0.1 * front * low;
       z += hp.chinF * front * Math.pow(low, 2);
@@ -36225,18 +38040,16 @@ function CharKit(T) {
     o.lookAt(o.position.clone().add(s.n));
     return o;
   }
-  // 平面杏仁形眼睛（上緣較彎），h 決定眼裂高度
+  // 平面杏仁形（上緣較彎）
   function almond(w, h, seg = 10) {
     const pts = [];
     for (let k = 0; k <= seg; k++) {
-      const t = k / seg,
-        x = lerp(-w / 2, w / 2, t);
-      pts.push([x, Math.sin(t * Math.PI) * h * 0.62]);
+      const t = k / seg;
+      pts.push([lerp(-w / 2, w / 2, t), Math.sin(t * Math.PI) * h * 0.62]);
     }
     for (let k = seg - 1; k > 0; k--) {
-      const t = k / seg,
-        x = lerp(-w / 2, w / 2, t);
-      pts.push([x, -Math.sin(t * Math.PI) * h * 0.38]);
+      const t = k / seg;
+      pts.push([lerp(-w / 2, w / 2, t), -Math.sin(t * Math.PI) * h * 0.38]);
     }
     return pts;
   }
@@ -36244,164 +38057,487 @@ function CharKit(T) {
     const pts = [],
       nm = [];
     for (let k = 0; k <= seg; k++) {
-      const t = k / seg,
-        x = lerp(-w / 2, w / 2, t);
-      pts.push(V(x, -Math.sin(t * Math.PI) * sag, 0));
+      const t = k / seg;
+      pts.push(V(lerp(-w / 2, w / 2, t), -Math.sin(t * Math.PI) * sag, 0));
       nm.push(V(0, 0, 1));
     }
     return strip(pts, nm, r * 2, r);
   }
+  // 經緯格的頭部網格：前臉密、後腦疏；colAt(方向, 點) 回傳線性色彩
+  function headGrid(fn, NA, NP, colAt) {
+    const P = [],
+      C = [],
+      I = [];
+    for (let i = 0; i < NA; i++) {
+      const u = (i / NA) * Math.PI * 2,
+        az = u - 0.42 * Math.sin(u);
+      for (let j = 0; j <= NP; j++) {
+        const pol = (j / NP) * Math.PI,
+          d = V(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az)),
+          q = fn(d);
+        P.push(q.x, q.y, q.z);
+        C.push(...colAt(d, q));
+      }
+    }
+    for (let i = 0; i < NA; i++)
+      for (let j = 0; j < NP; j++) {
+        const a = i * (NP + 1) + j,
+          b = ((i + 1) % NA) * (NP + 1) + j;
+        I.push(a, a + 1, b, b, a + 1, b + 1);
+      }
+    return geom(P, I, C);
+  }
 
-  function buildHead(c, H) {
+  // ---------- 臉部表情：眼睛（含眉毛）、嘴巴畫在一張貼圖上，換表情只要換貼圖位置 ----------
+  const FC = { c: 176, mh: 104, S: 176 / 0.06 }; // 每格 176 像素＝6 公分
+  const EYE_ST = ["open", "half", "closed", "happy", "wide", "worry", "focus"],
+    MOUTH_ST = ["smile", "open", "o", "flat", "puzzle", "talk", "grin", "laugh"];
+  function css(h, a = 1) {
+    return `rgba(${(h >> 16) & 255},${(h >> 8) & 255},${h & 255},${a})`;
+  }
+  function drawEye(g, cx, cy, o, st, F) {
+    // o：外眼角方向（+1 右、−1 左）
+    const S = FC.S,
+      w = F.w * S,
+      hh = F.h * S,
+      open = { open: 1, half: 0.5, wide: 1.14, worry: 0.94, focus: 0.8 }[st],
+      lash = css(F.lash);
+    const by = { open: 0, half: 1, closed: 2, happy: -3, wide: -8, worry: -3, focus: 4 }[st] || 0,
+      tilt = { worry: -0.24, focus: 0.13, happy: -0.05, wide: -0.04 }[st] || 0;
+    // 眉毛：內側粗、外側尖
+    const bw = w * F.browW,
+      bt = F.browT * S * 1.15,
+      y0 = cy - hh * 0.62 - F.browGap * S + by;
+    g.save();
+    g.translate(cx + o * w * 0.03, y0);
+    g.rotate(o * (0.06 + tilt));
+    g.beginPath();
+    g.moveTo(-o * bw * 0.5, bt * 0.15);
+    g.quadraticCurveTo(-o * bw * 0.46, -bt * 0.62, -o * bw * 0.2, -bt * 0.8);
+    g.quadraticCurveTo(o * bw * 0.22, -bt * 1.35, o * bw * 0.52, bt * 0.35);
+    g.quadraticCurveTo(o * bw * 0.16, -bt * 0.3, -o * bw * 0.16, bt * 0.28);
+    g.quadraticCurveTo(-o * bw * 0.4, bt * 0.6, -o * bw * 0.5, bt * 0.15);
+    g.closePath();
+    g.fillStyle = css(F.brow, 0.94);
+    g.fill();
+    g.restore();
+    g.lineCap = g.lineJoin = "round";
+    if (st === "closed" || st === "happy") {
+      const up = st === "happy" ? -1 : 1;
+      g.beginPath();
+      g.moveTo(cx - o * w * 0.48, cy + (up < 0 ? hh * 0.2 : hh * 0.02));
+      g.quadraticCurveTo(cx, cy + (up < 0 ? -hh * 0.62 : hh * 0.6), cx + o * w * 0.5, cy + (up < 0 ? hh * 0.16 : -hh * 0.02));
+      g.lineWidth = F.lid * S * 1.25;
+      g.strokeStyle = lash;
+      g.stroke();
+      if (up > 0) {
+        g.lineWidth = F.lid * S * 0.7;
+        for (const t of [0.62, 0.8]) {
+          const x = cx + o * w * (t - 0.5),
+            y = cy + hh * 0.3 * Math.sin(Math.PI * (1 - t * 0.75));
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(x + o * hh * 0.1, y + hh * 0.13);
+          g.stroke();
+        }
+      }
+      return;
+    }
+    const h = hh * (st === "wide" ? 1.12 : 1),
+      top = (dy = 0) => {
+        // 上眼線；半閉時往下降
+        const k = open >= 1 ? 1 : open,
+          q = (v) => cy + v * h * k + (1 - k) * h * 0.12 + dy;
+        g.moveTo(cx - o * w * 0.5, cy + h * 0.1);
+        g.bezierCurveTo(cx - o * w * 0.4, q(-0.42), cx - o * w * 0.12, q(-0.64), cx + o * w * 0.1, q(-0.6));
+        g.bezierCurveTo(cx + o * w * 0.32, q(-0.56), cx + o * w * 0.46, q(-0.3), cx + o * w * 0.5, cy - h * 0.02);
+      },
+      bottom = () => {
+        g.bezierCurveTo(cx + o * w * 0.42, cy + h * 0.3, cx + o * w * 0.2, cy + h * 0.46, cx, cy + h * 0.46);
+        g.bezierCurveTo(cx - o * w * 0.22, cy + h * 0.46, cx - o * w * 0.42, cy + h * 0.34, cx - o * w * 0.5, cy + h * 0.1);
+      };
+    // 眼白
+    g.save();
+    g.beginPath();
+    top();
+    bottom();
+    g.closePath();
+    g.fillStyle = "#fdfbf8";
+    g.fill();
+    g.clip();
+    // 虹膜：上深下亮、外圈深、瞳孔、兩點反光
+    const r = h * 0.5 * F.irisR * (st === "wide" ? 0.88 : 1),
+      ix = cx - o * w * 0.02,
+      iy = cy - h * 0.04;
+    let gr = g.createLinearGradient(0, iy - r, 0, iy + r);
+    gr.addColorStop(0, css(shadeHex(F.iris, 0.42)));
+    gr.addColorStop(0.45, css(shadeHex(F.iris, 0.85)));
+    gr.addColorStop(1, css(F.irisHi));
+    g.beginPath();
+    g.ellipse(ix, iy, r * 0.93, r, 0, 0, 7);
+    g.fillStyle = gr;
+    g.fill();
+    g.lineWidth = r * 0.16;
+    g.strokeStyle = css(shadeHex(F.iris, 0.34));
+    g.stroke();
+    g.beginPath();
+    g.ellipse(ix, iy, r * 0.44, r * 0.5, 0, 0, 7);
+    g.fillStyle = "#130d0b";
+    g.fill();
+    gr = g.createRadialGradient(ix, iy + r * 0.62, 0, ix, iy + r * 0.62, r * 0.6);
+    gr.addColorStop(0, "rgba(255,226,190,0.55)");
+    gr.addColorStop(1, "rgba(255,226,190,0)");
+    g.fillStyle = gr;
+    g.fillRect(ix - r, iy, r * 2, r);
+    // 上眼皮落在眼球上的影子
+    gr = g.createLinearGradient(0, cy - h * 0.62 * Math.min(1, open), 0, cy - h * 0.62 * Math.min(1, open) + h * 0.42);
+    gr.addColorStop(0, "rgba(70,52,66,0.52)");
+    gr.addColorStop(1, "rgba(70,52,66,0)");
+    g.fillStyle = gr;
+    g.fillRect(cx - w, cy - h, w * 2, h * 2);
+    g.fillStyle = "#ffffff";
+    g.beginPath();
+    g.ellipse(ix + r * 0.34, iy - r * 0.36, r * 0.27, r * 0.31, 0.3, 0, 7);
+    g.fill();
+    g.globalAlpha = 0.85;
+    g.beginPath();
+    g.ellipse(ix - r * 0.36, iy + r * 0.4, r * 0.13, r * 0.13, 0, 0, 7);
+    g.fill();
+    g.globalAlpha = 1;
+    g.restore();
+    // 下眼線（淡、只有外側）
+    g.beginPath();
+    g.moveTo(cx + o * w * 0.5, cy - h * 0.02);
+    g.bezierCurveTo(cx + o * w * 0.42, cy + h * 0.3, cx + o * w * 0.2, cy + h * 0.46, cx, cy + h * 0.46);
+    g.lineWidth = F.lid * S * 0.42;
+    g.strokeStyle = css(F.lash, 0.42);
+    g.stroke();
+    // 雙眼皮摺線
+    if (F.crease && open > 0.7) {
+      g.beginPath();
+      top(-h * 0.17);
+      g.lineWidth = F.lid * S * 0.34;
+      g.strokeStyle = css(F.creaseC, 0.75);
+      g.save();
+      g.beginPath();
+      g.rect(cx - w * 0.42, cy - h * 1.2, w * 0.84, h * 1.0);
+      g.clip();
+      g.beginPath();
+      top(-h * 0.17);
+      g.stroke();
+      g.restore();
+    }
+    // 上眼線：中間到外側較粗，外眼角微微上揚
+    g.beginPath();
+    top();
+    g.lineWidth = F.lid * S;
+    g.strokeStyle = lash;
+    g.stroke();
+    const ey = cy - h * 0.02;
+    g.beginPath();
+    g.moveTo(cx + o * w * 0.32, ey - h * 0.36 * Math.min(1, open));
+    g.quadraticCurveTo(cx + o * w * 0.47, ey - h * 0.24 * Math.min(1, open), cx + o * w * (0.56 + F.wing), ey - h * 0.06 - F.wing * h * 0.9);
+    g.quadraticCurveTo(cx + o * w * 0.5, ey + h * 0.06, cx + o * w * 0.44, ey - h * 0.02);
+    g.closePath();
+    g.fillStyle = lash;
+    g.fill();
+  }
+  function drawMouth(g, cx, cy, st, F) {
+    const S = FC.S,
+      w = F.mouth * S,
+      line = css(F.lip);
+    g.lineCap = g.lineJoin = "round";
+    g.strokeStyle = line;
+    g.lineWidth = F.lipT * S;
+    const hole = (ww, up, dn, teeth, tongue) => {
+      g.beginPath();
+      g.moveTo(cx - ww / 2, cy - up);
+      g.quadraticCurveTo(cx, cy - up * 0.35, cx + ww / 2, cy - up);
+      g.bezierCurveTo(cx + ww * 0.44, cy + dn * 0.9, cx + ww * 0.2, cy + dn, cx, cy + dn);
+      g.bezierCurveTo(cx - ww * 0.2, cy + dn, cx - ww * 0.44, cy + dn * 0.9, cx - ww / 2, cy - up);
+      g.closePath();
+      g.fillStyle = "#7c2e2e";
+      g.fill();
+      g.save();
+      g.clip();
+      if (tongue) {
+        g.beginPath();
+        g.ellipse(cx, cy + dn * 1.05, ww * 0.3, dn * 0.55, 0, 0, 7);
+        g.fillStyle = "#e07f78";
+        g.fill();
+      }
+      if (teeth) {
+        g.beginPath();
+        g.moveTo(cx - ww * 0.46, cy - up * 1.2);
+        g.lineTo(cx + ww * 0.46, cy - up * 1.2);
+        g.lineTo(cx + ww * 0.4, cy - up * 0.35 + dn * teeth);
+        g.quadraticCurveTo(cx, cy + dn * teeth * 1.5, cx - ww * 0.4, cy - up * 0.35 + dn * teeth);
+        g.closePath();
+        g.fillStyle = "#fffdf9";
+        g.fill();
+      }
+      g.restore();
+      g.lineWidth = F.lipT * S * 0.85;
+      g.stroke();
+    };
+    if (st === "smile" || st === "flat" || st === "puzzle") {
+      const k = st === "smile" ? 1 : 0.08;
+      g.beginPath();
+      if (st === "puzzle") {
+        g.moveTo(cx - w * 0.34, cy + 2);
+        g.bezierCurveTo(cx - w * 0.16, cy - 9, cx - w * 0.02, cy + 9, cx + w * 0.32, cy - 3);
+      } else {
+        const ww = st === "flat" ? w * 0.66 : w;
+        g.moveTo(cx - ww / 2, cy - 7 * k);
+        g.quadraticCurveTo(cx, cy + 15 * k, cx + ww / 2, cy - 7 * k);
+      }
+      g.stroke();
+      if (st === "smile") {
+        g.lineWidth = F.lipT * S * 0.7;
+        for (const s of [-1, 1]) {
+          g.beginPath();
+          g.moveTo(cx + (s * w) / 2, cy - 10);
+          g.quadraticCurveTo(cx + s * w * 0.54, cy - 6, cx + s * w * 0.49, cy - 2);
+          g.stroke();
+        }
+      }
+      // 下唇的一點影子
+      g.globalAlpha = 0.22;
+      g.lineWidth = F.lipT * S * 1.2;
+      g.beginPath();
+      g.moveTo(cx - w * 0.13, cy + 19);
+      g.quadraticCurveTo(cx, cy + 23, cx + w * 0.13, cy + 19);
+      g.stroke();
+      g.globalAlpha = 1;
+    } else if (st === "o") {
+      g.beginPath();
+      g.ellipse(cx, cy + 3, w * 0.15, w * 0.19, 0, 0, 7);
+      g.fillStyle = "#7c2e2e";
+      g.fill();
+      g.lineWidth = F.lipT * S * 0.85;
+      g.stroke();
+    } else if (st === "talk") hole(w * 0.56, 5, 15, 0, true);
+    else if (st === "open") hole(w * 0.86, 9, 25, 0.16, true);
+    else if (st === "grin") hole(w * 0.98, 9, 15, 0.95, false);
+    else hole(w * 1.12, 13, 36, 0.14, true);
+  }
+  function faceTex(F) {
+    const cv = document.createElement("canvas"),
+      c = FC.c;
+    cv.width = c * 4;
+    cv.height = c * 4 + FC.mh * 2;
+    const g = cv.getContext("2d");
+    EYE_ST.forEach((st, i) => {
+      for (const s of [0, 1]) {
+        const k = i * 2 + s,
+          x = (k % 4) * c,
+          y = Math.floor(k / 4) * c;
+        g.save();
+        g.beginPath();
+        g.rect(x, y, c, c);
+        g.clip();
+        drawEye(g, x + c / 2, y + c * 0.62, s ? 1 : -1, st, F);
+        g.restore();
+      }
+    });
+    MOUTH_ST.forEach((st, i) => {
+      const x = (i % 4) * c,
+        y = c * 4 + Math.floor(i / 4) * FC.mh;
+      g.save();
+      g.beginPath();
+      g.rect(x, y, c, FC.mh);
+      g.clip();
+      drawMouth(g, x + c / 2, y + FC.mh * 0.42, st, F);
+      g.restore();
+    });
+    const t = new T.CanvasTexture(cv);
+    t.colorSpace = "srgb";
+    t.anisotropy = 4;
+    return t;
+  }
+  // 貼在臉上的小曲面：中心 s（surf 的結果）、寬高（公尺）、貼圖格 [x,y,w,h]（像素）
+  function facePatch(fn, hp, s, w, h, cell, W, Hh, up, NX = 10, NY = 10) {
+    const o = new T.Object3D(),
+      P = [],
+      U = [],
+      I = [],
+      q = V(0, 0, 0);
+    o.position.copy(s.p);
+    o.lookAt(s.p.clone().add(s.n));
+    o.updateMatrixWorld(true);
+    for (let j = 0; j <= NY; j++)
+      for (let i = 0; i <= NX; i++) {
+        q.set((i / NX - 0.5) * w, (0.5 - j / NY) * h + up, 0).applyMatrix4(o.matrixWorld);
+        const d = V((q.x / hp.w) * 2, (q.y / hp.h) * 2, (q.z / hp.d) * 2).normalize(),
+          a = Math.atan2(d.x, d.z),
+          b = Math.asin(clamp(d.y, -1, 1)),
+          f = surf(fn, a, b);
+        f.p.addScaledVector(f.n, 0.0011);
+        P.push(f.p.x, f.p.y, f.p.z);
+        U.push((cell[0] + (i / NX) * cell[2]) / W, 1 - (cell[1] + (j / NY) * cell[3]) / Hh);
+      }
+    for (let j = 0; j < NY; j++)
+      for (let i = 0; i < NX; i++) {
+        const a = j * (NX + 1) + i;
+        I.push(a, a + NX + 1, a + 1, a + 1, a + NX + 1, a + NX + 2);
+      }
+    return { P, U, I };
+  }
+
+  function buildHead(c) {
     const hp = Object.assign({ w: 0.158, h: 0.225, d: 0.19, cheek: 0.1, jaw: 0.32, chinF: 0.12, eyeW: 0.03, eyeH: 0.011, eyeX: 0.034, eyeY: 0.0 }, c.head || {}),
       fn = headFn(hp),
       G = new T.Group(),
-      skin = mat(c.skin),
-      skinD = mat(c.skinShade || 0xd9a07c);
-    const head = mesh(warpSphere(fn, 40, 30), skin, 0.004);
+      kid = !c.outfit,
+      skin = lin(c.skin),
+      skinD = lin(c.skinShade || 0xd9a07c),
+      pink = lin(0xee8a78);
+    // 膚色：臉頰、鼻頭、耳朵帶一點紅；眼窩、下巴下面、髮際線下方稍暗
+    const EY = -0.02 + hp.eyeY,
+      ex = Math.sin((hp.eyeX / (hp.w / 2)) * 0.95),
+      colAt = (d) => {
+        const f = smooth(0.2, 0.6, d.z);
+        let k = skin;
+        k = mixC(k, pink, (c.blush === false ? 0.1 : 0.42) * gauss(Math.abs(d.x) - 0.56, 0.2) * gauss(d.y + 0.33, 0.17) * f);
+        k = mixC(k, pink, (kid ? 0.16 : 0.1) * gauss(d.x, 0.1) * gauss(d.y + 0.24, 0.08) * f);
+        k = mixC(k, skinD, 0.3 * gauss(d.x, 0.09) * gauss(d.y + 0.325, 0.035) * f); // 鼻子下緣
+        k = mixC(k, skinD, 0.24 * gauss(Math.abs(d.x) - ex, 0.2) * gauss(d.y - 0.13, 0.13) * f); // 眉眼之間
+        k = mixC(k, skinD, 0.5 * smooth(-0.72, -0.98, d.y)); // 下巴下面
+        k = mixC(k, skinD, 0.34 * smooth(0.26, 0.5, d.y) * f); // 瀏海的影子
+        const ax = Math.abs(d.x),
+          lips = gauss(d.x, 0.2) * gauss(d.y + 0.475, 0.055) * f;
+        if (c.stubble) {
+          // 鬍渣：下巴、兩頰下緣、上唇，邊緣慢慢淡掉
+          const jaw = smooth(-0.28 - 0.1 * gauss(d.x, 0.4), -0.6, d.y + 0.1 * ax) * smooth(-0.25, 0.25, d.z) * smooth(-1.0, -0.9, d.y),
+            lip = 0.8 * gauss(d.y + 0.385, 0.05) * smooth(0.4, 0.2, ax) * f;
+          k = mixC(k, lin(c.stubble), (c.stubbleOp || 0.2) * 1.5 * clamp(Math.max(jaw, lip) - lips, 0, 1));
+        }
+        if (c.beard) {
+          // 上唇的八字鬍、下巴的山羊鬍，兩側用細細的鬍子連起來
+          const ms = gauss(d.y + 0.368 + 0.1 * ax, 0.036) * smooth(0.36, 0.27, ax),
+            ch = smooth(0.3, 0.21, ax) * smooth(-0.575, -0.63, d.y) * smooth(-0.97, -0.9, d.y),
+            sd = gauss(ax - 0.29, 0.034) * smooth(-0.38, -0.43, d.y) * smooth(-0.7, -0.6, d.y) * 0.75;
+          k = mixC(k, lin(c.beard), 0.9 * f * clamp(Math.max(ms, ch, sd) * 1.25, 0, 1) * (1 - lips));
+        }
+        return k;
+      };
+    const head = new T.Mesh(c.beard ? headGrid(fn, 88, 72, colAt) : headGrid(fn, 50, 38, colAt), vcMat());
+    outline(head, 0.0036);
     G.add(head);
-    // 耳朵：側面的扁圓＋內凹深色
+    // 耳朵：外耳輪、耳垂、內凹
     for (const s of [-1, 1]) {
       const E = new T.Group(),
-        sp = surf(fn, s * 1.45, 0.0);
-      E.add(mesh(ellip(0.011, 0.026, 0.018), skin, 0.0025));
-      const inner = mesh(ellip(0.006, 0.017, 0.011), skinD);
-      inner.position.set(s * 0.005, 0, 0.002);
-      E.add(inner);
-      E.position.copy(sp.p).add(V(-s * 0.002, -0.01, -0.012));
-      E.rotation.y = s * 0.25;
+        sp = surf(fn, s * 1.45, -0.04),
+        eg = warpSphere((d) => {
+          const out = d.x * s,
+            lobe = 1 - 0.2 * smooth(0.1, -1, d.y),
+            hollow = out > 0 ? 0.55 * gauss(Math.hypot(d.y - 0.12, d.z * 1.1 - 0.1), 0.52) : 0;
+          return V(d.x * 0.0125 * (1 - hollow) , d.y * 0.0285, d.z * 0.0185 * lobe);
+        }, 16, 14),
+        n = eg.attributes.position.count,
+        col = [];
+      for (let i = 0; i < n; i++) {
+        const y = eg.attributes.position.getY(i) / 0.0285,
+          z = eg.attributes.position.getZ(i) / 0.0185,
+          h = gauss(Math.hypot(y - 0.12, z * 1.1 - 0.1), 0.42);
+        col.push(...mixC(mixC(skin, pink, 0.16), skinD, 0.75 * h));
+      }
+      eg.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+      const em = new T.Mesh(eg, vcMat());
+      outline(em, 0.0024);
+      E.add(em);
+      E.position.copy(sp.p).add(V(s * 0.002, -0.004, -0.01));
+      E.rotation.set(-0.12, s * 0.38, s * -0.1);
       G.add(E);
       G.userData["ear" + (s > 0 ? "L" : "R")] = E.position.clone();
     }
-    // 鼻子：鼻樑＋鼻頭
-    const ns = surf(fn, 0, -0.12),
-      nose = mesh(ellip(0.0065, 0.01, 0.008), skin);
-    face(nose, ns, 0.002);
-    G.add(nose);
-    // 眼睛（v3.0）：眼白＋虹膜＋瞳孔＋兩點反光＋較粗的上眼線＋眉毛；仍保留每個人原本的眼形差異
-    const kid = !c.outfit,
-      EW = hp.eyeW * (kid ? AV_STYLE.eyeW : 1.25),
-      EH = hp.eyeH + (kid ? AV_STYLE.eyeHAdd : 0.008),
-      irisC = c.iris || 0x4a3020,
-      lidMat = mat(0x2b211d),
-      browMat = mat(c.hair);
+    // 五官貼圖
+    const F = {
+        w: hp.eyeW * (kid ? AV_STYLE.eyeW : 1.28),
+        h: hp.eyeH + (kid ? AV_STYLE.eyeHAdd : 0.0092),
+        iris: c.iris || 0x6a4327,
+        irisHi: c.irisHi || 0xb98452,
+        irisR: c.irisR || (kid ? 1.02 : 1.0),
+        lash: 0x2a1e1a,
+        lid: (kid ? 0.0021 : 0.0017) * (c.lashT || 1),
+        wing: c.wing === undefined ? 0.02 : c.wing,
+        crease: c.crease !== false,
+        creaseC: shadeHex(c.skinShade || 0xd9a07c, 0.78),
+        brow: c.browC || mix16(c.hair, 0x6b5140, 0.2),
+        browW: (c.browW || 1.0) * 0.98,
+        browT: (c.browT || 0.0028) * AV_STYLE.brow,
+        browGap: c.browGap === undefined ? (kid ? 0.0068 : 0.0058) : c.browGap,
+        mouth: 0.0268 * (kid ? AV_STYLE.mouth : 1.25) * (c.mouthW || 1),
+        lip: c.lip || 0xb0564e,
+        lipT: 0.0017,
+      },
+      tex = faceTex(F),
+      W = FC.c * 4,
+      Hh = FC.c * 4 + FC.mh * 2,
+      eP = { P: [], U: [], I: [] };
     for (const s of [-1, 1]) {
-      const es = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, 0.05 + hp.eyeY),
-        EG = new T.Group(); // 一隻眼睛一個節點：裡面的零件會被合併成一個網格，眨眼時壓扁整個節點
-      face(EG, es, 0);
-      EG.userData.keepNode = true;
-      G.add(EG);
-      const put = (m, off, dx = 0, dy = 0) => {
-        m.position.set(dx, dy, off);
-        EG.add(m);
-        return m;
-      };
-      const white = put(mesh(slab(almond(EW, EH), 0.0015), mat(0xfbf8f3)), 0.0006);
-      white.rotation.z += s * 0.05;
-      const iy = EH * 0.07;
-      put(mesh(ellip(EH * 0.43, EH * 0.47, 0.0012), mat(irisC)), 0.0022, -s * EW * 0.03, iy);
-      put(mesh(ellip(EH * 0.22, EH * 0.25, 0.0008), mat(0x17110e)), 0.0031, -s * EW * 0.03, iy);
-      put(mesh(ellip(EH * 0.13, EH * 0.13, 0.0006), mat(0xffffff)), 0.004, -s * EW * 0.03 + EH * 0.17, iy + EH * 0.2);
-      put(mesh(ellip(EH * 0.06, EH * 0.06, 0.0005), mat(0xffffff)), 0.004, -s * EW * 0.03 - EH * 0.16, iy - EH * 0.16);
-      (G.userData.eyes = G.userData.eyes || []).push(EG);
-      // 上眼線：比眼白略寬，外眼角稍微上揚
-      const lid = mesh(arcTube(EW * 1.1, -EH * 0.62, kid ? 0.0021 : 0.0017), lidMat);
-      face(lid, es, 0.0036);
-      lid.position.y += EH * 0.02;
-      lid.rotation.z += s * 0.05;
-      lid.userData.keep = true;
-      G.add(lid);
-      (G.userData.lids = G.userData.lids || []).push(lid);
-      const bs = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, 0.05 + hp.eyeY + 0.2 + EH * 2.2),
-        brow = mesh(arcTube(EW * (c.browW || 1.0), -0.004, (c.browT || 0.0028) * AV_STYLE.brow), browMat);
-      face(brow, bs, 0.002);
-      brow.rotation.z += s * -0.08;
-      G.add(brow);
+      const es = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, EY),
+        k = s > 0 ? 1 : 0,
+        q = facePatch(fn, hp, es, 0.06, 0.06, [k * FC.c, 0, FC.c, FC.c], W, Hh, 0.0072),
+        b = eP.P.length / 3;
+      eP.P.push(...q.P);
+      eP.U.push(...q.U);
+      eP.I.push(...q.I.map((i) => i + b));
     }
-    // 嘴巴：淺淺的微笑弧線
-    const ms = surf(fn, 0, -0.48),
-      mouth = mesh(arcTube(0.026 * AV_STYLE.mouth, 0.0052, 0.0021), mat(0xb0504a));
-    face(mouth, ms, c.beard ? 0.0032 : 0.0015);
-    G.add(mouth);
-    // 說話用：張開的嘴（平常壓扁看不到）
-    const mo = mesh(slab(almond(0.02, 0.016), 0.002), mat(0x7a2f2c));
-    face(mo, surf(fn, 0, -0.5), 0.0012);
-    mo.scale.y = 0.001;
-    mo.visible = false;
-    mo.userData.keep = mouth.userData.keep = true;
-    G.add(mo);
-    G.userData.mouth = mouth;
-    G.userData.mouthOpen = mo;
-    // 臉上的薄殼（鬍渣、鬍子、光頭的髮根陰影）：單一半透明網格，避免疊色斑點
-    const patch = (A0, A1, top, bot, color, op, off = 0.0012, NA = 36, NP = 12) => {
-      const pos = [],
-        idx = [];
-      for (let i = 0; i <= NA; i++) {
-        const az = lerp(A0, A1, i / NA),
-          p0 = top(az),
-          p1 = bot(az);
-        for (let j = 0; j <= NP; j++) {
-          const pol = lerp(p0, p1, j / NP),
-            d = V(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az)),
-            q = fn(d);
-          q.addScaledVector(q.clone().normalize(), off);
-          pos.push(q.x, q.y, q.z);
-        }
-      }
-      for (let i = 0; i < NA; i++)
-        for (let j = 0; j < NP; j++) {
-          const a0 = i * (NP + 1) + j,
-            b0 = (i + 1) * (NP + 1) + j;
-          idx.push(a0, b0, a0 + 1, a0 + 1, b0, b0 + 1);
-        }
-      const m = new T.Mesh(geom(pos, idx), mat(color, op < 1 ? { transparent: true, opacity: op, depthWrite: false, side: T.DoubleSide } : { side: T.DoubleSide }));
+    const mk = (q) => {
+      const g = geom(q.P, q.I, null, q.U),
+        t = tex.clone();
+      t.needsUpdate = true;
+      const m = new T.Mesh(g, new T.MeshLambertMaterial({ map: t, transparent: true, depthWrite: false }));
       m.userData.keep = true;
-      m.renderOrder = 2;
+      m.renderOrder = 3;
       G.add(m);
       return m;
     };
-    const PI = Math.PI;
-    if (c.stubble) {
-      const A0 = 1.3;
-      patch(-A0, A0, (az) => PI * lerp(0.57, 0.62, Math.pow(Math.cos((az / A0) * PI * 0.5), 2)), () => PI * 0.96, c.stubble, c.stubbleOp || 0.3);
-    }
-    // 短鬍子：上唇的八字鬍＋下巴的山羊鬍
-    if (c.beard) {
-      patch(-0.42, 0.42, (az) => PI * (0.592 + 0.02 * Math.abs(az)), (az) => PI * (0.628 + 0.025 * Math.abs(az)), c.beard, 0.75, 0.0022, 20, 4);
-      patch(-0.36, 0.36, () => PI * 0.675, (az) => PI * (0.9 - 0.12 * Math.abs(az)), c.beard, 0.8, 0.0022, 20, 8);
-    }
-    // 光頭：頭皮上淡淡的髮根陰影
-    if (c.scalp) patch(-PI, PI, () => 0, (az) => PI * lerp(0.3, 0.6, Math.pow(Math.abs(az) / PI, 1.5)), c.scalp, 0.16, 0.0008, 48, 10);
-    // 臉頰淡淡的紅暈（成人不畫）
-    if (c.blush !== false)
-    for (const s of [-1, 1]) {
-      const cs = surf(fn, s * 0.62, -0.32),
-        b = mesh(ellip(0.019, 0.012, 0.002), mat(0xf29a88, { transparent: true, opacity: 0.42, depthWrite: false }));
-      face(b, cs, 0.001);
-      G.add(b);
-    }
+    const eyes = mk(eP),
+      ms = surf(fn, 0, -0.47),
+      mouth = mk(facePatch(fn, hp, ms, 0.06, (0.06 * FC.mh) / FC.c, [0, FC.c * 4, FC.c, FC.mh], W, Hh, -0.0028));
+    G.userData.face = { eyes, mouth, W, H: Hh };
     G.userData.fn = fn;
     G.userData.hp = hp;
     return G;
   }
+  // 兩個 0xRRGGBB 顏色混合
+  function mix16(a, b, t) {
+    const f = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t);
+    return (f(16) << 16) | (f(8) << 8) | f(0);
+  }
 
-  // ---------- 頭髮：沿頭形外推的殼（依方向決定覆蓋範圍與厚度） ----------
-  /* limit(az) 回傳該方位從頭頂往下的覆蓋角（0..π）；thick(az, pol) 回傳厚度（公尺）
-     az：0＝正前方，π/2＝人物左邊 */
-  function hairShell(fn, limit, thick, m, P = 64, Q = 18, shade) {
+  // ---------- 頭髮（v3.12.0）：底層薄殼＋一束一束的髮束。每束中間高、兩側低，中段有一圈髮光 ----------
+  const dirAP = (az, pol) => V(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az));
+  const frontness = (az) => {
+    let a = ((az % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+    return a > Math.PI ? Math.PI * 2 - a : a;
+  };
+  function slerpV(a, b, t) {
+    const d = clamp(a.dot(b), -1, 1),
+      w = Math.acos(d);
+    if (w < 1e-3) return a.clone().lerp(b, t).normalize();
+    const s = Math.sin(w);
+    return a.clone().multiplyScalar(Math.sin((1 - t) * w) / s).addScaledVector(b, Math.sin(t * w) / s);
+  }
+  // 固定的亂數（同一個人每次都長一樣）
+  const rndOf = (seed) => {
+    let s = seed || 1;
+    return () => ((s = (s * 16807) % 2147483647) - 1) / 2147483646;
+  };
+  function hairShell(fn, limit, thick, m, P = 64, Q = 18, shade, ol = 0.0035) {
     const pos = [],
       idx = [],
       col = shade ? [] : null;
-    for (let i = 0; i <= P; i++) {
+    for (let i = 0; i < P; i++) {
       const az = (i / P) * Math.PI * 2,
         lim = limit(az);
       for (let j = 0; j <= Q; j++) {
         const pol = (j / Q) * lim,
-          d = V(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az)),
-          p = fn(d),
-          n = p.clone().normalize(),
-          t = thick(az, pol) * (j === Q ? 0.35 : 1);
-        p.addScaledVector(n, t);
+          p = fn(dirAP(az, pol)),
+          n = p.clone().normalize();
+        p.addScaledVector(n, thick(az, pol) * (j === Q ? 0.3 : 1));
         pos.push(p.x, p.y, p.z);
         if (col) col.push(...shade(az, pol));
       }
@@ -36409,518 +38545,1145 @@ function CharKit(T) {
     for (let i = 0; i < P; i++)
       for (let j = 0; j < Q; j++) {
         const a = i * (Q + 1) + j,
-          b = (i + 1) * (Q + 1) + j;
+          b = ((i + 1) % P) * (Q + 1) + j;
         idx.push(a, a + 1, b, b, a + 1, b + 1);
       }
-    const g = geom(pos, idx, col),
-      o = new T.Mesh(g, col ? vcMat() : m);
-    outline(o, 0.0035);
+    const o = new T.Mesh(geom(pos, idx, col), col ? vcMat() : m);
+    if (ol) outline(o, ol);
     return o;
   }
-  // 角度工具：|az| 與正前方的夾角 0..π
-  const frontness = (az) => {
-    let a = ((az % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
-    return a > Math.PI ? Math.PI * 2 - a : a;
-  };
-  // 一撮頭髮：被拉長的扁橢球，從 base 指向 dir
-  function tuft(base, dir, len, wid, m) {
-    const g = warpSphere((d) => {
-        const t = (d.y + 1) / 2, // 0 底 1 尖
-          k = Math.pow(1 - t, 0.6) * (0.55 + 0.45 * Math.sin(Math.min(1, t * 3) * Math.PI / 2));
-        return V(d.x * wid * k, t * len, d.z * wid * 0.45 * k);
-      }, 10, 10),
-      o = new T.Mesh(g, m);
-    o.position.copy(base);
-    const up = V(0, 1, 0),
-      q = dir.clone().normalize();
-    o.quaternion.setFromUnitVectors(up, q);
-    outline(o, 0.003);
-    return o;
-  }
-
-
-  /* 一般的頭髮殼：front/side/back 是覆蓋到頭頂往下的角度（π 的倍數）；jag 是髮尾參差；
-     base/top 是厚度；bumps 是層次的團數；shade 決定凸起處的亮度 */
-  function capHair(G, fn, c, o) {
-    const clumps = [];
-    for (let k = 0; k < (o.bumps || 0); k++) {
-      const az = (k * 2.399 + (o.seed || 0)) % (Math.PI * 2),
-        pol = 0.04 + ((k * 0.618) % 1) * (o.bumpPol || 0.36);
-      clumps.push([az, pol * Math.PI, (o.bumpH || 0.007) * (0.6 + ((k * 0.37) % 1) * 0.8)]);
-    }
-    const dirOf = (az, p1) => V(Math.sin(p1) * Math.sin(az), Math.cos(p1), Math.sin(p1) * Math.cos(az));
-    const info = (az, pol) => {
-      let b = 0;
-      if (clumps.length) {
-        const d = dirOf(az, pol);
-        for (const [ca, cp, h] of clumps) {
-          const ang = Math.acos(clamp(d.dot(dirOf(ca, cp)), -1, 1));
-          b = Math.max(b, h * Math.exp(-Math.pow(ang / (o.bumpW || 0.2), 2)));
+  // 髮束工具
+  function hairKit(G, fn, hp, c, seed) {
+    const base = lin(c.hair),
+      hi = lin(c.hairHi || mix16(c.hair, 0x8f7f78, 0.5)),
+      B = { P: [], C: [], I: [] },
+      rnd = rndOf(seed || 7);
+    const K = { fn, hp, c, rnd, base, hi };
+    /* 一束：pts 中心線、nms 外側法線；w(t) 寬、th(t) 厚；o.tone 明暗、o.hc 髮光位置（0 髮根～1 髮尾）、o.hs 髮光強度 */
+    K.lock = (pts, nms, w, th, o = {}) => {
+      const M = 6,
+        n = pts.length,
+        b0 = B.P.length / 3,
+        tone = (o.tone || 1) * (0.93 + 0.14 * rnd()),
+        hc = (o.hc === undefined ? 0.36 : o.hc) + (rnd() - 0.5) * 0.07,
+        hw = o.hw || 0.13,
+        hs = o.hs === undefined ? 1 : o.hs,
+        put = (q, r, t) => {
+          const sh = tone * lerp(0.6, 1.1, r) * lerp(0.78, 1, smooth(0, 0.28, t)) * lerp(1, 0.9, smooth(0.8, 1, t)),
+            gl = clamp(hs * gauss(t - hc, hw) * (0.12 + 0.88 * r), 0, 1) * 0.62;
+          B.P.push(q.x, q.y, q.z);
+          B.C.push(...mixC(base.map((v) => v * sh), hi, gl));
+        };
+      for (let i = 0; i < n; i++) {
+        const t = i / (n - 1),
+          tg = pts[Math.min(n - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize(),
+          nn = nms[i].clone().addScaledVector(tg, -nms[i].dot(tg)).normalize(),
+          bb = tg.clone().cross(nn),
+          W = w(t) / 2,
+          H = th(t);
+        for (let j = 0; j < M; j++) {
+          const a = (j / M) * Math.PI * 2,
+            ca = Math.cos(a),
+            sa = Math.sin(a);
+          put(pts[i].clone().addScaledVector(bb, ca * W).addScaledVector(nn, sa > 0 ? sa * H : sa * H * 0.45), Math.max(0, sa), t);
         }
       }
-      const top = 1 - smooth(o.topFrom || 0.3, o.topTo || 1.2, pol);
-      let t = (o.base || 0.007) + (o.top || 0.012) * top + b;
-      if (o.thick) t = o.thick(az, pol, t);
-      return { t, b };
+      for (let i = 0; i < n - 1; i++)
+        for (let j = 0; j < M; j++) {
+          const a = b0 + i * M + j,
+            b = b0 + i * M + ((j + 1) % M);
+          B.I.push(a, a + M, b, b, a + M, b + M);
+        }
+      const tip = B.P.length / 3;
+      put(pts[n - 1].clone().addScaledVector(pts[n - 1].clone().sub(pts[n - 2]).normalize(), o.blunt ? 0.0015 : 0.004), 0.5, 1);
+      put(pts[0].clone(), 0.4, 0);
+      for (let j = 0; j < M; j++) {
+        const j2 = (j + 1) % M;
+        B.I.push(b0 + (n - 1) * M + j2, b0 + (n - 1) * M + j, tip, b0 + j, b0 + j2, tip + 1);
+      }
     };
-    const lim = (az) => {
+    // 寬度變化：髮根略窄、中間最寬、髮尾收尖（blunt＝齊平的髮尾）
+    K.wid = (W, blunt) => (t) => W * (0.62 + 0.38 * smooth(0, 0.3, t)) * (blunt ? 1 - 0.18 * smooth(0.7, 1, t) : 1 - 0.92 * Math.pow(smooth(0.56, 1.03, t), 1.7));
+    // 柔順的髮尾：大部分維持寬度，最後才收圓
+    K.widS = (W) => (t) => W * (0.62 + 0.38 * smooth(0, 0.3, t)) * (1 - 0.78 * Math.pow(smooth(0.72, 1.02, t), 2));
+    K.thk = (H, blunt) => (t) => H * (0.7 + 0.3 * smooth(0, 0.25, t)) * (blunt ? 1 - 0.35 * smooth(0.75, 1, t) : 1 - 0.8 * smooth(0.55, 1, t));
+    // 沿頭皮的路徑：a→b（單位方向），lift(t) 離頭皮多高
+    K.path = (a, b, lift, N = 9, swirl = 0, ax) => {
+      const pts = [],
+        nms = [];
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1);
+        let d = slerpV(a, b, t);
+        if (swirl) d.applyAxisAngle(ax || V(0, 1, 0), swirl * Math.sin(t * Math.PI) );
+        const p = fn(d),
+          n = p.clone().normalize();
+        pts.push(p.addScaledVector(n, lift(t)));
+        nms.push(n);
+      }
+      return { pts, nms };
+    };
+    // 髮際線：front/side/back 是從頭頂往下的角度（π 的倍數）
+    K.limit = (o) => (az) => {
       const f = frontness(az) / Math.PI,
-        side = Math.sin(az) > 0 ? 1 : -1; // 1＝人物左邊
+        side = Math.sin(az) > 0 ? 1 : -1;
       let L = f < 0.5 ? lerp(o.front, o.side, smooth(o.fb || 0.12, 0.5, f)) : lerp(o.side, o.back, smooth(0.5, 0.9, f));
       if (o.limit) L = o.limit(az, f, side, L);
-      const jag = (o.jag || 0) * (f < 0.3 ? 1 : 0.4) * Math.abs(Math.sin(az * (o.jagF || 11)));
-      return Math.PI * (L + jag);
+      return Math.PI * L;
     };
-    const base = hex(c.hair).map((v) => Math.pow(v, 2.2)),
-      hl = o.hl === undefined ? 0.7 : o.hl;
-    return G.add(
-      hairShell(fn, lim, (az, pol) => info(az, pol).t, null, o.P || 72, o.Q || 22, (az, pol) => {
-        const k = info(az, pol).b / (o.bumpH || 0.007),
-          sc = o.scalp ? o.scalp(az, pol) : 0, // 0..1：露出頭皮的程度（平頭）
-          skin = hex(c.skin).map((v) => Math.pow(v, 2.2));
-        // v3.0：頭頂下方一圈柔和的髮光（前面與側面較亮、髮束之間略有斷續），頭髮才不會是一整塊黑
-        const ring = Math.exp(-Math.pow((pol - Math.PI * 0.27) / 0.16, 2)) * (0.55 + 0.45 * Math.cos(az)) * (0.72 + 0.28 * Math.sin(az * 17 + pol * 9)),
-          gl = (o.gloss === undefined ? 1 : o.gloss) * ring;
-        return base.map((v, i) => lerp(Math.min(1, v * (0.85 + hl * k) + 0.004 * k + gl * (0.05 + v * 1.6) * [1.0, 0.93, 0.86][i]), skin[i] * 0.55 + v * 0.45, sc));
-      }),
-    );
-  }
-  /* 從頭的兩側與後面垂下的頭髮（中長髮、鮑伯頭）：y0、y1 是頭的局部座標，open 是前面留給臉的角度 */
-  function curtainHair(G, hp, c, o) {
-    const rx = (hp.w / 2) * (o.sx || 1.1),
-      rz = (hp.d / 2) * (o.sz || 1.08),
-      a0 = o.open * Math.PI,
-      a1 = Math.PI * 2 - a0;
-    const P = (u, v) => {
-      const az = lerp(a0, a1, u),
-        y = lerp(o.y0, o.y1, v) + (o.jag || 0) * v * v * Math.sin(az * (o.jagF || 13)),
-        flare = (o.flare || 0) * v * v - (o.tuck || 0) * Math.pow(v, 4),
-        // 頭的上半部要貼著頭形縮進去
-        k = o.y0 > -0.02 ? Math.sqrt(Math.max(0.3, 1 - Math.pow(Math.max(0, y) / (hp.h / 2), 2))) : 1;
-      return V(Math.sin(az) * (rx * k + flare), y, Math.cos(az) * (rz * k + flare) - 0.004);
+    // 底層：貼著頭皮的深色薄殼（髮束之間不會露出頭皮）
+    K.under = (o, th = 0.0045, k = 0.8) => {
+      const L = K.limit(o),
+        col = base.map((v) => v * k);
+      G.add(hairShell(fn, (az) => L(az) - (o.inset === undefined ? 0.1 : o.inset), () => th, null, 48, 14, () => col, 0));
     };
-    const inward = (u, v) => {
-      const q = P(u, v);
-      return V(-q.x, 0, -q.z).normalize();
+    // 從髮旋往四周放射的一層髮束
+    K.radial = (o, L0) => {
+      const L = K.limit(o),
+        w0 = dirAP(...(o.whorl || [Math.PI, 0.13 * Math.PI]));
+      for (let i = 0; i < L0.n; i++) {
+        const az = ((i + (L0.shift || 0) + (rnd() - 0.5) * (L0.azj === undefined ? 0.35 : L0.azj)) / L0.n) * Math.PI * 2;
+        if (L0.skip && L0.skip(az, frontness(az) / Math.PI)) continue;
+        const lim = L(az) * (L0.len || 1) * (1 + (rnd() - 0.5) * 2 * (L0.jit || 0)),
+          e = dirAP(az, lim),
+          s = slerpV(w0, e, L0.from || 0.06),
+          f = frontness(az) / Math.PI,
+          tip = (L0.tip || 0) * (L0.tipF ? L0.tipF(f, az) : 1),
+          q = K.path(s, e, (t) => L0.lift + (L0.bulge || 0) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * 1.0 + tip * smooth(0.62, 1, t), 7, (L0.swirl || 0) * (0.7 + 0.6 * rnd()), w0);
+        const k = (L0.wj ? 1 + (rnd() - 0.5) * L0.wj : 1) * (L0.wf ? L0.wf(f) : 1);
+        K.lock(q.pts, q.nms, K.wid(L0.w * k, L0.blunt), K.thk(L0.th, L0.blunt), { hc: L0.hc, hs: L0.hs, tone: L0.tone, blunt: L0.blunt });
+      }
     };
-    const m = mesh(thickSurface(P, inward, o.t || 0.016, 48, 14, !o.noflip), mat(c.hair), 0.0035);
-    G.add(m);
-    return m;
-  }
-  // 成人 Polo 衫：翻領（後高前低、蓋在肩上）、領緣滾邊、前門襟與兩顆釦子
-  function polo(body, c, O, H, shY, chest) {
-    const r = H * 0.036 * (c.neckW || 1),
-      cm = mat(O.shirt),
-      tm = mat(O.trim || O.shirt),
-      y0 = shY + 0.006,
-      y1 = shY + 0.05;
-    const band = mesh(
-      ringTube([{ y: y0, rx: r * 1.42, rz: r * 1.34, cz: 0.004 }, { y: (y0 + y1) / 2, rx: r * 1.22, rz: r * 1.16, cz: 0.002 }, { y: y1, rx: r * 1.08, rz: r * 1.04, cz: -0.002 }], 32),
-      cm,
-      0.003,
-    );
-    body.add(band);
-    const edge = new T.Mesh(new T.TorusGeometry(1, 0.0032, 6, 40), tm);
-    edge.rotation.x = Math.PI / 2;
-    edge.scale.set(r * 1.42, r * 1.34, 1);
-    edge.position.set(0, y0 + 0.001, 0.004);
-    body.add(edge);
-    // 前領尖：兩片小三角往下斜
-    for (const s of [-1, 1]) {
-      const tp = [[0, 0], [s * 0.042, -0.006], [s * 0.012, -0.05]];
-      if (s < 0) tp.reverse();
-      const tip = mesh(slab(tp, 0.004), cm, 0.002);
-      tip.position.set(s * 0.006, y0 + 0.012, chest.rz * 0.95 + 0.01);
-      tip.rotation.x = -0.35;
-      body.add(tip);
-      const ep = [[s * 0.042, -0.006], [s * 0.044, -0.009], [s * 0.013, -0.053], [s * 0.012, -0.05]];
-      if (s > 0) ep.reverse();
-      const te = mesh(slab(ep, 0.0045), tm);
-      te.position.copy(tip.position);
-      te.rotation.copy(tip.rotation);
-      body.add(te);
-    }
-    // 門襟與釦子
-    const pl = mesh(slab(roundRect(0.026, 0.1, 0.004), 0.003), cm, 0.0015);
-    pl.position.set(0, shY - 0.045, chest.rz * 1.0 + 0.004);
-    pl.rotation.x = -0.12;
-    body.add(pl);
-    for (const k of [0, 1]) {
-      const b = new T.Mesh(new T.CylinderGeometry(0.0045, 0.0045, 0.003, 12), mat(0xf4f4f2));
-      b.rotation.x = Math.PI / 2 - 0.12;
-      b.position.set(0, shY - 0.025 - k * 0.04, chest.rz * 1.0 + 0.007 + k * 0.004);
-      body.add(b);
-    }
-  }
-  // 馬尾：從頭表面的綁點往後下垂（az：方位，el：綁點高低，len：長度）
-  function tail(G, fn, c, az, el, len, sway) {
-    const anchor = fn(V(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el)).normalize()),
-      n = anchor.clone().normalize(),
-      a = anchor.clone().addScaledVector(n, 0.014),
-      back = V(Math.sin(az), 0, Math.cos(az)),
-      sw = sway || 0,
-      pts = [a];
-    for (let k = 1; k <= 7; k++) {
-      const t = k / 7,
-        out = 0.03 * Math.sin(Math.min(1, t * 2) * Math.PI * 0.5) + 0.012 * t;
-      pts.push(a.clone().addScaledVector(back, out).add(V(sw * t * t, -len * Math.pow(t, 1.15), 0)));
-    }
-    G.add(mesh(sweep(pts, (i, N) => { const t = i / (N - 1), r = 0.013 + 0.02 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.8) * (1 - t * 0.8); return [r, r * 0.9]; }, V(1, 0, 0), 14), mat(c.hair), 0.0035));
-    const tie = mesh(new T.TorusGeometry(0.016, 0.006, 8, 16), mat(c.tie || 0x2a2a2a), 0.002);
-    tie.position.copy(pts[1].clone().lerp(pts[0], 0.4));
-    tie.lookAt(pts[1].clone().add(pts[1].clone().sub(pts[0])));
-    G.add(tie);
+    // 先沿頭皮、過了耳朵高度後往下垂的長髮束
+    K.hang = (o) => {
+      const w0 = dirAP(...(o.whorl || [Math.PI, 0.13 * Math.PI]));
+      for (let i = 0; i < o.n; i++) {
+        const az = lerp(o.a0, Math.PI * 2 - o.a0, (i + 0.5) / o.n) * 1 + (rnd() - 0.5) * 0.05,
+          e = dirAP(az, (o.pol || 0.47) * Math.PI),
+          s = slerpV(w0, e, o.from || 0.12),
+          q = K.path(s, e, (t) => o.lift + (o.bulge || 0) * Math.sin(Math.PI * t), 5),
+          p0 = q.pts[4],
+          out = V(p0.x, 0, p0.z).normalize(),
+          y1 = o.y1 + (rnd() - 0.5) * (o.jit || 0),
+          N2 = 4;
+        for (let k = 1; k <= N2; k++) {
+          const t = k / N2,
+            r = (o.flare || 0) * t * t - (o.tuck || 0) * Math.pow(t, 3);
+          q.pts.push(V(p0.x + out.x * r, lerp(p0.y, y1, t), p0.z + out.z * r + (o.fwd || 0) * t * t * (Math.cos(az) > 0 ? 1 : 0)));
+          q.nms.push(out.clone());
+        }
+        const W = o.w;
+        K.lock(q.pts, q.nms, o.soft ? K.widS(W) : (t) => (o.blunt ? W * (0.6 + 0.4 * smooth(0, 0.3, t)) : W * (0.6 + 0.4 * smooth(0, 0.3, t)) * (1 - 0.8 * smooth(0.72, 1, t))), K.thk(o.th, o.blunt), { hc: o.hc === undefined ? 0.26 : o.hc, hw: 0.09, blunt: o.blunt });
+      }
+    };
+    // 往一個綁點梳：starts＝[[az, pol]…]（π 的倍數）
+    K.comb = (starts, anchor, o) => {
+      for (const [a, p, w] of starts) {
+        const q = K.path(dirAP(a * Math.PI, p * Math.PI), anchor, (t) => o.lift + (o.bulge || 0) * Math.sin(Math.PI * t) - 0.002 * (1 - smooth(0, 0.15, t)), 9);
+        K.lock(q.pts, q.nms, (t) => (w || o.w) * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 1.3))) * (1 - 0.45 * smooth(0.6, 1, t)), K.thk(o.th, true), { hc: o.hc === undefined ? 0.42 : o.hc, blunt: true });
+      }
+    };
+    // 馬尾：中心曲線＋繞一圈的髮束，尾端收尖
+    K.tail = (a, out, len, r, o = {}) => {
+      const n = o.n || 7,
+        N = 9,
+        cen = [],
+        sw = o.sway || V(0, 0, 0);
+      for (let i = 0; i < N; i++) {
+        const t = i / (N - 1),
+          pr = (o.push || 0.035) * Math.sin(Math.min(1, t * 1.9) * Math.PI * 0.5) * (1 - 0.25 * t);
+        cen.push(a.clone().addScaledVector(out, pr).add(V(0, (o.up || 0) * Math.sin(Math.min(1, t * 2.4) * Math.PI) - len * Math.pow(t, 1.25), 0)).addScaledVector(sw, t * t));
+      }
+      const R = (t) => r * (0.42 + 0.58 * Math.sin(Math.min(1, t * 1.7 + 0.1) * Math.PI * 0.62)) * (1 - 0.86 * Math.pow(smooth(0.45, 1.03, t), 1.4)),
+        side = V(0, 1, 0).cross(out).normalize();
+      for (let k = 0; k < n; k++) {
+        const th = (k / n) * Math.PI * 2 + 0.3,
+          pts = [],
+          nms = [];
+        for (let i = 0; i < N; i++) {
+          const t = i / (N - 1),
+            tg = cen[Math.min(N - 1, i + 1)].clone().sub(cen[Math.max(0, i - 1)]).normalize(),
+            u = side.clone().addScaledVector(tg, -side.dot(tg)).normalize(),
+            v = tg.clone().cross(u),
+            d = u.multiplyScalar(Math.cos(th + t * 0.7)).addScaledVector(v, Math.sin(th + t * 0.7));
+          pts.push(cen[i].clone().addScaledVector(d, R(t) * 0.55).add(V(0, -len * 0.05 * t * ((k * 0.37) % 1), 0)));
+          nms.push(d);
+        }
+        K.lock(pts, nms, (t) => R(t) * 1.5 + 0.002, (t) => R(t) * 0.62 + 0.001, { hc: 0.3, hw: 0.11 });
+      }
+      // 髮圈
+      const tie = mesh(new T.TorusGeometry(r * 0.5, 0.0058, 8, 18), mat(c.tie || 0x33343a), 0.002);
+      tie.position.copy(cen[0].clone().lerp(cen[1], 0.35));
+      tie.lookAt(tie.position.clone().add(cen[1].clone().sub(cen[0])));
+      G.add(tie);
+    };
+    K.done = () => {
+      const o = new T.Mesh(geom(B.P, B.I, B.C), vcMat());
+      outline(o, 0.0024);
+      G.add(o);
+      return o;
+    };
+    return K;
   }
   const HAIR = {
     // 男體育老師 2：光頭（頭形本身＋淡淡的髮根陰影，在頭部設定 scalp）
     bald() {},
-    // 女體育老師 1：頭髮收在帽子裡，兩側塞到耳後，帽子後方開口拉出低馬尾（帽子在配件 cap）
-    capPony(G, fn, c) {
-      capHair(G, fn, c, { front: 0.37, side: 0.55, back: 0.7, fb: 0.2, jag: 0.012, jagF: 9, base: 0.007, top: 0.004, bumps: 8, bumpH: 0.003,
-        limit: (az, f, side, L) => (f < 0.3 ? L + (side > 0 ? 0.03 : 0.0) * (1 - f / 0.3) : L) });
-      tail(G, fn, c, Math.PI, 0.15, 0.2, 0);
+    // 女體育老師 1：頭髮收在帽子裡，鬢髮塞到耳後，帽子後方開口拉出低馬尾（帽子在配件 cap）
+    capPony(G, fn, c, x) {
+      const K = hairKit(G, fn, x.hp, c, 21),
+        o = { front: 0.36, side: 0.54, back: 0.68, fb: 0.2, inset: 0.02 };
+      K.under(o, 0.006, 0.75);
+      K.radial(o, { n: 26, w: 0.03, th: 0.006, lift: 0.005, len: 1.0, jit: 0.03, from: 0.5, skip: (az, f) => f < 0.2 });
+      for (const s of [-1, 1])
+        for (const k of [0, 1]) {
+          const q = K.path(dirAP(s * (0.24 + k * 0.05) * Math.PI, 0.34 * Math.PI), dirAP(s * (0.4 + k * 0.05) * Math.PI, (0.6 - k * 0.03) * Math.PI), (t) => 0.007 + 0.004 * t, 7);
+          K.lock(q.pts, q.nms, K.wid(0.02), K.thk(0.006));
+        }
+      const a = fn(dirAP(Math.PI, 0.45 * Math.PI)).add(V(0, 0, -0.012));
+      K.tail(a, V(0, 0.1, -1).normalize(), 0.21, 0.036, { n: 8, push: 0.05, up: 0.012 });
+      K.done();
     },
-    // 女體育老師 2：黑色高馬尾，中分，頭髮往後梳
-    highPony(G, fn, c) {
-      capHair(G, fn, c, { front: 0.33, side: 0.5, back: 0.66, fb: 0.2, jag: 0.006, base: 0.008, top: 0.009, bumps: 10, bumpH: 0.003 });
-      tail(G, fn, c, Math.PI, 0.62, 0.3, 0.02);
-    },
-    // 男體育老師 1：黑色成人短髮，側分，頂部稍有份量，兩側與後面修短
-    adultShort(G, fn, c) {
-      capHair(G, fn, c, {
-        front: 0.3,
-        side: 0.43,
-        back: 0.6,
-        fb: 0.14,
-        jag: 0.008,
-        jagF: 15,
-        base: 0.006,
-        top: 0.008,
-        topFrom: 0.05,
-        topTo: 0.7,
-        bumps: c.spiky ? 40 : 22,
-        bumpH: c.spiky ? 0.007 : 0.005,
-        bumpW: c.spiky ? 0.15 : 0.2,
-        bumpPol: 0.3,
-        hl: 0.5,
-        // 側分：左邊額前髮際線稍高
-        limit: (az, f, side, L) => (f < 0.25 && side > 0 ? L - 0.02 * (1 - f / 0.25) : L),
-        // 兩側與後面較薄（修短）
-        thick: (az, pol, t) => t * (0.55 + 0.45 * (1 - smooth(0.3 * Math.PI, 0.5 * Math.PI, pol))),
-      });
-    },
-    // 男生 1（v1.0.1 依照片）：黑色短髮，額前一排短瀏海（到額頭中間），兩側蓋到耳朵上緣，頂部較蓬、有層次
-    shortBangs(G, fn, c) {
-      capHair(G, fn, c, {
-        front: 0.37,
-        side: 0.49,
-        back: 0.63,
-        fb: 0.16,
-        jag: 0.022,
-        jagF: 13,
-        base: 0.009,
-        top: 0.017,
-        topFrom: 0.2,
-        topTo: 1.1,
-        bumps: 30,
-        bumpH: 0.006,
-        bumpW: 0.17,
-        bumpPol: 0.38,
-        hl: 0.55,
-      });
-    },
-    // 女生 1（v1.0.1）：雙馬尾，綁在左右兩側後上方，中分瀏海
-    twinTails(G, fn, c, ctx) {
-      capHair(G, fn, c, { front: 0.34, side: 0.53, back: 0.68, jag: 0.02, jagF: 7, base: 0.008, top: 0.008, bumps: 10, bumpH: 0.004 });
-      for (const sd of [1, -1]) {
-        const az = sd * 0.66 * Math.PI,
-          anchor = fn(V(Math.sin(az) * 0.8, 0.28, Math.cos(az) * 0.8).normalize()),
-          n = anchor.clone().normalize(),
-          a = anchor.clone().addScaledVector(n, 0.012),
-          pts = [a, a.clone().add(V(sd * 0.022, -0.008, -0.012)), a.clone().add(V(sd * 0.03, -0.05, -0.018)), a.clone().add(V(sd * 0.028, -0.1, -0.014)), a.clone().add(V(sd * 0.022, -0.15, -0.006)), a.clone().add(V(sd * 0.026, -0.18, 0))];
-        G.add(mesh(sweep(pts, (i, N) => { const t = i / (N - 1); const r = 0.011 + 0.017 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.8) * (1 - t * 0.75); return [r, r]; }, V(0, 0, 1), 14), mat(c.hair), 0.0035));
-        const tie = mesh(new T.TorusGeometry(0.016, 0.0065, 8, 16), mat(c.tie || 0x2a2a2a), 0.002);
-        tie.position.copy(pts[1].clone().lerp(pts[0], 0.35));
-        tie.lookAt(pts[1].clone().add(pts[1].clone().sub(pts[0])));
-        G.add(tie);
+    // 女體育老師 2：黑色高馬尾，頭髮往後梳，額前兩側留幾絲
+    highPony(G, fn, c, x) {
+      const K = hairKit(G, fn, x.hp, c, 33),
+        o = { front: 0.33, side: 0.5, back: 0.66, fb: 0.2, inset: 0.03 },
+        L = K.limit(o),
+        an = dirAP(Math.PI, 0.26 * Math.PI),
+        st = [];
+      K.under(o, 0.006, 0.72);
+      for (let i = 0; i < 28; i++) {
+        const az = ((i + 0.5) / 28) * 2;
+        st.push([az, L(az * Math.PI) / Math.PI, 0.03]);
       }
+      for (let i = 0; i < 12; i++) st.push([((i + 0.5) / 12) * 2, 0.24 + 0.05 * (i % 2), 0.036]);
+      K.comb(st, an, { lift: 0.008, bulge: 0.004, w: 0.03, th: 0.0075 });
+      for (const s of [-1, 1])
+        for (const [z0, p1, w] of [[0.1, 0.47, 0.016], [0.2, 0.62, 0.015]]) {
+          const q = K.path(dirAP(s * z0 * Math.PI, 0.32 * Math.PI), dirAP(s * (z0 + 0.14) * Math.PI, p1 * Math.PI), (t) => 0.009 + 0.008 * Math.sin(Math.PI * t), 8);
+          K.lock(q.pts, q.nms, K.wid(w), K.thk(0.005));
+        }
+      const a = fn(an);
+      K.tail(a.addScaledVector(a.clone().normalize(), 0.012), V(0, 0.35, -1).normalize(), 0.32, 0.044, { n: 9, push: 0.075, up: 0.03, sway: V(0.02, 0, 0) });
+      K.done();
     },
-    // 男生 1：短髮（比平頭長一點），整頭均勻
-    crewCut(G, fn, c) {
-      capHair(G, fn, c, { front: 0.3, side: 0.47, back: 0.62, jag: 0.012, base: 0.008, top: 0.008, bumps: 26, bumpH: 0.004, bumpW: 0.18, hl: 0.5 });
+    // 男體育老師 1：黑色成人短髮，側分，頂部往前上方抓起，兩側與後面修短
+    adultShort(G, fn, c, x) {
+      const K = hairKit(G, fn, x.hp, c, 11),
+        o = { front: 0.3, side: 0.44, back: 0.6, fb: 0.14, inset: 0, whorl: [Math.PI * 0.9, 0.16 * Math.PI], limit: (az, f, s, L) => (f < 0.25 && s > 0 ? L - 0.02 * (1 - f / 0.25) : L) };
+      K.under(o, 0.0045, 0.8);
+      K.radial(o, { n: 30, w: 0.024, th: 0.0055, lift: 0.004, jit: 0.02, from: 0.45, hs: 0.5, skip: (az, f) => f < 0.16 });
+      K.radial(o, { n: 22, w: 0.03, th: 0.01, lift: 0.009, bulge: 0.008, len: 0.82, jit: 0.1, tip: 0.014, tipF: (f) => (f < 0.4 ? 1 : 0.1), swirl: 0.16, wj: 0.3 });
+      K.radial(o, { n: 13, w: 0.028, th: 0.01, lift: 0.016, bulge: 0.006, len: 0.56, jit: 0.16, tip: 0.012, shift: 0.5, swirl: 0.22 });
+      K.done();
     },
-    // 男生 3：平頭，兩側更短、頂部短而平
+    // 男生 1：黑色短髮，額前一排短瀏海（到額頭中間），兩側蓋到耳朵上緣，頂部較蓬
+    shortBangs(G, fn, c, x) {
+      const K = hairKit(G, fn, x.hp, c, 5),
+        o = { front: 0.375, side: 0.48, back: 0.63, fb: 0.16 };
+      K.under(o);
+      K.radial(o, { n: 25, w: 0.033, th: 0.0085, lift: 0.006, bulge: 0.008, jit: 0.035, tip: 0.002, swirl: 0.1 });
+      K.radial(o, { n: 19, w: 0.034, th: 0.0095, lift: 0.011, bulge: 0.009, len: 0.8, jit: 0.07, shift: 0.5, tip: 0.004, swirl: 0.14 });
+      K.radial(o, { n: 11, w: 0.036, th: 0.01, lift: 0.016, bulge: 0.008, len: 0.52, jit: 0.12, shift: 0.25, swirl: 0.2 });
+      K.done();
+    },
+    // 女生 1：雙馬尾，綁在左右兩側後上方，中分瀏海
+    twinTails(G, fn, c, x) {
+      const K = hairKit(G, fn, x.hp, c, 17),
+        o = { front: 0.34, side: 0.52, back: 0.68, inset: 0.05 },
+        L = K.limit(o);
+      K.under(o, 0.006, 0.7);
+      for (const s of [1, -1]) {
+        const an = V(Math.sin(s * 0.66 * Math.PI) * 0.8, 0.28, Math.cos(s * 0.66 * Math.PI) * 0.8).normalize(),
+          st = [];
+        // 中分線（從前髮際線到後頸）往綁點梳
+        for (let i = 0; i < 9; i++) {
+          const t = i / 8,
+            p = lerp(-0.33, 0.66, t);
+          st.push(p < 0 ? [s * 0.012 / Math.max(0.05, Math.sin(-p * Math.PI)), -p, 0.036] : [1 - (s * 0.012) / Math.max(0.05, Math.sin(p * Math.PI)), p, 0.036]);
+        }
+        // 前髮際線到耳前
+        for (let i = 0; i < 6; i++) {
+          const az = lerp(0.06, 0.4, i / 5);
+          st.push([s * az, L(s * az * Math.PI) / Math.PI, 0.03]);
+        }
+        for (let i = 0; i < 4; i++) {
+          const az = lerp(0.56, 0.93, i / 3);
+          st.push([s * az, L(s * az * Math.PI) / Math.PI, 0.034]);
+        }
+        K.comb(st, an, { lift: 0.008, bulge: 0.006, w: 0.032, th: 0.0085 });
+        // 瀏海：中分，往兩側彎
+        for (const [z0, z1, p1, w] of [[0.02, 0.12, 0.425, 0.024], [0.04, 0.2, 0.455, 0.024], [0.08, 0.27, 0.51, 0.021], [0.14, 0.33, 0.6, 0.017]]) {
+          const q = K.path(dirAP(s * z0 * Math.PI, 0.27 * Math.PI), dirAP(s * z1 * Math.PI, p1 * Math.PI), (t) => 0.013 + 0.006 * Math.sin(Math.PI * t), 9);
+          K.lock(q.pts, q.nms, K.wid(w), K.thk(0.007), { hc: 0.3 });
+        }
+        const a = fn(an);
+        K.tail(a.addScaledVector(a.clone().normalize(), 0.012), V(s * 0.86, 0.12, -0.5).normalize(), 0.2, 0.034, { n: 7, push: 0.045, up: 0.012, sway: V(s * 0.012, 0, 0.012) });
+      }
+      K.done();
+    },
+    // 男生 3：平頭，短短一層絨毛，髮際線自然淡掉
     buzzFlat(G, fn, c) {
-      capHair(G, fn, c, {
-        front: 0.29,
-        side: 0.47,
-        back: 0.6,
-        jag: 0.006,
-        base: 0.0035,
-        top: 0.0,
-        thick: (az, pol, t) => t + 0.009 * smooth(0.05 * Math.PI, 0.18 * Math.PI, pol) * (1 - smooth(0.26 * Math.PI, 0.42 * Math.PI, pol)) + 0.006 * (1 - smooth(0, 0.12 * Math.PI, pol)),
-        scalp: (az, pol) => 0.16 * smooth(0.32 * Math.PI, 0.45 * Math.PI, pol),
-        bumps: 0,
-      });
+      const base = lin(c.hair),
+        hi = lin(mix16(c.hair, 0x8a6a55, 0.4)),
+        skin = lin(c.skin),
+        lim = (az) => {
+          const f = frontness(az) / Math.PI;
+          return Math.PI * (f < 0.5 ? lerp(0.3, 0.485, smooth(0.13, 0.42, f)) + 0.03 * gauss(f - 0.2, 0.05) : lerp(0.485, 0.62, smooth(0.5, 0.9, f)));
+        },
+        noise = (az, pol) => Math.sin(az * 61 + pol * 37) * Math.sin(az * 23 - pol * 71);
+      G.add(
+        hairShell(
+          fn,
+          lim,
+          (az, pol) => {
+            const e = lim(az) - pol,
+              top = 1 - smooth(0.24 * Math.PI, 0.42 * Math.PI, pol);
+            return (0.0035 + 0.0085 * top + 0.0045 * smooth(0.02 * Math.PI, 0.16 * Math.PI, pol) * top + 0.0006 * noise(az, pol)) * smooth(-0.03, 0.09, e) + 0.0004;
+          },
+          null,
+          112,
+          34,
+          (az, pol) => {
+            const e = lim(az) - pol,
+              fade = smooth(0.0, 0.13, e) * lerp(0.62, 1, 1 - smooth(0.33 * Math.PI, 0.47 * Math.PI, pol)),
+              gl = 0.5 * gauss(pol - 0.22 * Math.PI, 0.14) * (0.6 + 0.4 * Math.cos(az)),
+              k = 0.9 + 0.22 * noise(az, pol);
+            return mixC(skin.map((v) => v * 0.72), mixC(base.map((v) => v * k), hi, gl), clamp(0.25 + 0.75 * fade, 0, 1));
+          },
+          0.0022,
+        ),
+      );
     },
     // 男生 2：黑色及肩中長髮，瀏海接近眼睛
-    shoulderLong(G, fn, c, ctx) {
-      capHair(G, fn, c, { front: 0.42, side: 0.5, back: 0.56, fb: 0.2, jag: 0.035, jagF: 9, base: 0.012, top: 0.014, bumps: 18, bumpH: 0.006, bumpW: 0.24 });
-      curtainHair(G, ctx.hp, c, { y0: 0.03, y1: ctx.shoulderY + 0.035, open: 0.36, sx: 1.12, sz: 1.1, flare: 0.03, jag: 0.012, jagF: 15, t: 0.02 });
-      // 瀏海兩側的鬢髮（蓋住耳朵、垂到下巴）
-      for (const s of [-1, 1]) {
-        const pts = [V(s * ctx.hp.w * 0.5, 0.0, 0.055), V(s * ctx.hp.w * 0.53, -0.06, 0.05), V(s * ctx.hp.w * 0.52, -0.12, 0.035)];
-        G.add(mesh(sweep(pts, (i, N) => [0.014 * (1 - (0.6 * i) / N), 0.008], V(0, 0, 1), 10), mat(c.hair), 0.003));
-      }
+    shoulderLong(G, fn, c, x) {
+      const K = hairKit(G, fn, x.hp, c, 9),
+        o = { front: 0.425, side: 0.5, back: 0.56, fb: 0.2, inset: 0.16 };
+      K.under(o, 0.006);
+      K.hang({ n: 17, a0: 0.33 * Math.PI, w: 0.054, th: 0.012, lift: 0.01, bulge: 0.006, y1: x.shoulderY + 0.034, jit: 0.012, flare: 0.016, tuck: 0.008, soft: true, hc: 0.24 });
+      K.hang({ n: 12, a0: 0.37 * Math.PI, w: 0.056, th: 0.012, lift: 0.016, bulge: 0.007, y1: x.shoulderY + 0.058, jit: 0.02, flare: 0.022, tuck: 0.006, soft: true, hc: 0.24 });
+      K.radial(o, { n: 19, w: 0.044, th: 0.0095, lift: 0.009, bulge: 0.009, jit: 0.03, tip: 0.003, swirl: 0.08, skip: (az, f) => f > 0.3 });
+      K.radial(o, { n: 15, w: 0.042, th: 0.009, lift: 0.014, bulge: 0.009, len: 0.93, jit: 0.04, shift: 0.5, tip: 0.003, swirl: 0.1, skip: (az, f) => f > 0.36 });
+      K.radial(o, { n: 11, w: 0.042, th: 0.01, lift: 0.019, bulge: 0.008, len: 0.55, jit: 0.1, swirl: 0.12 });
+      K.done();
     },
-    // 女生 1：馬尾綁在左後上方，旁分瀏海
-    ponytail(G, fn, c, ctx) {
-      capHair(G, fn, c, {
-        front: 0.34,
-        side: 0.53,
-        back: 0.68,
-        jag: 0.02,
-        jagF: 7,
-        base: 0.008,
-        top: 0.008,
-        bumps: 10,
-        bumpH: 0.004,
-        // 旁分：右邊瀏海較長
-        limit: (az, f, side, L) => (f < 0.3 ? L + (side < 0 ? 0.03 : -0.01) * (1 - f / 0.3) : L),
-      });
-      const anchor = fn(V(Math.sin(0.72 * Math.PI) * 0.7, 0.5, Math.cos(0.72 * Math.PI) * 0.7).normalize()),
-        n = anchor.clone().normalize(),
-        a = anchor.clone().addScaledVector(n, 0.012),
-        pts = [a, a.clone().add(V(0.016, 0.0, -0.035)), a.clone().add(V(0.03, -0.05, -0.05)), a.clone().add(V(0.034, -0.11, -0.045)), a.clone().add(V(0.028, -0.17, -0.03)), a.clone().add(V(0.034, -0.2, -0.02))];
-      G.add(mesh(sweep(pts, (i, N) => { const t = i / (N - 1); return [0.016 + 0.026 * Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.8) * (1 - t * 0.7), 0.016 + 0.016 * Math.sin(Math.min(1, t * 1.5) * Math.PI * 0.8) * (1 - t * 0.5)]; }, V(1, 0, 0), 14), mat(c.hair), 0.0035));
-      const tie = mesh(new T.TorusGeometry(0.017, 0.0065, 8, 16), mat(c.tie || 0x2a2a2a), 0.002);
-      tie.position.copy(pts[1].clone().lerp(pts[0], 0.35));
-      tie.lookAt(pts[1].clone().add(pts[1].clone().sub(pts[0])));
-      G.add(tie);
+    // 女生 2：齊瀏海短髮（鮑伯頭），長度到下巴，髮尾內彎
+    bobBangs(G, fn, c, x) {
+      const K = hairKit(G, fn, x.hp, c, 13),
+        o = { front: 0.4, side: 0.5, back: 0.56, fb: 0.26 };
+      K.under(o, 0.006);
+      K.hang({ n: 20, a0: 0.3 * Math.PI, w: 0.044, th: 0.012, lift: 0.011, bulge: 0.007, y1: -0.112, jit: 0.006, flare: 0.022, tuck: 0.026, blunt: true, hc: 0.32 });
+      K.radial(o, { n: 25, w: 0.034, th: 0.0085, lift: 0.01, bulge: 0.008, jit: 0.012, tip: 0.003, blunt: true, azj: 0.12, skip: (az, f) => f > 0.29 });
+      K.radial(o, { n: 12, w: 0.044, th: 0.01, lift: 0.017, bulge: 0.008, len: 0.62, jit: 0.08, shift: 0.5 });
+      K.done();
     },
-    // 女生 2：齊瀏海短髮（鮑伯頭），長度到下巴
-    bobBangs(G, fn, c, ctx) {
-      capHair(G, fn, c, { front: 0.385, side: 0.5, back: 0.56, fb: 0.24, jag: 0.006, jagF: 22, base: 0.012, top: 0.012, bumps: 10, bumpH: 0.004, bumpW: 0.26 });
-      curtainHair(G, ctx.hp, c, { y0: 0.0, y1: -0.108, open: 0.31, sx: 1.12, sz: 1.1, flare: 0.012, tuck: 0.012, jag: 0.004, t: 0.018 });
-    },
-
     // 男生 4：兩側與後側剃短，頂部較長、蓬鬆有層次，前額短瀏海
-    undercutFluffy(G, fn, c) {
-      const dark = mat(c.hair),
-        shaved = mat(c.shaved || 0x4a4440);
-      // 剃短區：貼頭皮的薄殼，蓋到耳上與後頸
-      G.add(
-        hairShell(
-          fn,
-          (az) => {
-            const f = frontness(az) / Math.PI; // 0 前 1 後
-            return Math.PI * (f < 0.16 ? 0.28 : f < 0.45 ? lerp(0.28, 0.5, smooth(0.16, 0.34, f)) : lerp(0.5, 0.66, smooth(0.45, 0.85, f)));
-          },
-          () => 0.0035,
-          shaved,
-        ),
-      );
-      // 頂部長髮：一團一團的層次（多個高斯凸起疊加），前緣是參差的短瀏海
-      const clumps = [];
-      for (let k = 0; k < 34; k++) {
-        const az = (k * 2.399) % (Math.PI * 2),
-          pol = 0.05 + ((k * 0.618) % 1) * 0.33;
-        clumps.push([az, pol * Math.PI, 0.008 + ((k * 0.37) % 1) * 0.008]);
-      }
-      const angDist = (az1, p1, az2, p2) => {
-        const a = V(Math.sin(p1) * Math.sin(az1), Math.cos(p1), Math.sin(p1) * Math.cos(az1)),
-          b = V(Math.sin(p2) * Math.sin(az2), Math.cos(p2), Math.sin(p2) * Math.cos(az2));
-        return Math.acos(clamp(a.dot(b), -1, 1));
-      };
-      const clumpH = (az, pol) => {
-        const top = 1 - smooth(0.4, 1.2, pol);
-        let bump = 0;
-        for (const [ca, cp, h] of clumps) bump = Math.max(bump, h * Math.exp(-Math.pow(angDist(az, pol, ca, cp) / 0.2, 2)));
-        return { t: 0.008 + 0.016 * top + bump * (0.5 + 0.5 * top), b: bump };
-      };
-      G.add(
-        hairShell(
-          fn,
-          (az) => {
-            const f = frontness(az) / Math.PI;
-            // 前面：瀏海尖端參差；側面在耳朵上方收起；後面蓋到後腦上方
-            const base = f < 0.22 ? 0.37 : lerp(0.33, 0.4, smooth(0.22, 1, f)),
-              jag = f < 0.3 ? 0.035 * Math.abs(Math.sin(az * 11)) : 0.015 * Math.abs(Math.sin(az * 8));
-            return Math.PI * (base + jag);
-          },
-          (az, pol) => clumpH(az, pol).t,
-          dark,
-          80,
-          24,
-          (az, pol) => {
-            // 凸起處亮一點、凹處暗一點，看起來一層一層
-            // 頂點顏色是線性色彩，所以先把 sRGB 轉成線性
-            const k = clumpH(az, pol).b / 0.016,
-              base = hex(c.hair).map((v) => Math.pow(v, 2.2));
-            return base.map((v) => Math.min(1, v * (0.8 + 0.7 * k) + 0.004 * k));
-          },
-        ),
-      );
-      // 頭頂幾撮順著往前的短髮（貼著頭髮，不往上翹）
-      for (const [az, pol, len] of []) {
-        const d = V(Math.sin(pol * Math.PI) * Math.sin(az), Math.cos(pol * Math.PI), Math.sin(pol * Math.PI) * Math.cos(az)),
-          q = fn(d),
-          n = q.clone().normalize(),
-          base = q.clone().addScaledVector(n, 0.02),
-          fwd = V(Math.sin(az), 0, Math.cos(az)),
-          dir = fwd.multiplyScalar(0.7).add(n.clone().multiplyScalar(0.7)).normalize();
-        G.add(tuft(base, dir, len, 0.013, dark));
-      }
+    undercutFluffy(G, fn, c, x) {
+      const sh = lin(c.shaved || 0x5d5752),
+        skin = lin(c.skin),
+        slim = (az) => {
+          const f = frontness(az) / Math.PI;
+          return Math.PI * (f < 0.16 ? 0.28 : f < 0.45 ? lerp(0.28, 0.5, smooth(0.16, 0.34, f)) : lerp(0.5, 0.655, smooth(0.45, 0.85, f)));
+        };
+      // 剃短區：貼頭皮的薄殼，往下漸漸露出頭皮
+      G.add(hairShell(fn, slim, (az, pol) => 0.0032 * smooth(0, 0.1, slim(az) - pol) + 0.0004, null, 80, 26, (az, pol) => mixC(skin.map((v) => v * 0.74), sh.map((v) => v * (0.8 + 0.12 * Math.sin(az * 57) * Math.sin(pol * 63))), 0.3 + 0.7 * smooth(0, 0.2, slim(az) - pol)), 0.002));
+      const K = hairKit(G, fn, x.hp, c, 29),
+        o = { front: 0.38, side: 0.37, back: 0.42, fb: 0.2, whorl: [Math.PI * 1.1, 0.15 * Math.PI], inset: 0.16 };
+      K.under(o, 0.007);
+      K.radial(o, { n: 20, w: 0.04, th: 0.012, lift: 0.009, bulge: 0.014, jit: 0.07, tip: 0.007, swirl: 0.2, wj: 0.3 });
+      K.radial(o, { n: 15, w: 0.041, th: 0.013, lift: 0.016, bulge: 0.015, len: 0.82, jit: 0.12, shift: 0.5, tip: 0.011, swirl: 0.3, wj: 0.3 });
+      K.radial(o, { n: 9, w: 0.042, th: 0.013, lift: 0.025, bulge: 0.012, len: 0.55, jit: 0.2, shift: 0.3, tip: 0.012, swirl: 0.4 });
+      K.done();
     },
   };
 
-  // ---------- 配件 ----------
-  function glasses(head, c) {
-    const fn = head.userData.fn,
-      hp = head.userData.hp,
-      g = new T.Group(),
-      m = mat(c.glasses.color),
-      W = c.glasses.w || 0.042,
-      Hh = c.glasses.h || 0.032,
-      bar = c.glasses.bar || 0.005,
-      out = roundRect(W, Hh, Hh * (c.glasses.round || 0.42)),
-      inn = roundRect(W - bar * 2, Hh - bar * 2, Math.max(0.002, Hh * (c.glasses.round || 0.42) - bar));
-    const lensZ = [];
-    for (const s of [-1, 1]) {
-      const es = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, 0.06 + hp.eyeY),
-        f = new T.Mesh(frameRing(out, inn, 0.004), m);
-      face(f, es, 0.016);
-      f.rotation.z = 0;
-      g.add(f);
-      lensZ.push(f.position.clone());
-      // 鏡腳：從鏡框外側往後沿頭側到耳朵上方，再往下勾
-      const ear = head.userData["ear" + (s > 0 ? "L" : "R")],
-        p0 = f.position.clone().add(V(s * (W / 2 - 0.002), Hh * 0.15, -0.004)),
-        pts = [],
-        nm = [];
-      for (let k = 0; k <= 10; k++) {
-        const t = k / 10,
-          q = p0.clone().lerp(ear.clone().add(V(-s * 0.002, 0.03, 0.0)), t);
-        // 推到頭表面外側
-        const sp = surf(fn, Math.atan2(q.x, q.z), Math.asin(clamp(q.y / (hp.h / 2), -1, 1)));
-        const r = Math.max(q.clone().setY(0).length(), sp.p.clone().setY(0).length() + 0.004);
-        const horiz = q.clone().setY(0).normalize().multiplyScalar(r);
-        pts.push(V(horiz.x, q.y, horiz.z));
-        nm.push(V(0, 1, 0));
+  // ---------- 手（單位手：手腕到中指尖長度＝1；左手，掌心朝 −x、拇指在 +z、手指朝 −y） ----------
+  const HAND_F = [
+    // 名稱、根部 z、根部 y、長度、根部半徑、指尖半徑、根部 x、外張角度
+    ["i", 0.152, -0.5, 0.42, 0.054, 0.045, 0.0, 0.06],
+    ["g", 0.048, -0.52, 0.475, 0.056, 0.046, 0.006, 0.01],
+    ["g", -0.056, -0.505, 0.435, 0.054, 0.044, 0.002, -0.04],
+    ["g", -0.152, -0.468, 0.345, 0.047, 0.038, -0.008, -0.1],
+  ];
+  const HAND_TH = { a: [-0.03, -0.13, 0.13], m: [-0.055, -0.3, 0.262], b: [-0.062, -0.462, 0.318] };
+  let HAND_D = null;
+  function unitHand() {
+    if (HAND_D) return HAND_D;
+    const segs = HAND_F.map(([n, z, y, L, r0, r1, x, sp]) => {
+        const e = [x - 0.012, y - Math.cos(sp) * (L - r1), z + Math.sin(sp) * (L - r1)];
+        return { n, a: [x, y + 0.08, z], e, f: sdCone([x, y + 0.08, z], e, r0, r1, 0.94, 1) };
+      }),
+      th1 = sdCone(HAND_TH.a, HAND_TH.m, 0.078, 0.06),
+      th2 = sdCone(HAND_TH.m, HAND_TH.b, 0.06, 0.05),
+      wrist = sdCone([0, 0.12, 0], [0, -0.1, 0.0], 0.098, 0.108, 0.78, 1.06),
+      p1 = sdEll([0.004, -0.29, 0.0], [0.088, 0.29, 0.216]),
+      p2 = sdEll([-0.01, -0.46, 0.0], [0.07, 0.12, 0.212]),
+      heel = sdEll([-0.034, -0.2, 0.09], [0.066, 0.15, 0.1]);
+    const f = (x, y, z) => {
+      let palm = smin(smin(wrist(x, y, z), p1(x, y, z), 0.12), p2(x, y, z), 0.08);
+      palm = smin(palm, heel(x, y, z), 0.06);
+      let fg = 9;
+      for (const s of segs) fg = smin(fg, s.f(x, y, z), 0.012);
+      const th = smin(th1(x, y, z), th2(x, y, z), 0.05);
+      return smin(smin(palm, fg, 0.045), th, 0.06);
+    };
+    const D = sdMesh(f, [-0.2, -1.06, -0.3, 0.16, 0.1, 0.44], 0.045);
+    // 每個頂點屬於哪一根手指、彎曲關節
+    D.W = [];
+    for (let i = 0; i < D.P.length; i += 3) {
+      const x = D.P[i],
+        y = D.P[i + 1],
+        z = D.P[i + 2];
+      let best = null,
+        bd = 9;
+      for (const s of segs) {
+        const d = s.f(x, y, z);
+        if (d < bd) (bd = d), (best = s);
       }
-      const back = pts[pts.length - 1];
-      pts.push(back.clone().add(V(0, -0.012, -0.012)), back.clone().add(V(0, -0.028, -0.014)));
-      nm.push(V(0, 1, 0), V(0, 1, 0));
-      g.add(new T.Mesh(strip(pts, nm, 0.003, 0.004), m));
+      const dt = Math.min(th1(x, y, z), th2(x, y, z)),
+        w = {};
+      const tw = smooth(-0.12, -0.24, y) * smooth(0.12, 0.2, z) * (dt < bd ? 1 : 0) * smooth(0.05, 0.0, dt);
+      if (tw > 0.01 && dt < 0.03) (w.th = tw), (w.h = 1 - tw);
+      else {
+        const base = best.a[1] - 0.08,
+          len = base - best.e[1] + 0.045,
+          k1 = smooth(base + 0.055, base - 0.05, y),
+          k2 = smooth(base - len * 0.46 + 0.05, base - len * 0.46 - 0.05, y);
+        w[best.n + "2"] = k1 * k2;
+        w[best.n + "1"] = k1 * (1 - k2);
+        w.h = 1 - k1;
+      }
+      D.W.push(w);
     }
-    // 鼻橋
-    const a = lensZ[0],
-      b = lensZ[1],
-      bpts = [],
-      bn = [];
-    for (let k = 0; k <= 6; k++) {
-      const t = k / 6,
-        q = a.clone().lerp(b, t);
-      q.y += Math.sin(t * Math.PI) * 0.004 + Hh * 0.1;
-      q.z += 0.002;
-      bpts.push(q);
-      bn.push(V(0, 0, 1));
+    D.segs = segs;
+    return (HAND_D = D);
+  }
+  // ---------- 運動鞋（單位：鞋長＝1；地面 y＝0；腳踝在 z＝0 上方） ----------
+  let SHOE_D = null;
+  function unitShoe() {
+    if (SHOE_D) return SHOE_D;
+    const spring = (z) => 0.045 * Math.pow(smooth(0.34, 0.74, z), 2),
+      out = (x, z) => {
+        const a = sdCone([0, 0, -0.195], [0.012, 0, 0.4], 0.145, 0.192)(x, 0, z),
+          b = sdCone([0.012, 0, 0.4], [-0.012, 0, 0.52], 0.192, 0.172)(x, 0, z);
+        return smin(a, b, 0.05);
+      },
+      toe = sdEll([0.004, 0.09, 0.42], [0.186, 0.165, 0.262]),
+      mid = sdEll([0.002, 0.15, 0.13], [0.152, 0.2, 0.33]),
+      heel = sdEll([0, 0.17, -0.16], [0.144, 0.225, 0.182]),
+      col = sdCone([0, 0.18, -0.07], [0, 0.4, -0.055], 0.13, 0.118, 1, 1.2),
+      topY = (z) => 0.335 + 0.26 * z,
+      f = (x, y, z) => {
+        const ys = y - spring(z),
+          sole = smax(smax(out(x, z) - 0.014, ys - 0.1, 0.03), -ys, 0.02);
+        let u = smin(smin(toe(x, ys, z), mid(x, ys, z), 0.12), smin(heel(x, ys, z), col(x, ys, z), 0.08), 0.1);
+        u = smax(u, 0.05 - ys, 0.02);
+        u = smax(u, y - topY(z), 0.016);
+        return smin(sole, u, 0.014);
+      };
+    const D = sdMesh(f, [-0.25, -0.03, -0.4, 0.25, 0.5, 0.76], 0.048);
+    // 區域：1 鞋底、2 鞋口裡面、3 鞋舌、4 側面線條、5 鞋頭
+    cut(D, 0, 2, (x, y, z) => y - topY(z) + 0.013);
+    cut(D, 0, 1, (x, y, z) => 0.098 - (y - spring(z)));
+    cut(D, 1, 6, (x, y, z) => y - spring(z) - 0.074); // 鞋底上緣一圈
+    cut(D, 0, 5, (x, y, z) => z - 0.5 - 0.5 * x * x);
+    cut(D, 0, 7, (x, y, z, nx, ny) => 0.075 - Math.abs(x) + (z < 0.04 ? -0.3 : 0) + (ny < 0.2 ? -0.3 : 0));
+    cut(D, 7, 3, (x, y, z) => z - 0.1);
+    cut(D, 0, 8, (x, y, z) => z + 0.04);
+    cut(D, 8, 9, (x, y, z) => y - (0.115 + 0.42 * (z - 0.02)));
+    cut(D, 9, 8, (x, y, z) => y - (0.17 + 0.42 * (z - 0.02)));
+    D.R = D.R.map((r) => ({ 7: 0, 8: 0, 9: 4 })[r] ?? r);
+    D.f = f;
+    return (SHOE_D = D);
+  }
+  // 從 a 往方向 d 走，找到 f＝0 的表面點
+  function march(f, a, d, max = 0.6) {
+    let t = 0;
+    for (let i = 0; i < 60 && t < max; i++) {
+      const v = f(a.x + d.x * t, a.y + d.y * t, a.z + d.z * t);
+      if (Math.abs(v) < 2e-4) break;
+      t += v * 0.8;
     }
-    g.add(new T.Mesh(strip(bpts.slice(1, -1), bn.slice(1, -1), 0.004, 0.003), m));
-    head.add(g);
-    return g;
+    return a.clone().addScaledVector(d, t);
+  }
+  function gradOf(f, p, e = 0.004) {
+    return V(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)).normalize();
   }
 
-  // ---------- 主體 ----------
-  function build(c) {
+  // ---------- 主體：先算出「原型」（合併好的網格＋骨架資料），同一位人物之後直接複製，不重算 ----------
+  const PREFAB = new Map();
+  const BIND = 0.72; // 建模時手臂張開的角度（介於垂下和舉高中間，兩邊變形都小）
+  const BONES = ["body", "spine", "chest", "head", "legR", "legL", "shinR", "shinL", "footR", "footL", "armR", "armL", "foreR", "foreL", "handR", "handL"];
+  for (const s of ["R", "L"]) BONES.push("i1" + s, "i2" + s, "g1" + s, "g2" + s, "th" + s);
+  const BPAR = { body: "lift", spine: "body", chest: "spine", head: "chest", legR: "body", legL: "body", shinR: "legR", shinL: "legL", footR: "shinR", footL: "shinL", armR: "chest", armL: "chest", foreR: "armR", foreL: "armL", handR: "foreR", handL: "foreL" };
+  for (const s of ["R", "L"]) (BPAR["i1" + s] = "hand" + s), (BPAR["i2" + s] = "i1" + s), (BPAR["g1" + s] = "hand" + s), (BPAR["g2" + s] = "g1" + s), (BPAR["th" + s] = "hand" + s);
+  // 手上（或抱著）的東西各有一根骨頭：玩設施、跑步時可以整個收起來
+  BONES.push("itR", "itL", "itC");
+  (BPAR.itR = "handR"), (BPAR.itL = "handL"), (BPAR.itC = "chest");
+  const BID = Object.fromEntries(BONES.map((b, i) => [b, i]));
+
+  function dimsOf(c) {
     const H = c.height,
       bulk = c.bulk || 1,
-      root = new T.Group(),
-      lift = new T.Group(), // 鞋底厚度
-      body = new T.Group(); // 走路時上下晃動（靜止時 y＝0）
-    root.add(lift);
-    lift.position.y = SOLE;
-    lift.add(body);
-    const skin = mat(c.skin);
-    // 成人（老師）服裝：O＝{ shirt, trim, collar:"polo"|"crew", pants, long, sock, hem }；SW＝肩寬倍數
-    const O = c.outfit || null,
-      SW = c.shoulderW || 1;
-    // 主要高度（以身高比例）
-    const headS = c.headScale || (c.outfit ? AV_STYLE.headAdult : AV_STYLE.headKid),
+      O = c.outfit || null,
+      kid = !O,
+      SW = c.shoulderW || 1,
+      headS = c.headScale || (kid ? AV_STYLE.headKid : AV_STYLE.headAdult),
       headH = ((c.head && c.head.h) || 0.225) * headS,
       chinY = H - headH,
-      shY = H * 0.825,
-      crotchY = H * 0.47,
-      hipX = H * 0.05 * bulk,
-      armX = H * 0.112 * (0.92 + 0.08 * bulk) * SW,
-      kneeY = H * 0.275,
-      ankleY = H * 0.045;
-    const chest = { rx: H * 0.092 * bulk, rz: H * 0.066 * bulk };
-    let gaitGeo = null;
-    // --- 上衣（米黃身體、綠色插肩袖區、白色側線） ---
-    const shirtRings = [];
-    const hemY = O ? H * (O.hem || 0.475) : H * 0.5;
-    const prof = [
-      [hemY - 0.01, 1.07, 1.1],
-      [hemY + 0.02, 1.07, 1.1],
-      [H * 0.6, 1.04, 1.06],
-      [H * 0.68, 1.02, 1.02],
-      [H * 0.74, 1.06, 1.04],
-      [shY - 0.06, 1.12, 1.0],
-      [shY - 0.045, 1.14, 0.99],
-      [shY - 0.03, 1.14, 0.98],
-      [shY - 0.012, 1.08, 0.93],
-      [shY + 0.005, 0.95, 0.84],
-      [shY + 0.02, 0.62, 0.62],
-      [shY + 0.03, 0.34, 0.4],
-    ];
-    // 成人：胸到肩較寬（肩寬倍數由腰往上漸增）
-    if (SW !== 1) for (const r of prof) r[1] *= lerp(1, SW, smooth(H * 0.6, H * 0.76, r[0]));
-    // 成人上衣下襬較寬鬆，蓋住褲頭與大腿根
-    if (O && O.hemW) for (const r of prof) r[1] *= lerp(O.hemW, 1, smooth(hemY, H * 0.62, r[0])), (r[2] *= lerp(O.hemW, 1, smooth(hemY, H * 0.62, r[0])));
-    for (const [y, sx, sz] of prof) shirtRings.push({ y, rx: chest.rx * sx, rz: chest.rz * sz, cz: -0.004 });
-    // 衣襬往內折一圈，從下面看不到空隙
-    const green = hex(UNI.green);
-    const sy0 = hemY - 0.01,
-      sy1 = shY + 0.03;
-    const shirt = mesh(
-      ringTube(shirtRings, 64, { uv: true, smooth: O ? 0 : 2 }),
-      O && !O.raglan ? mat(O.shirt) : texMat((a, v) => {
-        // 插肩袖：從領口斜到腋下，線以上是綠色
-        const y = sy0 + v * (sy1 - sy0),
-          side = Math.abs(Math.sin(a)),
-          lim = lerp(1.05, 0.42, smooth(shY - 0.085, shY + 0.02, y));
-        if (O) return O.trim && O.raglan && lim < 1 && Math.abs(Math.asin(Math.min(1, side)) - Math.asin(lim)) < 0.035 && y > shY - 0.1 ? O.trim : y < hemY + 0.012 && O.trim && O.hemTrim ? O.trim : O.shirt;
-        const base = side > lim ? UNI.green : UNI.shirt,
-          crease = Math.pow(Math.max(0, Math.sin(a * 3 + v * 11 + Math.sin(a * 2) * 1.3)), 8) * smooth(0.06, 0.16, v) * (1 - smooth(0.36, 0.5, v)),
-          under = side * side * smooth(0.5, 0.66, v) * (1 - smooth(0.7, 0.8, v)),
-          hem = 1 - smooth(0.0, 0.035, v);
-        return shadeHex(base, 1 - 0.07 * crease - 0.09 * under - 0.1 * hem);
-      }, O ? 1024 : 512, O ? 512 : 256),
-      0.004,
-    );
-    body.add(shirt);
-    // 領口（綠色羅紋）
-    const collar = mesh(new T.TorusGeometry(H * 0.036 * (c.neckW || 1), 0.007, 8, 24), mat(O ? O.shirt : UNI.green), 0.002);
-    collar.rotation.x = Math.PI / 2 - 0.15;
-    collar.position.set(0, shY + 0.03, 0.006);
-    body.add(collar);
-    if (O && O.collar === "polo") polo(body, c, O, H, shY, chest);
-    // 脖子
-    const nw = c.neckW || 1,
-      neck = mesh(ringTube([{ y: shY - 0.02, rx: H * 0.028 * nw, rz: H * 0.028 * nw }, { y: chinY + 0.04, rx: H * 0.025 * nw, rz: H * 0.026 * nw }], 14), skin);
-    body.add(neck);
+      nY = chinY - H * (kid ? 0.031 : 0.034),
+      jY = nY - H * (kid ? 0.0425 : 0.0435),
+      k = H / 1.55;
+    const d = {
+      H, bulk, kid, SW, headS, headH, chinY, jY, k,
+      neckY: nY, // 領口高度
+      crotchY: H * 0.47,
+      waistY: H * 0.565,
+      hipX: H * 0.05 * (0.6 + 0.4 * bulk),
+      armX: H * (kid ? 0.1 : 0.107) * (0.9 + 0.1 * bulk) * SW,
+      uaL: H * (kid ? 0.17 : 0.176),
+      faL: H * (kid ? 0.141 : 0.147),
+      hl: H * (kid ? 0.0985 : 0.102),
+      rx: H * 0.092 * bulk,
+      rz: H * 0.066 * (0.5 + 0.5 * bulk),
+      ankleY: H * 0.045,
+      kneeY: H * 0.275,
+      shoeL: H * 0.15,
+      nw: c.neckW || 1,
+    };
+    d.shY = jY + 0.05 * k; // 肩膀上緣（配件用）
+    return d;
+  }
+
+  const TAU2 = Math.PI * 2;
+  // 遠處用的簡化版：把同一小格裡、綁同一根骨頭的頂點併成一個（離鏡頭十幾公尺外看不出差別）
+  function cluster(M, cell) {
+    const map = new Map(),
+      to = new Int32Array(M.P.length / 3),
+      o = { P: [], N: [], C: [], J: [], W: [], O: [], I: [] },
+      cnt = [],
+      top = [];
+    for (let i = 0; i < to.length; i++) {
+      const j0 = M.J[i * 4],
+        fine = j0 >= 14 && j0 !== 3 ? 0.62 : 1, // 手指留多一點
+        c = cell * fine,
+        up = M.N[i * 3 + 1] > 0.55 ? 1 : M.N[i * 3 + 1] < -0.55 ? 2 : 0,
+        key = Math.round(M.P[i * 3] / c) + "," + Math.round(M.P[i * 3 + 1] / c) + "," + Math.round(M.P[i * 3 + 2] / c) + "," + j0 + "," + up;
+      let k = map.get(key);
+      if (k === undefined) {
+        k = cnt.length;
+        map.set(key, k);
+        cnt.push(0);
+        top.push(0);
+        o.P.push(0, 0, 0);
+        o.N.push(0, 0, 0);
+        o.C.push(0, 0, 0);
+        for (let q = 0; q < 4; q++) o.J.push(M.J[i * 4 + q]), o.W.push(M.W[i * 4 + q]);
+        o.O.push(M.O[i]);
+      }
+      // 衣服蓋住皮膚的地方只算衣服
+      const lay = M.L[i];
+      if (lay < top[k]) {
+        to[i] = k;
+        continue;
+      }
+      if (lay > top[k]) {
+        top[k] = lay;
+        cnt[k] = 0;
+        for (let q = 0; q < 3; q++) o.P[k * 3 + q] = o.N[k * 3 + q] = o.C[k * 3 + q] = 0;
+      }
+      cnt[k]++;
+      for (let q = 0; q < 3; q++) (o.P[k * 3 + q] += M.P[i * 3 + q]), (o.N[k * 3 + q] += M.N[i * 3 + q]), (o.C[k * 3 + q] += M.C[i * 3 + q]);
+      to[i] = k;
+    }
+    for (let k = 0; k < cnt.length; k++) {
+      const L = Math.hypot(o.N[k * 3], o.N[k * 3 + 1], o.N[k * 3 + 2]) || 1;
+      for (let q = 0; q < 3; q++) (o.P[k * 3 + q] /= cnt[k]), (o.N[k * 3 + q] /= L), (o.C[k * 3 + q] /= cnt[k]);
+    }
+    const seen = new Set();
+    for (let t = 0; t < M.I.length; t += 3) {
+      const a = to[M.I[t]],
+        b = to[M.I[t + 1]],
+        c = to[M.I[t + 2]];
+      if (a === b || b === c || a === c) continue;
+      const lo = Math.min(a, b, c),
+        r = lo === a ? [a, b, c] : lo === b ? [b, c, a] : [c, a, b],
+        key = r[0] * 1e10 + r[1] * 1e5 + r[2];
+      if (seen.has(key)) continue;
+      seen.add(key);
+      o.I.push(a, b, c);
+    }
+    return o;
+  }
+  function packGeo(M, sph, line) {
+    const n = M.P.length / 3,
+      g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(M.P, 3));
+    g.setAttribute("normal", new T.Float32BufferAttribute(M.N, 3));
+    g.setAttribute("color", new T.Float32BufferAttribute(M.C, 3));
+    g.setAttribute("skinIndex", new T.Uint16BufferAttribute(M.J, 4));
+    g.setAttribute("skinWeight", new T.Float32BufferAttribute(M.W, 4));
+    g.setIndex(M.I);
+    g.boundingSphere = sph;
+    if (!line) return { g, og: null };
+    // 外框線：只留有寬度的三角形
+    const op = new Float32Array(n * 3),
+      oi = [];
+    for (let i = 0; i < n; i++) for (let q = 0; q < 3; q++) op[i * 3 + q] = M.P[i * 3 + q] + M.N[i * 3 + q] * M.O[i] * OLW;
+    for (let i = 0; i < M.I.length; i += 3) M.O[M.I[i]] > 0 && oi.push(M.I[i], M.I[i + 1], M.I[i + 2]);
+    const og = new T.BufferGeometry();
+    og.setAttribute("position", new T.Float32BufferAttribute(op, 3));
+    og.setAttribute("skinIndex", g.attributes.skinIndex);
+    og.setAttribute("skinWeight", g.attributes.skinWeight);
+    og.setIndex(oi);
+    og.boundingSphere = sph;
+    return { g, og };
+  }
+  function prefab(c, key) {
+    if (PREFAB.has(key)) return PREFAB.get(key);
+    const d = dimsOf(c),
+      { H, bulk, kid, k } = d,
+      O = c.outfit || null,
+      root = new T.Group(),
+      B = {};
+    // --- 骨架（綁定姿勢） ---
+    B.lift = new T.Group();
+    B.lift.position.y = SOLE;
+    root.add(B.lift);
+    const rel = {
+      body: [0, 0, 0],
+      spine: [0, d.waistY, 0],
+      chest: [0, -d.waistY, 0],
+      head: [0, d.chinY + d.headH / 2, 0],
+    };
+    for (const [n, s] of [["R", -1], ["L", 1]]) {
+      rel["leg" + n] = [s * d.hipX, d.crotchY + 0.02, 0];
+      rel["shin" + n] = [0, d.kneeY - (d.crotchY + 0.02), 0];
+      rel["foot" + n] = [0, d.ankleY - d.kneeY, 0];
+      rel["arm" + n] = [s * d.armX, d.jY, -0.006 * k];
+      rel["fore" + n] = [0, -d.uaL, 0];
+      rel["hand" + n] = [0, -d.faL, 0];
+      const F = (x, y, z) => [x * s * d.hl, y * d.hl, z * d.hl];
+      rel["i1" + n] = F(0, -0.49, 0.152);
+      rel["i2" + n] = F(0, -0.195, 0);
+      rel["g1" + n] = F(0, -0.5, -0.05);
+      rel["g2" + n] = F(0, -0.2, 0);
+      rel["th" + n] = F(...HAND_TH.a);
+    }
+    rel.itR = rel.itL = rel.itC = [0, 0, 0];
+    for (const n of BONES) {
+      const g = (B[n] = new T.Group());
+      g.position.set(...rel[n]);
+      B[BPAR[n]].add(g);
+    }
+    B.head.scale.setScalar(d.headS);
+    B.armR.rotation.z = -BIND;
+    B.armL.rotation.z = BIND;
+    root.updateMatrixWorld(true);
+
+    // --- 合併用的容器 ---
+    const M = { P: [], N: [], C: [], J: [], W: [], I: [], O: [], L: [] };
+    const STAT = [],
+      T0 = performance.now(),
+      mark = (n) => STAT.push([n, M.I.length / 3, Math.round(performance.now() - T0)]);
+    // 加入一個部位：pal[區域]＝顏色（線性或 0xRRGGBB）；wf(x,y,z,i) 回傳 [[骨頭, 權重]…]；座標是身體座標（含鞋底厚度以外）
+    const push = (D, pal, wf, o = {}) => {
+      const seen = new Map(),
+        cols = pal.map((q) => (q === undefined ? null : Array.isArray(q) ? q : lin(q))),
+        ol = o.ol === undefined ? 0.0036 : o.ol;
+      for (let t = 0; t < D.I.length; t++) {
+        const v = D.I[t],
+          r = D.R[(t / 3) | 0],
+          kk = v * 32 + r;
+        let id = seen.get(kk);
+        if (id === undefined) {
+          id = M.P.length / 3;
+          seen.set(kk, id);
+          const x = D.P[v * 3],
+            y = D.P[v * 3 + 1],
+            z = D.P[v * 3 + 2],
+            nx = D.N[v * 3],
+            ny = D.N[v * 3 + 1],
+            nz = D.N[v * 3 + 2];
+          M.P.push(x, y + SOLE, z);
+          M.N.push(nx, ny, nz);
+          let col = cols[r] || cols[0],
+            sh = o.shade ? o.shade(x, y, z, nx, ny, nz, r) : 1;
+          M.C.push(col[0] * sh, col[1] * sh * (1 - (1 - sh) * 0.06), col[2] * sh * (1 - (1 - sh) * 0.03));
+          const w = wf(x, y, z, v)
+            .filter((q) => q[1] > 0.004)
+            .sort((a, b) => b[1] - a[1])
+            .slice(0, 4);
+          let S = 0;
+          for (const q of w) S += q[1];
+          for (let i = 0; i < 4; i++) (M.J.push(w[i] ? BID[w[i][0]] : 0), M.W.push(w[i] ? w[i][1] / S : 0));
+          M.O.push(ol);
+          M.L.push(o.skin ? 1 : 2);
+        }
+        M.I.push(id);
+      }
+    };
+    const inBody = (n) => B.lift.matrixWorld.clone().invert().multiply(B[n].matrixWorld); // 骨頭座標 → 身體座標
+
+    // --- 上衣 ---
+    const crr = 0.0425 * k * d.nw, // 領口半徑
+      hemY = H * (O ? O.hem || 0.475 : 0.488),
+      fem = c.fem ? 1 : 0,
+      hemW = O && O.hemW ? O.hemW : 1,
+      X = d.rx,
+      Z = d.rz,
+      tab = [
+        [hemY - 0.03, X * (kid ? 1.17 : 1.12) * (1 + (hemW - 1) * 0.7) * (1 + 0.04 * fem), Z * (kid ? 1.24 : 1.2) * hemW, -0.003],
+        [H * 0.55, X * (1.09 - 0.02 * fem) * (1 + (hemW - 1) * 0.4), Z * 1.14, -0.002],
+        [H * 0.625, X * (1.03 - 0.1 * fem), Z * (1.06 - 0.03 * fem), 0.001],
+        [H * 0.7, X * lerp(1.04, d.SW, 0.55), Z * (1.07 + 0.05 * fem), 0.003 + 0.006 * fem],
+        [d.jY - 0.022 * k, X * 0.95 * d.SW, Z * 0.96, -0.003],
+        [lerp(d.jY, d.neckY, 0.52), X * 0.66 * Math.sqrt(d.SW), Z * 0.78, -0.007],
+        [d.neckY - 0.008 * k, crr * 1.24, crr * 1.2, -0.004],
+        [d.neckY + 0.03 * k, crr * 1.0, crr * 0.98, -0.002],
+        [d.neckY + 0.12 * k, crr * 1.0, crr * 0.98, -0.002],
+      ],
+      torso = sdColumn(tab),
+      aw = O ? c.armW || 1 : 1,
+      bs = k * (0.62 + 0.38 * bulk) * (O ? 0.86 + 0.14 * aw : 1),
+      r0 = 0.0455 * bs * (O ? 0.95 * Math.sqrt(aw) : 1),
+      r1 = (O ? 0.053 * Math.sqrt(aw) : 0.0585) * bs,
+      sl = d.uaL * (O ? 0.6 : 0.6),
+      J = [d.armX, d.jY, -0.006 * k],
+      ad = [Math.sin(BIND), -Math.cos(BIND), 0],
+      shd = sdCone([0.03 * k, d.neckY - 0.043 * k, -0.01 * k], [d.armX * 0.97, d.jY + 0.002, -0.006 * k], 0.034 * k * Math.sqrt(d.nw), 0.0455 * bs),
+      slv = sdCone(J, [J[0] + ad[0] * (sl + 0.06), J[1] + ad[1] * (sl + 0.06), J[2]], r0, lerp(r0, r1, (sl + 0.06) / (sl + 0.03))),
+      hole = sdEll([0, d.neckY + 0.036 * k, -0.002], [0.05 * k * d.nw, 0.05 * k, 0.05 * k * d.nw]),
+      u = (x, y) => (Math.abs(x) - J[0]) * ad[0] + (y - J[1]) * ad[1];
+    const dT = (x, y, z) => smin(torso(x, y, z), shd(Math.abs(x), y, z), 0.045 * k),
+      dS = (x, y, z) => smax(slv(Math.abs(x), y, z), u(x, y) - sl, 0.008);
+    const fold = (x, y, z) => {
+      const ax = Math.abs(x),
+        a = Math.atan2(x, z),
+        w1 = gauss(y - H * 0.565, 0.05 * k) * Math.sin(y * 62 + Math.sin(a * 2 + 0.6) * 2.2 + x * 7),
+        // 從腋下往腰側斜下去的拉紋
+        w2 = gauss(y - (d.jY - 0.12 * k), 0.07 * k) * smooth(0.05, 0.12, ax) * Math.sin((y + ax * 0.9) * 66 + z * 9),
+        uu = u(x, y),
+        w3 = smooth(0.0, 0.03, uu) * (1 - smooth(sl * 0.8, sl, uu)) * Math.sin(uu * 118 + z * 22 + (x > 0 ? 0 : 1.3));
+      return 0.0014 * w1 + 0.0013 * w2 + 0.0012 * w3;
+    };
+    const shirtF = (x, y, z) => {
+      let v = smin(dT(x, y, z), dS(x, y, z), 0.032 * k);
+      v = smax(v, hemY - y, 0.007);
+      v = smax(v, y - (d.neckY + 0.03 * k), 0.006);
+      v = smax(v, -hole(x, y, z), 0.008);
+      return v;
+    };
+    // 做網格用的版本：下襬、袖口、領口先不收邊，之後用 trim 剪整齊
+    const shirtO = (x, y, z) => smin(dT(x, y, z), slv(Math.abs(x), y, z), 0.032 * k) + fold(x, y, z),
+      tiltN = 0.2,
+      gNeck = (x, y, z) => Math.min(y - (d.neckY - tiltN * (z + 0.002)), 0.09 * k - Math.hypot(x, z)),
+      bx = J[0] + ad[0] * (sl + 0.06) + r1 + 0.02,
+      shirt = sdMesh((x, y, z) => smax(shirtO(x, y, z), hemY - 0.034 - y, 0.004), [-bx, hemY - 0.05, -Z * 1.35 - 0.03, bx, d.neckY + 0.05 * k, Z * 1.35 + 0.03], 0.021 * Math.sqrt(k));
+    trim(shirt, (x, y) => hemY - y, 9, 0.02);
+    trim(shirt, (x, y, z) => Math.min(u(x, y) - sl, dT(x, y, z) - 0.02), 9, 0.02);
+    trim(shirt, gNeck, 9, 0.03);
+    // 插肩袖的斜線：領口 → 腋下
+    const Nx = 0.034 * k * d.nw,
+      Ny = d.neckY + 0.002,
+      Ax = d.armX * 0.93,
+      Ay = d.jY - 0.072 * k,
+      LL = Math.hypot(Ax - Nx, Ay - Ny),
+      rag = (x, y) => ((Ax - Nx) * (y - Ny) - (Ay - Ny) * (Math.abs(x) - Nx)) / LL;
+    let pal;
+    if (!O) {
+      cut(shirt, 0, 1, (x, y) => rag(x, y));
+      cut(shirt, 0, 2, (x, y) => hemY + 0.0195 - y); // 下襬車線
+      cut(shirt, 2, 0, (x, y) => hemY + 0.0165 - y);
+      // 袖子外側的白線（從肩膀到袖口）
+      const vv = (x, y) => (Math.abs(x) - J[0]) * -ad[1] + (y - J[1]) * ad[0];
+      for (let t = 0; t < shirt.R.length; t++) {
+        if (shirt.R[t] !== 1) continue;
+        let x = 0,
+          y = 0,
+          m = 0;
+        for (let q = 0; q < 3; q++) {
+          const i = shirt.I[t * 3 + q] * 3;
+          x += shirt.P[i] / 3;
+          y += shirt.P[i + 1] / 3;
+          m += (Math.sign(shirt.P[i]) * shirt.N[i] * -ad[1] + shirt.N[i + 1] * ad[0]) / 3;
+        }
+        if (vv(x, y) > 0.012 * k && u(x, y) > -0.02 * k && m > 0.4) shirt.R[t] = 4;
+      }
+      cut(shirt, 4, 5, (x, y, z) => z + 0.0132 * k);
+      cut(shirt, 5, 1, (x, y, z) => z - 0.0012 * k);
+      shirt.R = shirt.R.map((r) => (r === 4 ? 1 : r));
+      cut(shirt, 1, 3, (x, y) => u(x, y) - (sl - 0.0175));
+      cut(shirt, 3, 1, (x, y) => u(x, y) - (sl - 0.0145));
+      pal = [UNI.shirt, UNI.green, shadeHex(UNI.shirt, 0.86), shadeHex(UNI.green, 0.78), null, UNI.stripe, null, null, null, shadeHex(UNI.shirt, 0.42)];
+    } else {
+      pal = [O.shirt, O.shirt, shadeHex(O.shirt, 0.8), O.trim || O.shirt, null, null, null, null, null, shadeHex(O.shirt, 0.42)];
+      if (O.raglan && O.trim) {
+        cut(shirt, 0, 3, (x, y) => rag(x, y) + 0.0035);
+        cut(shirt, 3, 1, (x, y) => rag(x, y) - 0.0035);
+      }
+      cut(shirt, 0, 2, (x, y) => hemY + 0.0205 - y);
+      cut(shirt, 2, 0, (x, y) => hemY + 0.0175 - y);
+      const sr = O.raglan && O.trim ? 1 : 0;
+      cut(shirt, sr, O.trim ? 3 : 2, (x, y, z) => Math.min(u(x, y) - (sl - (O.trim ? 0.011 : 0.018)), dT(x, y, z) - 0.015));
+      if (!O.trim) cut(shirt, 2, 0, (x, y, z) => Math.min(u(x, y) - (sl - 0.0155), dT(x, y, z) - 0.015));
+    }
+
+    // --- 褲子 ---
+    const cY = d.crotchY,
+      LW = c.legW || 1,
+      thR = H * 0.044 * (0.7 + 0.3 * bulk) * LW,
+      knR = H * 0.03 * (0.7 + 0.3 * bulk) * LW,
+      cfR = H * 0.0325 * (0.7 + 0.3 * bulk) * LW,
+      anR = H * 0.0195 * (0.8 + 0.2 * bulk) * LW,
+      long = !!(O && O.long),
+      hY = long ? d.ankleY + 0.03 : H * (O && O.shortLen ? O.shortLen : 0.388),
+      pel = sdColumn([
+        [cY - 0.045 * k, X * 0.86, Z * 0.95, -0.004],
+        [cY + 0.02 * k, X * (1.0 + 0.04 * fem), Z * 1.06, -0.005],
+        [H * 0.52, X * 1.0, Z * 1.05, -0.004],
+        [H * 0.62, X * 0.9, Z * 0.94, -0.002],
+      ]),
+      lx = d.hipX + (long ? 0.002 : 0.007) * k,
+      legT = long
+        ? (() => {
+            const g = sdColumn([
+              [hY - 0.08, anR * 2.0, anR * 2.08, -0.006],
+              [lerp(hY, d.kneeY, 0.5), lerp(anR * 2.02, knR * 1.45, 0.5), lerp(anR * 2.1, knR * 1.52, 0.5), -0.003],
+              [d.kneeY, knR * 1.45, knR * 1.52, 0.003],
+              [lerp(d.kneeY, cY, 0.55), thR * 1.08, thR * 1.14, 0.001],
+              [cY + 0.05 * k, thR * 1.24, thR * 1.24, -0.003],
+            ]);
+            return (x, y, z) => g(x - d.hipX * (1 + 0.05 * smooth(d.kneeY, cY, y)), y, z);
+          })()
+        : sdCone([d.hipX * 1.02, cY + 0.03 * k, -0.002], [lx, hY - 0.075, 0], thR * 1.26, thR * 1.46),
+      pantsO = (x, y, z) => {
+        const ax = Math.abs(x);
+        let p = smax(smax(pel(x, y, z), cY - 0.03 * k - y, 0.03), y - H * 0.6, 0.01),
+          l = legT(ax, y, z);
+        if (long) l = smax(l, y - cY - 0.09 * k, 0.02);
+        l = smax(l, 0.0035 - ax, 0.012);
+        let v = smin(p, l, 0.03 * k);
+        // 上衣蓋住的那一段一定在上衣裡面，不會從側邊露出來
+        if (y > hemY - 0.012) v = Math.max(v, torso(x, y, z) + 0.011 * smooth(hemY - 0.012, hemY + 0.012, y));
+        return smax(v, hY - 0.034 - y, 0.004);
+      },
+      pantsF = (x, y, z) => smax(pantsO(x, y, z), hY - y, 0.006),
+      pFold = (x, y, z) => {
+        const ax = Math.abs(x),
+          t = z * 14 + (x > 0 ? 0 : 2);
+        if (!long) return 0.0013 * smooth(cY + 0.03, cY - 0.05, y) * Math.sin(ax * 60 + z * 44 + y * 12) + 0.0012 * gauss(y - cY, 0.03) * Math.sin((y - ax) * 90);
+        return 0.0022 * gauss(y - d.kneeY, 0.07) * Math.sin(y * 66 + t) + 0.0028 * gauss(y - (hY + 0.05), 0.05) * Math.sin(y * 84 + t) + 0.0013 * gauss(y - cY, 0.05) * Math.sin((y - ax) * 80);
+      },
+      pw = X * 1.12 + (long ? 0.05 : 0.075),
+      pants = sdMesh((x, y, z) => pantsO(x, y, z) + pFold(x, y, z), [-pw, hY - 0.05, -Z * 1.2 - 0.035, pw, H * 0.61, Z * 1.2 + 0.035], (long ? 0.023 : 0.021) * Math.sqrt(k));
+    trim(pants, (x, y) => hY - y, 9, 0.02);
+    // 上衣裡面看不到的那一段不用畫
+    cut(pants, null, 98, (x, y) => y - (hemY + 0.05 * k));
+    {
+      const I2 = [],
+        R2 = [];
+      pants.R.forEach((q, t) => q !== 98 && (I2.push(pants.I[t * 3], pants.I[t * 3 + 1], pants.I[t * 3 + 2]), R2.push(q)));
+      pants.I = I2;
+      pants.R = R2;
+    }
+    const pc = O ? O.pants : UNI.green,
+      stripe = O ? O.pantsStripe : UNI.stripe,
+      sw = O ? 0.0055 : 0.0105;
+    // 外側白線：先把外側的三角形挑出來再切
+    if (stripe) {
+      for (let t = 0; t < pants.R.length; t++) {
+        let mx = 0,
+          mn = 0;
+        for (let q = 0; q < 3; q++) (mx += pants.P[pants.I[t * 3 + q] * 3] / 3), (mn += pants.N[pants.I[t * 3 + q] * 3] / 3);
+        if (pants.R[t] === 0 && mn * Math.sign(mx) > 0.35 && Math.abs(mx) > d.hipX) pants.R[t] = 5;
+      }
+      const zc = -0.004;
+      cut(pants, 5, 6, (x, y, z) => z - zc + sw);
+      cut(pants, 6, 5, (x, y, z) => z - zc - sw);
+    }
+    cut(pants, 0, 7, (x, y) => hY + 0.0165 - y);
+    cut(pants, 7, 0, (x, y) => hY + 0.0135 - y);
+    const pPal = [pc, pc, pc, pc, pc, pc, stripe || pc, shadeHex(pc, 0.8), null, shadeHex(pc, 0.4)];
+
+    // --- 環境遮蔽：腋下、下襬裡面、下巴下面、兩腿之間會自然暗一點 ---
+    const hb = [0, d.chinY + d.headH / 2, 0],
+      hp = Object.assign({ w: 0.158, h: 0.225, d: 0.19 }, c.head || {}),
+      headO = sdEll(hb, [(hp.w * d.headS) / 2, d.headH / 2, (hp.d * d.headS) / 2]),
+      legO = sdCone([d.hipX, cY, 0], [d.hipX, 0.02, 0], thR, anR),
+      occ = (x, y, z) => Math.min(shirtF(x, y, z), pantsF(x, y, z), headO(x, y, z), legO(Math.abs(x), y, z)),
+      ao = (x, y, z, nx, ny, nz) => {
+        let s = 0;
+        for (const [q, w] of [[0.018, 0.34], [0.045, 0.36], [0.09, 0.3]]) s += w * clamp((q - occ(x + nx * q, y + ny * q, z + nz * q)) / q, 0, 1.2);
+        return 1 - 0.46 * clamp(s, 0, 1);
+      },
+      aoS = (x, y, z, nx, ny, nz) => ao(x, y, z, nx, ny, nz) * (ny < -0.75 ? 0.62 : 1); // 袖口、褲管裡面
+
+    // --- 權重 ---
+    const spineW = (y) => smooth(d.waistY - 0.06 * k, d.waistY + 0.1 * k, y),
+      wShirt = (x, y, z) => {
+        const n = x > 0 ? "L" : "R",
+          t = clamp(0.5 + (dT(x, y, z) - dS(x, y, z)) / (0.075 * k), 0, 1),
+          a = t * t * (3 - 2 * t) * smooth(-0.045 * k, 0.05 * k, u(x, y)),
+          s = spineW(y);
+        return [["arm" + n, a], ["chest", (1 - a) * s], ["body", (1 - a) * (1 - s)]];
+      },
+      wPants = (x, y, z) => {
+        const n = x > 0 ? "L" : "R",
+          a = smooth(cY + 0.07 * k, cY - 0.035 * k, y) * smooth(0.0, 0.025, Math.abs(x) + 0.004),
+          sh = long ? smooth(d.kneeY + 0.06, d.kneeY - 0.06, y) : 0,
+          s = spineW(y) * 0.5;
+        return [["leg" + n, a * (1 - sh)], ["shin" + n, a * sh], ["chest", (1 - a) * s], ["body", (1 - a) * (1 - s)]];
+      };
+    push(shirt, pal, wShirt, { shade: aoS });
+    push(pants, pPal, wPants, { shade: aoS });
+
+    mark('衣褲');
+    // --- 領口 ---
+    const collarD = (() => {
+        // 羅紋領：沿著剪好的領口一圈，略寬的橢圓截面
+        const rr = crr * 1.1,
+          NA = 36,
+          NB = 8,
+          P2 = [],
+          I2 = [];
+        for (let i = 0; i < NA; i++) {
+          const a = (i / NA) * TAU2,
+            z = Math.cos(a) * rr * 0.98 - 0.003;
+          for (let j = 0; j < NB; j++) {
+            const b = (j / NB) * TAU2,
+              o = Math.cos(b) * 0.0062 * Math.sqrt(k),
+              up = Math.sin(b) * 0.0098 * Math.sqrt(k);
+            P2.push(Math.sin(a) * (rr + o - up * 0.22), d.neckY - tiltN * z + up + 0.0025, z + Math.cos(a) * (o - up * 0.22));
+          }
+        }
+        for (let i = 0; i < NA; i++)
+          for (let j = 0; j < NB; j++) {
+            const a = i * NB + j,
+              b = ((i + 1) % NA) * NB + j,
+              j2 = (j + 1) % NB;
+            I2.push(a, b, i * NB + j2, b, ((i + 1) % NA) * NB + j2, i * NB + j2);
+          }
+        return toD(geom(P2, I2));
+      })(),
+      stat = (n) => () => [[n, 1]];
+    if (!(O && O.collar === "polo")) push(collarD, [O ? shadeHex(O.shirt, 0.86) : UNI.green], stat("chest"), { ol: 0.002, shade: ao });
+    // --- 脖子 ---
+    const nr = H * 0.0262 * d.nw * (kid ? 0.98 : 1.04),
+      nk = weldSeam(ringTube([{ y: d.neckY - 0.05 * k, rx: nr * 1.35, rz: nr * 1.3, cz: -0.004 }, { y: d.neckY, rx: nr * 1.12, rz: nr * 1.1, cz: -0.004 }, { y: (d.neckY + d.chinY) / 2 + 0.01, rx: nr, rz: nr * 1.02, cz: -0.002 }, { y: d.chinY + 0.05 * k, rx: nr * 1.02, rz: nr * 1.04, cz: -0.004 }], 20, { smooth: 3 }), 20, 10);
+    push(toD(nk), [c.skin], (x, y) => { const t = smooth(d.neckY, d.chinY + 0.03, y); return [["head", t], ["chest", 1 - t]]; }, { skin: 1, ol: 0.002, shade: (x, y, z, a, b, e) => ao(x, y, z, a, b, e) * (1 - 0.2 * smooth(d.chinY - 0.03 * k, d.chinY + 0.02, y)) });
+
+    // --- 手臂、手 ---
+    const uaR = H * 0.0245 * (0.65 + 0.35 * bulk) * (c.armW || 1),
+      elR = H * 0.0192 * (0.65 + 0.35 * bulk) * (c.armW || 1),
+      wrR = H * 0.0152 * (0.75 + 0.25 * bulk) * Math.sqrt(c.armW || 1),
+      U = d.uaL,
+      F = d.faL,
+      hD = unitHand();
+    for (const [n, s] of [["R", -1], ["L", 1]]) {
+      const g = weldSeam(
+          ringTube(
+            [
+              { y: -U - F - 0.004, rx: wrR * 0.86, rz: wrR * 1.1 },
+              { y: -U - F * 0.82, rx: wrR * 0.94, rz: wrR * 1.12 },
+              { y: -U - F * 0.5, rx: elR * 0.95, rz: elR * 1.04 },
+              { y: -U - F * 0.2, rx: elR * 1.13, rz: elR * 1.13 },
+              { y: -U - 0.004, rx: elR * 0.99, rz: elR * 1.06, cz: -0.0015 },
+              { y: -U * 0.84, rx: elR * 1.02, rz: elR * 1.12 },
+              { y: -U * 0.5, rx: uaR * 0.98, rz: uaR * 1.08, cz: 0.001 },
+              { y: -U * 0.33, rx: uaR * 0.8, rz: uaR * 0.86 }, // 藏在袖子裡的部分收細，手舉起來時才不會從腋下露出來
+              { y: -U * 0.27, rx: uaR * 0.45, rz: uaR * 0.5 },
+            ],
+            16,
+            { capTop: true, smooth: 2 },
+          ),
+          16,
+          15,
+        ),
+        A = inBody("arm" + n),
+        inv = A.clone().invert(),
+        v = V(0, 0, 0),
+        wa = (x, y, z) => {
+          v.set(x, y, z).applyMatrix4(inv);
+          const e = smooth(-U + 0.045 * k, -U - 0.045 * k, v.y),
+            h = smooth(-U - F + 0.022 * k, -U - F - 0.016 * k, v.y);
+          return [["arm" + n, 1 - e], ["fore" + n, e * (1 - h * 0.5)], ["hand" + n, e * h * 0.5]];
+        };
+      const slOpen = sl;
+      push(toD(g, A), [c.skin], wa, { skin: 1, ol: 0.003, shade: (x, y, z) => { v.set(x, y, z).applyMatrix4(inv); return 1 - 0.34 * smooth(-slOpen - 0.045 * k, -slOpen, v.y); } });
+      // 手
+      const hM = inBody("hand" + n).multiply(new T.Matrix4().makeScale(s * d.hl * (0.86 + 0.14 * bulk), d.hl, d.hl * (0.86 + 0.14 * bulk))),
+        q = { P: [], N: [], I: s > 0 ? hD.I : [], R: hD.R },
+        nm = new T.Matrix3().getNormalMatrix(hM);
+      for (let i = 0; i < hD.P.length; i += 3) {
+        v.set(hD.P[i], hD.P[i + 1], hD.P[i + 2]).applyMatrix4(hM);
+        q.P.push(v.x, v.y, v.z);
+        v.set(hD.N[i], hD.N[i + 1], hD.N[i + 2]).applyMatrix3(nm).normalize();
+        q.N.push(v.x, v.y, v.z);
+      }
+      if (s < 0) for (let i = 0; i < hD.I.length; i += 3) q.I.push(hD.I[i], hD.I[i + 2], hD.I[i + 1]);
+      const fingerShade = (x, y, z, a, b, e, r) => 1;
+      push(q, [c.skin], (x, y, z, i) => {
+        const w = hD.W[i],
+          yy = hD.P[i * 3 + 1],
+          fo = smooth(-0.02, 0.1, yy) * (w.h || 0);
+        return [["hand" + n, (w.h || 0) - fo], ["fore" + n, fo], ["i1" + n, w.i1 || 0], ["i2" + n, w.i2 || 0], ["g1" + n, w.g1 || 0], ["g2" + n, w.g2 || 0], ["th" + n, w.th || 0]];
+      }, { ol: 0.0022, shade: fingerShade });
+    }
+
+    mark('頸臂手');
+    // --- 腿、襪子、鞋子 ---
+    const hip = cY + 0.02,
+      kY = d.kneeY - hip,
+      aY = d.ankleY - hip,
+      shoe = unitShoe(),
+      L = d.shoeL,
+      sc = c.shoe,
+      lace = [];
+    for (const [n, s] of [["R", -1], ["L", 1]]) {
+      const wl = (x, y) => {
+        const t = smooth(d.kneeY + 0.05 * k, d.kneeY - 0.05 * k, y),
+          f = smooth(d.ankleY + 0.03 * k, d.ankleY - 0.012 * k, y);
+        return [["leg" + n, 1 - t], ["shin" + n, t * (1 - f)], ["foot" + n, t * f]];
+      };
+      const A = new T.Matrix4().makeTranslation(s * d.hipX, hip, 0);
+      if (!long) {
+        const g = weldSeam(
+          ringTube(
+            [
+              { y: aY - 0.012, rx: anR, rz: anR * 1.04, cz: -0.002 },
+              { y: aY + (kY - aY) * 0.24, rx: cfR * 0.76, rz: cfR * 0.84, cz: -0.003 },
+              { y: aY + (kY - aY) * 0.62, rx: cfR * 1.05, rz: cfR * 1.16, cz: -0.0075 },
+              { y: aY + (kY - aY) * 0.86, rx: knR * 0.97, rz: knR * 1.06, cz: -0.003 },
+              { y: kY, rx: knR * 1.0, rz: knR * 1.08, cz: 0.003 },
+              { y: kY * 0.8, rx: knR * 1.06, rz: knR * 1.12, cz: 0.001 },
+              { y: kY * 0.45, rx: thR * 0.9, rz: thR * 0.98 },
+              { y: kY * 0.12, rx: thR * 1.0, rz: thR * 1.02 },
+            ],
+            18,
+            { capTop: true, smooth: 2 },
+          ),
+          18,
+          15,
+        );
+        push(toD(g, A), [c.skin], wl, { skin: 1, ol: 0.003, shade: (x, y, z) => (1 - 0.36 * smooth(hY - 0.05 * k, hY, y)) * (1 - 0.08 * gauss(y - d.kneeY + 0.035 * k, 0.012) * smooth(0, 0.02, z)) });
+        // 長襪：學生黑襪到膝下、兩條白線；老師依設定
+        const top = O ? aY * 1 + (kY - aY) * (1 - (O.sockH || 0.7)) : kY + (aY - kY) * 0.17,
+          sg = weldSeam(
+            ringTube(
+              [
+                { y: aY - 0.02, rx: anR * 1.17, rz: anR * 1.22, cz: -0.002 },
+                { y: aY + (kY - aY) * 0.24, rx: cfR * 0.76 * 1.12, rz: cfR * 0.84 * 1.12, cz: -0.003 },
+                ...(O ? [] : [{ y: aY + (kY - aY) * 0.62, rx: cfR * 1.05 * 1.085, rz: cfR * 1.16 * 1.085, cz: -0.0075 }]),
+                { y: top - 0.005, rx: (O ? cfR * 0.92 : knR * 1.1), rz: (O ? cfR * 1.0 : knR * 1.2), cz: -0.003 },
+                { y: top, rx: (O ? cfR * 0.9 : knR * 1.05), rz: (O ? cfR * 0.98 : knR * 1.15), cz: -0.003, capH: 0 },
+              ],
+              18,
+              { capTop: true, smooth: 2 },
+            ),
+            18,
+            O ? 7 : 9,
+          ),
+          sk = toD(sg, A),
+          yt = hip + top;
+        cut(sk, 0, 2, (x, y) => y - (yt - (O ? 0.022 : 0.05)));
+        if (!O) {
+          // 兩條白線：由下往上依序切
+          [0.036, 0.0285, 0.0205, 0.013].forEach((q, i) => cut(sk, i ? 2 + i : 2, 3 + i, (x, y) => y - (yt - q)));
+        }
+        const sc0 = O ? O.sock || 0xf2f2f0 : UNI.sock;
+        const s1 = O ? shadeHex(sc0, 0.9) : shadeHex(sc0, 1.35);
+        push(sk, [sc0, UNI.stripe, s1, UNI.stripe, s1, UNI.stripe, s1], wl, { ol: 0.0028 });
+      } else {
+        // 長褲：褲管裡只露出一小段襪子
+        const g = ringTube([{ y: aY - 0.02, rx: anR * 1.15, rz: anR * 1.2 }, { y: aY + 0.06, rx: anR * 1.2, rz: anR * 1.25 }], 16);
+        push(toD(g, A), [0xe9e9e6], wl, { ol: 0.002 });
+      }
+      // 鞋子
+      const FM = new T.Matrix4().makeTranslation(s * d.hipX, -SOLE, 0).multiply(new T.Matrix4().makeScale(s * L, L, L)),
+        nm = new T.Matrix3().getNormalMatrix(FM),
+        v = V(0, 0, 0),
+        q = { P: [], N: [], I: [], R: shoe.R };
+      for (let i = 0; i < shoe.P.length; i += 3) {
+        v.set(shoe.P[i], shoe.P[i + 1], shoe.P[i + 2]).applyMatrix4(FM);
+        q.P.push(v.x, v.y, v.z);
+        v.set(shoe.N[i], shoe.N[i + 1], shoe.N[i + 2]).applyMatrix3(nm).normalize();
+        q.N.push(v.x, v.y, v.z);
+      }
+      for (let i = 0; i < shoe.I.length; i += 3) s > 0 ? q.I.push(shoe.I[i], shoe.I[i + 1], shoe.I[i + 2]) : q.I.push(shoe.I[i], shoe.I[i + 2], shoe.I[i + 1]);
+      push(q, [sc.main, sc.sole, 0x2f2c2c, shadeHex(sc.main, 0.84), sc.accent || sc.main, shadeHex(sc.main, 0.93), shadeHex(sc.sole, 0.86)], stat("foot" + n), { ol: 0.003, shade: (x, y, z, a, b, e, r) => (r === 1 || r === 6 ? 1 : 1 - 0.16 * smooth(0.034, 0.018, y + SOLE)) });
+      // 鞋帶：貼著鞋面的四條，最上面一個小蝴蝶結
+      const top = (x, z) => march(shoe.f, V(x, 0.6, z), V(0, -1, 0), 0.6);
+      const lp = [];
+      for (let i = 0; i < 4; i++) {
+        const z = 0.13 + i * 0.072,
+          pts = [];
+        for (let j = 0; j <= 6; j++) {
+          const x = lerp(-0.082, 0.082, j / 6),
+            p = top(x, z + (i % 2 ? 0.018 : -0.018) * (j / 3 - 1));
+          pts.push(p.add(V(0, 0.007, 0)).applyMatrix4(FM));
+        }
+        lp.push(pts);
+      }
+      const kn = top(0, 0.185).add(V(0, 0.018, 0));
+      for (const e of [-1, 1]) {
+        lp.push([kn.clone(), kn.clone().add(V(e * 0.05, 0.014, 0.012)), kn.clone().add(V(e * 0.096, -0.014, 0.034)), kn.clone().add(V(e * 0.055, -0.012, 0.03)), kn.clone()].map((p) => p.applyMatrix4(FM)));
+      }
+      for (const pts of lp) push(toD(sweep(pts, () => [0.0036 * k, 0.0022 * k], V(0, 1, 0), 6)), [sc.lace || 0xf2f2f2], stat("foot" + n), { ol: 0 });
+    }
+
+    mark('腿鞋');
+    // --- 頭、頭髮 ---
+    const head = buildHead(c);
+    B.head.add(head);
+    Object.assign(B.head.userData, head.userData);
+    const hairG = new T.Group();
+    head.add(hairG);
+    B.head.userData.hair = hairG;
+    HAIR[c.hairStyle](hairG, head.userData.fn, c, { hp: head.userData.hp, shoulderY: (d.shY - (d.chinY + d.headH / 2)) / d.headS });
+    if (c.glasses) glasses(head, c);
+
+    mark('做頭髮');
+    // --- 配件 ---
+    const R = {
+      H, d, root, B, body: B.chest, head: B.head, hands: [B.handR, B.handL], items: [B.itR, B.itL, B.itC], fores: [B.foreR, B.foreL], arms: [B.armR, B.armL],
+      shY: d.shY, jY: d.jY, chinY: d.chinY, waistY: d.waistY, chest: { rx: d.rx, rz: d.rz }, f: shirtF,
+      // 衣服表面上的點：高度 y、角度 a（0＝正前方，π/2＝人物左邊），往外 off
+      on: (y, a, off = 0) => {
+        const dir = V(Math.sin(a), 0, Math.cos(a)),
+          p = march(shirtF, V(dir.x * 0.42, y, dir.z * 0.42 - 0.003), dir.clone().negate(), 0.42),
+          n = gradOf(shirtF, p);
+        return { p: p.addScaledVector(n, off), n };
+      },
+      // 從身體裡一點 (x, y, z) 往外（φ：0＝正前、π/2＝正上、π＝正後）找衣服表面
+      arc: (x, y, z, ph, off = 0) => {
+        const dir = V(0, Math.sin(ph), Math.cos(ph)),
+          p = march(shirtF, V(x, y + dir.y * 0.36, z + dir.z * 0.36), dir.clone().negate(), 0.36),
+          n = gradOf(shirtF, p);
+        return { p: p.addScaledVector(n, off), n };
+      },
+      // 從上往下落在肩膀上的點
+      top: (x, z, off = 0) => {
+        const p = march(shirtF, V(x, d.neckY + 0.12, z), V(0, -1, 0), 0.4),
+          n = gradOf(shirtF, p);
+        return { p: p.addScaledVector(n, off), n };
+      },
+    };
+    root.updateMatrixWorld(true);
     // 左胸校徽與名牌（貼在衣服表面）
     if (c.emblem) {
-      const em = new T.Mesh(slab([[-0.018, -0.018], [0.018, -0.018], [0.018, 0.018], [-0.018, 0.018]], 0.001), new T.MeshBasicMaterial({ map: c.emblem, transparent: true }));
-      const yE = H * 0.74;
-      em.position.set(chest.rx * 0.45, yE, chest.rz * 1.02 - 0.004 + 0.002);
-      body.add(em);
-      const tag = new T.Mesh(slab([[-0.024, -0.007], [0.024, -0.007], [0.024, 0.007], [-0.024, 0.007]], 0.001), mat(0xffffff));
-      tag.position.set(chest.rx * 0.45, yE + 0.03, chest.rz * 1.02 - 0.004 + 0.002);
-      body.add(tag);
+      const e = R.on(d.jY - 0.078 * k, 0.5, 0.0022),
+        em = new T.Mesh(new T.PlaneGeometry(0.04 * k, 0.04 * k), new T.MeshLambertMaterial({ map: c.emblem, transparent: true, depthWrite: false }));
+      em.position.copy(e.p);
+      em.lookAt(e.p.clone().add(e.n));
+      em.userData.keep = true;
+      em.renderOrder = 2;
+      R.body.add(em);
+      const tp = R.on(d.jY - 0.044 * k, 0.47, 0.001),
+        tag = new T.Mesh(slab(roundRect(0.05 * k, 0.0145 * k, 0.003), 0.0024), mat(0xffffff));
+      tag.position.copy(tp.p);
+      tag.lookAt(tp.p.clone().add(tp.n));
+      R.body.add(tag);
     }
-    // v3.2.0：右胸徽章（自由活動換的造型，一個小圓章）
+    // 右胸徽章（自由活動換的造型，一個小圓章）
     if (c.badge) {
       const cv = document.createElement("canvas");
       cv.width = cv.height = 128;
@@ -36937,287 +39700,1039 @@ function CharKit(T) {
       g.textBaseline = "middle";
       g.fillText(c.badge, 64, 70);
       const bt = new T.CanvasTexture(cv);
-      if ("colorSpace" in bt) bt.colorSpace = "srgb";
-      const bd = new T.Mesh(new T.CircleGeometry(0.03, 20), new T.MeshBasicMaterial({ map: bt, transparent: true }));
-      bd.position.set(-chest.rx * 0.45, H * 0.745, chest.rz * 1.02 - 0.004 + 0.004);
+      bt.colorSpace = "srgb";
+      const e = R.on(d.jY - 0.07 * k, -0.5, 0.006),
+        bd = new T.Mesh(new T.CircleGeometry(0.028 * k, 24), new T.MeshLambertMaterial({ map: bt, transparent: true }));
+      bd.position.copy(e.p);
+      bd.lookAt(e.p.clone().add(e.n));
       bd.userData.keep = true;
-      body.add(bd);
+      R.body.add(bd);
     }
-    // --- 短褲（綠色、側面白線） ---
-    const waistY = H * 0.585;
-    const shorts = mesh(
-      ringTube(
-        [
-          ...(O ? [] : [{ y: crotchY - 0.085, rx: chest.rx * 0.42, rz: chest.rz * 0.98, cz: -0.004 }, { y: crotchY - 0.06, rx: chest.rx * 0.5, rz: chest.rz * 1.02, cz: -0.004 }, { y: crotchY - 0.03, rx: chest.rx * 0.8, rz: chest.rz * 1.035, cz: -0.004 }]),
-          { y: crotchY - 0.01, rx: chest.rx * 1.0, rz: chest.rz * 1.04, cz: -0.004 },
-          { y: H * 0.5 - 0.015, rx: chest.rx * 1.04, rz: chest.rz * 1.07, cz: -0.004 },
-          { y: H * 0.5 + 0.012, rx: chest.rx * 1.055, rz: chest.rz * 1.085, cz: -0.004 },
-          { y: waistY, rx: chest.rx * 0.94, rz: chest.rz * 0.96, cz: -0.004 },
-        ],
-        48,
-        { capBottom: true, uv: true, smooth: O ? 0 : 2 },
-      ),
-      O ? mat(O.pants) : texMat((a) => (Math.abs(Math.cos(a)) < 0.05 ? UNI.stripe : UNI.green), 256, 16),
-      O ? 0.004 : 0,
-    );
-    body.add(shorts);
-    // --- 腿（大腿、膝、小腿、腳）；腿根在 (±hipX, crotchY+0.02) ---
-    const legs = [],
-      shins = [],
-      feet = [];
-    const LW = c.legW || 1,
-      thighR = H * 0.044 * bulk * LW,
-      kneeR = H * 0.03 * bulk * LW,
-      calfR = H * 0.032 * bulk * LW,
-      ankR = H * 0.019 * bulk * LW;
+    if (O && O.collar === "polo") polo(R, c, O, k);
+    for (const a of c.acc || []) ACC[a] && ACC[a](R, c);
+
+    // --- 把掛在骨頭上的零件（頭、頭髮、配件）併進同一個網格 ---
+    root.updateMatrixWorld(true);
+    const keeps = [],
+      toBody = B.lift.matrixWorld.clone().invert();
+    const boneSet = new Map(BONES.map((n) => [B[n], n]));
+    const walk = (o, bone) => {
+      for (const ch of [...o.children]) {
+        if (boneSet.has(ch)) {
+          walk(ch, boneSet.get(ch));
+          continue;
+        }
+        if (ch.isMesh && !ch.userData.outline) {
+          const m = ch.material,
+            solid = !ch.userData.keep && ch.visible && ch.geometry.index && m.isMeshLambertMaterial && !m.map && !m.transparent;
+          if (solid) {
+            const X4 = toBody.clone().multiply(ch.matrixWorld),
+              D = toD(ch.geometry, X4),
+              ca = m.vertexColors ? ch.geometry.attributes.color : null,
+              cc = [m.color.r, m.color.g, m.color.b],
+              ol = ch.children.find((q) => q.userData.outline),
+              flip = X4.determinant() < 0,
+              b0 = M.P.length / 3,
+              n = D.P.length / 3,
+              w = ol ? (ol.userData.w || 0.003) * Math.cbrt(Math.abs(X4.determinant())) : 0;
+            for (let i = 0; i < n; i++) {
+              M.P.push(D.P[i * 3], D.P[i * 3 + 1] + SOLE, D.P[i * 3 + 2]);
+              M.N.push(D.N[i * 3], D.N[i * 3 + 1], D.N[i * 3 + 2]);
+              ca ? M.C.push(ca.getX(i), ca.getY(i), ca.getZ(i)) : M.C.push(...cc);
+              M.J.push(BID[bone], 0, 0, 0);
+              M.W.push(1, 0, 0, 0);
+              M.O.push(w);
+              M.L.push(bone === "head" ? 2 : 3);
+            }
+            for (let i = 0; i < D.I.length; i += 3) flip ? M.I.push(D.I[i] + b0, D.I[i + 2] + b0, D.I[i + 1] + b0) : M.I.push(D.I[i] + b0, D.I[i + 1] + b0, D.I[i + 2] + b0);
+          } else keeps.push({ bone, m: ch, X: B[bone].matrixWorld.clone().invert().multiply(ch.matrixWorld), face: ch === head.userData.face.eyes ? "eyes" : ch === head.userData.face.mouth ? "mouth" : null });
+        }
+        walk(ch, bone);
+      }
+    };
+    walk(B.body, "body");
+    mark('併入頭髮配件');
+    // --- 完成幾何 ---
+    const nV = M.P.length / 3,
+      sph = new T.Sphere(V(0, H * 0.55, 0), H * 0.95),
+      lods = [0, 0.0205, 0.046].map((cell, q) => packGeo(cell ? cluster(M, cell) : M, sph, q < 2));
+    const inv = BONES.map((n) => B[n].matrixWorld.clone().invert());
+    const out = {
+      c, d, lods, g: lods[0].g, og: lods[0].og, inv, keeps, rel,
+      headData: { fn: head.userData.fn, hp: head.userData.hp, earL: head.userData.earL, earR: head.userData.earR, W: head.userData.face.W, Hh: head.userData.face.H },
+      tris: M.I.length / 3,
+      stat: STAT,
+      verts: nV,
+    };
+    PREFAB.set(key, out);
+    return out;
+  }
+
+  // ---------- 配件（掛在骨頭上，最後會併進人物的網格） ----------
+  function glasses(head, c) {
+    const fn = head.userData.fn,
+      hp = head.userData.hp,
+      g = new T.Group(),
+      m = mat(c.glasses.color),
+      W = c.glasses.w || 0.042,
+      Hh = c.glasses.h || 0.032,
+      bar = c.glasses.bar || 0.005,
+      out = roundRect(W, Hh, Hh * (c.glasses.round || 0.42), 8),
+      inn = roundRect(W - bar * 2, Hh - bar * 2, Math.max(0.002, Hh * (c.glasses.round || 0.42) - bar), 8);
+    const lensZ = [];
     for (const s of [-1, 1]) {
-      const L = new T.Group();
-      L.position.set(s * hipX, crotchY + 0.02, 0);
-      body.add(L);
-      const kY = kneeY - (crotchY + 0.02);
-      // 大腿（被褲管蓋住的上段也做，避免抬腿時露空）
-      L.add(mesh(ringTube([{ y: kY, rx: kneeR, rz: kneeR * 1.02 }, { y: kY * 0.9, rx: kneeR, rz: kneeR * 1.03 }, { y: kY * 0.5, rx: thighR * 0.9, rz: thighR * 0.95 }, { y: 0.02, rx: thighR, rz: thighR }], 18, { smooth: 2 }), skin, 0.003));
-      // 褲管：寬鬆，蓋到大腿中段
-      const legHole = H * (O && O.shortLen ? O.shortLen : 0.39) - (crotchY + 0.02);
-      if (O && O.long) {
-        // 運動長褲：大腿段到膝蓋（膝關節群組另有小腿段）
-        const pm = O.pantsStripe ? texMat((a) => (Math.abs(Math.sin(a) - s) < 0.004 ? O.pantsStripe : O.pants), 512, 8) : mat(O.pants);
-        L.add(mesh(ringTube([{ y: kY - 0.01, rx: kneeR * 1.5, rz: kneeR * 1.5 }, { y: kY * 0.5, rx: thighR * 1.28, rz: thighR * 1.26 }, { y: 0.04, rx: thighR * 1.3, rz: thighR * 1.26 }], 32, { uv: true }), pm, 0.004));
-      } else
-      L.add(
-        mesh(
-          ringTube(
-            [
-              { y: legHole, rx: thighR * 1.38, rz: thighR * 1.33 },
-              { y: legHole * 0.4, rx: thighR * 1.31, rz: thighR * 1.29 },
-              { y: 0.04, rx: thighR * 1.25, rz: thighR * 1.22 },
-            ],
-            28,
-            { uv: true, smooth: 2 },
-          ),
-          O ? mat(O.pants) : texMat((a) => (Math.abs(Math.sin(a) - s) < 0.012 ? UNI.stripe : UNI.green), 256, 16),
-          0.004,
-        ),
-      );
-      // 小腿：膝關節群組
-      const K = new T.Group();
-      K.position.y = kY;
-      L.add(K);
-      // v3.0：膝蓋球，彎腿時大腿和小腿之間不會出現缺口
-      if (!(O && O.long)) K.add(mesh(ellip(kneeR * 0.965, kneeR * 1.0, kneeR * 0.985), skin));
-      const aY = ankleY - kneeY;
-      K.add(mesh(ringTube([{ y: aY, rx: ankR, rz: ankR }, { y: aY * 0.75, rx: calfR * 0.74, rz: calfR * 0.8, cz: -0.002 }, { y: aY * 0.36, rx: calfR * 1.04, rz: calfR * 1.12, cz: -0.006 }, { y: aY * 0.12, rx: kneeR, rz: kneeR * 1.02 }, { y: 0, rx: kneeR, rz: kneeR * 1.02 }], 18, { capTop: true, smooth: 2 }), skin, 0.003));
-      if (O && O.long) {
-        // 長褲小腿段：從膝蓋到腳踝，褲口略收
-        K.add(mesh(ringTube([{ y: aY + 0.008, rx: ankR * 1.8, rz: ankR * 1.9 }, { y: aY + 0.03, rx: ankR * 1.85, rz: ankR * 1.95 }, { y: aY * 0.55, rx: calfR * 1.35, rz: calfR * 1.38, cz: -0.004 }, { y: 0.02, rx: kneeR * 1.5, rz: kneeR * 1.5 }], 32, { uv: true }), O.pantsStripe ? texMat((a) => (Math.abs(Math.sin(a) - s) < 0.004 ? O.pantsStripe : O.pants), 512, 8) : mat(O.pants), 0.004));
+      const es = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, -0.02 + hp.eyeY),
+        f = new T.Mesh(frameRing(out, inn, 0.004), m);
+      face(f, es, 0.0145);
+      f.rotation.z = 0;
+      g.add(f);
+      lensZ.push(f.position.clone());
+      // 鏡片：很淡的反光
+      const lens = new T.Mesh(slab(inn.slice().reverse().map(([x, y]) => [x, y]).reverse(), 0.0006), mat(0xeaf4ff, { transparent: true, opacity: 0.12, depthWrite: false }));
+      lens.position.copy(f.position);
+      lens.rotation.copy(f.rotation);
+      lens.userData.keep = true;
+      lens.renderOrder = 5;
+      g.add(lens);
+      // 鏡腳：從鏡框外側往後沿頭側到耳朵上方，再往下勾
+      const ear = head.userData["ear" + (s > 0 ? "L" : "R")],
+        p0 = f.position.clone().add(V(s * (W / 2 - 0.002), Hh * 0.15, -0.004)),
+        pts = [],
+        nm = [];
+      for (let k = 0; k <= 10; k++) {
+        const t = k / 10,
+          q = p0.clone().lerp(ear.clone().add(V(-s * 0.002, 0.026, 0.0)), t);
+        const sp = surf(fn, Math.atan2(q.x, q.z), Math.asin(clamp(q.y / (hp.h / 2), -1, 1)));
+        const r = Math.max(q.clone().setY(0).length(), sp.p.clone().setY(0).length() + 0.004);
+        const horiz = q.clone().setY(0).normalize().multiplyScalar(r);
+        pts.push(V(horiz.x, q.y, horiz.z));
+        nm.push(V(0, 1, 0));
       }
-      // 黑色長襪（到膝下）＋兩條白線（老師：依設定的襪子顏色與長度）
-      const sockTop = O ? aY * (O.sockH || 0.7) : aY * 0.18;
-      if (!(O && O.long)) {
-      K.add(
-        mesh(
-          ringTube(
-            [
-              { y: aY - 0.005, rx: ankR * 1.14, rz: ankR * 1.14 },
-              ...(O ? [] : [{ y: aY * 0.75, rx: calfR * 0.74 * 1.13, rz: calfR * 0.8 * 1.13, cz: -0.002 }, { y: aY * 0.36, rx: calfR * 1.04 * 1.1, rz: calfR * 1.12 * 1.1, cz: -0.006 }]),
-              { y: sockTop, rx: (O ? calfR * 1.06 : kneeR * 1.12), rz: (O ? calfR * 1.08 : kneeR * 1.14), cz: O ? 0 : -0.002 },
-            ],
-            18,
-            {
-              smooth: O ? 0 : 2,
-              color: (i, a) => hex(UNI.sock),
-            },
-          ),
-          mat(O ? O.sock || 0xf2f2f0 : UNI.sock),
-          0.003,
-        ),
-      );
-      if (!O)
-      for (const k of [0, 1]) {
-        const st = new T.Mesh(new T.TorusGeometry(kneeR * 1.12, 0.0035, 4, 20), mat(UNI.stripe));
-        st.rotation.x = Math.PI / 2;
-        st.position.y = sockTop - 0.012 - k * 0.016;
-        K.add(st);
+      const back = pts[pts.length - 1];
+      pts.push(back.clone().add(V(0, -0.012, -0.012)), back.clone().add(V(0, -0.028, -0.014)));
+      nm.push(V(0, 1, 0), V(0, 1, 0));
+      g.add(new T.Mesh(strip(pts, nm, 0.003, 0.004), m));
+    }
+    const a = lensZ[0],
+      b = lensZ[1],
+      bpts = [],
+      bn = [];
+    for (let k = 0; k <= 6; k++) {
+      const t = k / 6,
+        q = a.clone().lerp(b, t);
+      q.y += Math.sin(t * Math.PI) * 0.004 + Hh * 0.1;
+      q.z += 0.002;
+      bpts.push(q);
+      bn.push(V(0, 0, 1));
+    }
+    g.add(new T.Mesh(strip(bpts.slice(1, -1), bn.slice(1, -1), 0.004, 0.003), m));
+    head.add(g);
+    return g;
+  }
+  // 成人 Polo 衫：翻領（貼著肩膀往外翻，前面兩個領尖）、領緣滾邊、前門襟與兩顆釦子
+  function polo(R, c, O, k) {
+    const d = R.d,
+      cr = 0.0425 * k * d.nw,
+      cm = mat(O.shirt),
+      tm = mat(O.trim || O.shirt),
+      a0 = 0.2,
+      NU = 44,
+      NW = 7,
+      P = [],
+      I = [],
+      edge = [],
+      en = [];
+    for (let i = 0; i <= NU; i++) {
+      const a = lerp(a0, Math.PI * 2 - a0, i / NU),
+        f = Math.min(a, Math.PI * 2 - a),
+        tipK = gauss(f - 0.44, 0.24),
+        r1 = cr * 0.98,
+        yTop = d.neckY + (0.021 + 0.013 * smooth(0.6, 2.4, f)) * k,
+        r2 = cr * 1.48 + 0.03 * k * tipK + 0.004,
+        ex = Math.sin(a) * r2,
+        ez = Math.cos(a) * r2 * 0.98 + 0.012 * tipK - 0.002,
+        e = R.top(ex, ez, 0.0065),
+        A = V(Math.sin(a) * r1, yTop, Math.cos(a) * r1 - 0.002),
+        O1 = V(Math.sin(a), 0, Math.cos(a));
+      if (e.p.y < d.neckY - 0.085 * k) e.p.y = d.neckY - 0.085 * k;
+      for (let j = 0; j <= NW; j++) {
+        const t = j / NW,
+          q = A.clone().lerp(e.p, t).addScaledVector(O1, 0.009 * Math.sin(Math.PI * Math.min(1, t * 1.15)));
+        q.y += 0.007 * Math.sin(Math.PI * t);
+        P.push(q.x, q.y, q.z);
+        if (j === NW) edge.push(q.clone()), en.push(e.n.clone());
       }
+    }
+    for (let i = 0; i < NU; i++)
+      for (let j = 0; j < NW; j++) {
+        const a = i * (NW + 1) + j,
+          b = a + NW + 1;
+        I.push(a, a + 1, b, b, a + 1, b + 1, a, b, a + 1, b, b + 1, a + 1);
       }
-      // 鞋子：鞋面（變形球）＋白色鞋底；腳踝群組
-      const F = new T.Group();
-      F.position.y = aY;
-      K.add(F);
-      const shoeL = H * 0.15,
-        shoeW = H * 0.058,
-        shoeH = H * 0.055;
-      const upper = mesh(
-        warpSphere((d) => {
-          // 鞋頭低、腳跟高；底部平
-          const fwd = d.z > 0 ? 1 : 0.72,
-            hz = shoeH * (0.62 + 0.5 * smooth(0.5, -0.7, d.z)),
-            wz = shoeW * (d.z > 0.4 ? 0.98 - (d.z - 0.4) * 0.35 : 0.9);
-          return V(d.x * wz, Math.max(d.y, -0.2) * hz, d.z * (shoeL / 2) * fwd);
-        }, 28, 16),
-        mat(c.shoe.main),
-        0.004,
-      );
-      upper.position.set(0, -ankleY + SOLE + shoeH * 0.15 - SOLE, shoeL * 0.18);
-      F.add(upper);
-      const sole = mesh(
-        ringTube(
-          [
-            { y: -ankleY, rx: shoeW * 0.98, rz: shoeL * 0.53, cz: shoeL * 0.18 },
-            { y: -ankleY + SOLE + 0.006, rx: shoeW * 0.98, rz: shoeL * 0.53, cz: shoeL * 0.18 },
-          ],
-          24,
-          { capBottom: true, capTop: true },
-        ),
-        mat(c.shoe.sole),
-        0.003,
-      );
-      sole.position.y = -SOLE;
-      F.add(sole);
-      if (c.shoe.accent) {
-        // 鞋側的彩色線條
-        for (const k of [-1, 1]) {
-          const ac = new T.Mesh(slab([[-shoeL * 0.18, -0.006], [shoeL * 0.2, -0.006], [shoeL * 0.12, 0.01], [-shoeL * 0.12, 0.01]], 0.002), mat(c.shoe.accent));
-          ac.rotation.y = (k * Math.PI) / 2;
-          ac.position.set(k * shoeW * 0.9, upper.position.y + 0.004, shoeL * 0.18);
-          F.add(ac);
+    // 正反兩面都要看得到：各做一層
+    const half = I.length;
+    const F1 = [],
+      F2 = [];
+    for (let i = 0; i < half; i += 12) F1.push(...I.slice(i, i + 6)), F2.push(...I.slice(i + 6, i + 12));
+    const leaf = mesh(geom(P.slice(), F1), cm, 0.0024),
+      inn = new T.Mesh(geom(P.map((v, i) => v - (i % 3 === 1 ? 0.0012 : 0)), F2), mat(shadeHex(O.shirt, 0.8)));
+    R.body.add(leaf);
+    R.body.add(inn);
+    // 領座（脖子旁邊那一圈）
+    R.body.add(mesh(ringTube([{ y: d.neckY - 0.006, rx: cr * 1.12, rz: cr * 1.1, cz: -0.002 }, { y: d.neckY + 0.022 * k, rx: cr * 0.99, rz: cr * 0.97, cz: -0.002 }], 28), cm, 0));
+    R.body.add(mesh(sweep(edge, () => [0.0026, 0.0022], V(0, 1, 0), 6), tm, 0));
+    for (const s of [0, NU]) {
+      const pts = [];
+      for (let j = 0; j <= NW; j++) pts.push(V(P[(s * (NW + 1) + j) * 3], P[(s * (NW + 1) + j) * 3 + 1], P[(s * (NW + 1) + j) * 3 + 2]));
+      R.body.add(mesh(sweep(pts, () => [0.0024, 0.002], V(1, 0, 0), 6), tm, 0));
+    }
+    // 門襟與釦子
+    const pp = [],
+      pn = [];
+    for (let i = 0; i <= 8; i++) {
+      const e = R.on(lerp(d.neckY - 0.012, d.neckY - 0.118 * k, i / 8), 0, 0.0008);
+      pp.push(e.p);
+      pn.push(e.n);
+    }
+    R.body.add(mesh(strip(pp, pn, 0.026 * k, 0.0022), mat(shadeHex(O.shirt, 1.12)), 0.001));
+    for (const t of [0.34, 0.74]) {
+      const e = R.on(lerp(d.neckY - 0.012, d.neckY - 0.118 * k, t), 0, 0.0036),
+        b = new T.Mesh(new T.CylinderGeometry(0.0048 * k, 0.0048 * k, 0.0028, 14), mat(0xf4f4f2));
+      b.position.copy(e.p);
+      b.quaternion.setFromUnitVectors(V(0, 1, 0), e.n);
+      R.body.add(b);
+    }
+  }
+  const ACC = {
+    // 女體育老師 1：淺色棒球帽（帽冠沿頭形、前方帽簷、頂釦、後方開口與調節帶）
+    cap(rig, c) {
+      const head = rig.head,
+        fn = head.userData.fn,
+        col = mat(c.capColor || 0xe8e0cf),
+        dark = mat(c.capShade || 0xd2c8b4),
+        G = new T.Group();
+      const lim = (az) => {
+        const f = frontness(az) / Math.PI;
+        return Math.PI * (f < 0.5 ? lerp(0.355, 0.42, f / 0.5) : lerp(0.42, 0.46, (f - 0.5) / 0.5));
+      };
+      // 學生的頭髮比較蓬，帽子做厚一點才蓋得住
+      const tk = c.capKid ? 0.036 : 0.024,
+        thick = (az, pol) => tk - 0.004 * (pol / Math.PI);
+      const crown = hairShell(fn, lim, thick, col, 64, 14);
+      G.add(crown);
+      // 帽子底下的頭髮壓平，才不會從帽子上面冒出來；帽緣外慢慢恢復原本的蓬度
+      if (head.userData.hair) {
+        head.updateWorldMatrix(true, true);
+        const inv = head.matrixWorld.clone().invert(),
+          p = V(0, 0, 0),
+          M4 = new T.Matrix4(),
+          I4 = new T.Matrix4();
+        head.userData.hair.traverse((o) => {
+          if (!o.isMesh) return;
+          const A = o.geometry.attributes.position;
+          M4.multiplyMatrices(inv, o.matrixWorld);
+          I4.copy(M4).invert();
+          for (let i = 0; i < A.count; i++) {
+            p.fromBufferAttribute(A, i).applyMatrix4(M4);
+            const r = p.length(),
+              pol = Math.acos(clamp(p.y / r, -1, 1)),
+              az = Math.atan2(p.x, p.z),
+              L = lim(az);
+            // 正面有帽簷：帽簷底下的瀏海也要貼著額頭
+            const fr = smooth(0.42, 0.28, frontness(az) / Math.PI),
+              s0 = L * (1.03 + 0.24 * fr),
+              s1 = L * (1.16 + 0.32 * fr);
+            if (pol > s1) continue;
+            const m = fn(dirAP(az, pol)).length() + thick(az, pol) - 0.015 - 0.009 * fr * smooth(L * 0.9, L, pol) + Math.max(0, (pol - s0) / (s1 - s0)) * 0.05;
+            if (r > m) p.multiplyScalar(m / r).applyMatrix4(I4), A.setXYZ(i, p.x, p.y, p.z);
+          }
+        });
+      }
+      // 帽冠縫線（6 片）
+      for (let k = 0; k < 6; k++) {
+        const az = (k / 6) * Math.PI * 2,
+          pts = [];
+        for (let j = 0; j <= 12; j++) {
+          const pol = (j / 12) * lim(az) * 0.98,
+            q = fn(dirAP(az, pol));
+          pts.push(q.addScaledVector(q.clone().normalize(), thick(az, pol) + 0.0006));
+        }
+        G.add(new T.Mesh(sweep(pts, () => [0.0013, 0.0011], V(Math.cos(az), 0, -Math.sin(az)), 5), dark));
+      }
+      // 帽冠下緣一圈
+      const rim = [];
+      for (let k = 0; k <= 48; k++) {
+        const az = (k / 48) * Math.PI * 2,
+          q = fn(dirAP(az, lim(az) * 0.985));
+        rim.push(q.addScaledVector(q.clone().normalize(), thick(az, lim(az)) * 0.98));
+      }
+      G.add(new T.Mesh(sweep(rim, () => [0.0035, 0.0022], V(0, 1, 0), 6, false), dark));
+      const topP = fn(V(0, 1, 0));
+      const btn = mesh(new T.SphereGeometry(0.008, 10, 8), col, 0.0015);
+      btn.position.copy(topP).add(V(0, tk, 0));
+      G.add(btn);
+      // 帽簷：前方半橢圓，略往下彎
+      const pf = lim(0),
+        fp = fn(V(0, Math.cos(pf), Math.sin(pf))),
+        bw = 0.098,
+        bd = 0.092,
+        cr = (fp.length() + tk) * Math.sin(pf) * 0.98,
+        pos = [],
+        idx = [],
+        NA = 24,
+        NR = 7;
+      for (let i = 0; i <= NA; i++) {
+        const u = -1 + (2 * i) / NA;
+        for (let j = 0; j <= NR; j++) {
+          const r = j / NR;
+          // 內緣順著帽冠的弧度往後彎，藏在帽冠裡，才不會露出縫
+          const zc = -(cr - Math.sqrt(Math.max(0, cr * cr - u * u * bw * bw)));
+          pos.push(u * bw * (1 - 0.1 * r * r), -0.017 * u * u - 0.016 * r, zc * (1 - 0.45 * r) + r * bd * Math.sqrt(Math.max(0, 1 - u * u * 0.85)));
         }
       }
-      // 鞋帶：幾條橫線
-      for (let k = 0; k < 3; k++) {
-        const lc = new T.Mesh(new T.CylinderGeometry(0.002, 0.002, shoeW * 0.9, 5), mat(c.shoe.lace || 0xdddddd));
-        lc.rotation.z = Math.PI / 2;
-        lc.position.set(0, upper.position.y + shoeH * 0.78 - k * 0.006, shoeL * (0.24 + k * 0.06));
-        F.add(lc);
+      const NV = pos.length / 3;
+      for (let i = 0; i < NV; i++) pos.push(pos[i * 3], pos[i * 3 + 1] - 0.005, pos[i * 3 + 2]);
+      for (let i = 0; i < NA; i++)
+        for (let j = 0; j < NR; j++) {
+          const a0 = i * (NR + 1) + j,
+            b0 = (i + 1) * (NR + 1) + j;
+          idx.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1);
+          idx.push(NV + a0, NV + b0, NV + a0 + 1, NV + b0, NV + b0 + 1, NV + a0 + 1);
+        }
+      for (let i = 0; i < NA; i++) {
+        const a0 = i * (NR + 1) + NR,
+          b0 = (i + 1) * (NR + 1) + NR;
+        idx.push(a0, NV + a0, b0, NV + a0, NV + b0, b0);
       }
-      legs.push(L);
-      shins.push(K);
-      feet.push(F);
-      // v2.5.0：步態需要的腿長與鞋子尺寸（公尺）
-      if (s === 1) gaitGeo = { L1: -kY, L2: -aY, hipY: crotchY + 0.02, ankleH: ankleY + SOLE, heel: shoeL * 0.35, toe: shoeL * 0.71, hipX };
-    }
-    // --- 手臂（上臂、手肘、前臂、手） ---
-    const arms = [],
-      fores = [],
-      hands = [];
-    const AW = c.armW || 1,
-      uaR = H * 0.025 * bulk * AW,
-      elR = H * 0.019 * bulk * AW,
-      wrR = H * 0.016 * bulk * Math.sqrt(AW);
-    const uaL = H * 0.19,
-      faL = H * 0.155;
-    for (const s of [-1, 1]) {
-      const A = new T.Group();
-      A.position.set(s * armX, shY - 0.035, -0.005);
-      A.rotation.z = s * 0.07;
-      body.add(A);
-      A.add(mesh(ringTube([{ y: -uaL, rx: elR, rz: elR * 1.04 }, { y: -uaL * 0.86, rx: elR * 1.03, rz: elR * 1.1 }, { y: -uaL * 0.45, rx: uaR * 0.98, rz: uaR * 1.06 }, { y: 0.0, rx: uaR * 1.08, rz: uaR * 1.1 }, { y: 0.02, rx: uaR * 0.8, rz: uaR * 0.8, capH: 0.006 }], 16, { capTop: true, smooth: 2 }), skin, 0.003));
-      // 袖子：綠色、寬鬆短袖＋外側白線
-      A.add(
-        mesh(
-          ringTube(
-            [
-              { y: -uaL * 0.55, rx: uaR * (O ? 1.46 : 1.6), rz: uaR * (O ? 1.44 : 1.56) },
-              { y: -uaL * 0.3, rx: uaR * (O ? 1.42 : 1.46), rz: uaR * (O ? 1.42 : 1.46) },
-              { y: -0.01, rx: uaR * 1.36, rz: uaR * 1.38 },
-              { y: 0.016, rx: uaR * 1.14, rz: uaR * 1.2 },
-              { y: 0.032, rx: uaR * 0.74, rz: uaR * 0.82 },
-              { y: 0.04, rx: uaR * 0.3, rz: uaR * 0.34, capH: 0.003 },
-            ],
-            28,
-            { capTop: true, uv: true, smooth: 2 },
-          ),
-          O ? (O.sleeveStripe ? texMat((a) => (Math.abs(Math.sin(a) - s) < 0.006 ? O.trim : O.shirt), 512, 8) : mat(O.shirt)) : texMat((a) => (Math.abs(Math.sin(a) - s) < 0.012 ? UNI.stripe : UNI.green), 256, 16),
-          0.004,
-        ),
-      );
-      if (O && O.trim) {
-        // 袖口滾邊
-        const cuff = new T.Mesh(new T.TorusGeometry(uaR * 1.56, 0.0035, 6, 24), mat(O.trim));
-        cuff.rotation.x = Math.PI / 2;
-        cuff.position.y = -uaL * 0.55 + 0.004;
-        A.add(cuff);
+      const brim = mesh(geom(pos, idx), col, 0.003);
+      brim.position.copy(fp).addScaledVector(dirAP(0, pf), tk).add(V(0, 0.001, -0.012));
+      brim.rotation.x = 0.12;
+      G.add(brim);
+      // 後方調節帶
+      const bp = fn(V(0, Math.cos(lim(Math.PI)), -Math.sin(lim(Math.PI))));
+      const strap = mesh(new T.BoxGeometry(0.05, 0.008, 0.006), dark, 0.0015);
+      strap.position.copy(bp).add(V(0, 0.018, -tk));
+      G.add(strap);
+      head.add(G);
+    },
+    // 手錶：左手腕黑色錶帶＋錶面
+    watch(rig, c) {
+      const d = rig.d,
+        E = rig.fores[1],
+        wr = d.H * 0.0152 * (0.75 + 0.25 * d.bulk) * Math.sqrt(c.armW || 1),
+        W = new T.Group(),
+        band = new T.Mesh(new T.TorusGeometry(wr * 1.02, 0.0036, 6, 24), mat(0x2c2d31));
+      band.rotation.x = Math.PI / 2;
+      band.scale.set(0.93, 1.13, 2.6);
+      W.add(band);
+      const face0 = mesh(new T.CylinderGeometry(0.0145, 0.0145, 0.008, 20), mat(0x3a3d43), 0.0015);
+      face0.rotation.z = Math.PI / 2;
+      face0.position.set(wr * 0.98, 0, 0);
+      W.add(face0);
+      const glass = new T.Mesh(new T.CylinderGeometry(0.0112, 0.0112, 0.0012, 20), mat(0xa9bccd));
+      glass.rotation.z = Math.PI / 2;
+      glass.position.set(wr * 0.98 + 0.0045, 0, 0);
+      W.add(glass);
+      W.position.y = -d.faL + 0.026;
+      E.add(W);
+    },
+    // 哨子與頸掛繩：繩子從後頸繞過兩側，沿胸前垂到哨子的環
+    whistle(rig, c) {
+      const d = rig.d,
+        W = c.whistle || {},
+        yW = d.neckY - 0.175 * d.k,
+        cord = mat(W.cord || 0x1d2b4a),
+        metal = mat(W.color || 0xc9ced3),
+        dark = mat(0x3a3d42),
+        pts = [],
+        side = 0.62,
+        ytop = d.neckY - 0.02 * d.k;
+      const run = (s) => {
+        const q = [];
+        for (let k = 0; k <= 6; k++) {
+          const t = k / 6;
+          q.push(rig.on(lerp(yW, ytop, t), s * lerp(0.02, side, Math.pow(t, 1.25)), 0.0065).p);
+        }
+        return q;
+      };
+      const A = run(1),
+        Bk = run(-1).reverse(),
+        nr = 0.047 * d.k * d.nw;
+      pts.push(...A);
+      for (let k = 1; k < 14; k++) {
+        const a = lerp(side + 0.3, Math.PI * 2 - side - 0.3, k / 14),
+          e = rig.top(Math.sin(a) * nr * 1.16, Math.cos(a) * nr * 1.08 - 0.004, 0.005);
+        e.p.y = Math.max(e.p.y, d.neckY - 0.002);
+        pts.push(e.p);
       }
-      const E = new T.Group();
-      E.position.y = -uaL;
-      A.add(E);
-      E.add(mesh(ellip(elR * 0.965, elR * 1.0, elR * 0.99), skin)); // v3.0：手肘球
-      E.add(mesh(ringTube([{ y: -faL, rx: wrR * 0.86, rz: wrR * 1.0 }, { y: -faL * 0.8, rx: wrR * 0.92, rz: wrR * 1.04 }, { y: -faL * 0.3, rx: elR * 1.06, rz: elR * 1.08 }, { y: 0.01, rx: elR, rz: elR * 1.04 }, { y: 0.02, rx: elR * 0.6, rz: elR * 0.6, capH: 0.004 }], 14, { capTop: true, smooth: 2 }), skin, 0.003));
-      // 手：手掌（扁）＋拇指
-      const Hd = new T.Group();
-      Hd.position.y = -faL;
-      E.add(Hd);
-      const palm = mesh(warpSphere((d) => {
-        const t = clamp((0.35 - d.y) / 1.35, 0, 1), // 0＝手腕 1＝指尖
-          wid = H * 0.0215 * (0.72 + 0.42 * Math.sin(Math.min(1, t * 1.25 + 0.12) * Math.PI) ) ;
-        return V(d.x * H * 0.0125 * (1 - 0.25 * t) - s * H * 0.012 * t * t, d.y * H * 0.036 - H * 0.031, d.z * wid + H * 0.004 * t * t);
-      }, 16, 14), skin, 0.003);
-      Hd.add(palm);
-      const th = mesh(ellip(H * 0.008, H * 0.02, H * 0.008), skin, 0.002);
-      th.position.set(-s * H * 0.006, -H * 0.025, H * 0.016);
-      th.rotation.x = -0.3;
-      Hd.add(th);
-      arms.push(A);
-      fores.push(E);
-      hands.push(Hd);
+      pts.push(...Bk);
+      rig.body.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true, "centripetal"), 130, 0.0025, 6, true), cord, 0.001));
+      const Wg = new T.Group(),
+        barrel = mesh(new T.CylinderGeometry(0.0135, 0.0135, 0.017, 20), metal, 0.0015);
+      barrel.rotation.x = Math.PI / 2;
+      barrel.position.y = -0.012;
+      Wg.add(barrel);
+      const mouth = mesh(slab(roundRect(0.011, 0.03, 0.003), 0.008), metal, 0.0015);
+      mouth.position.set(0.004, 0.008, 0);
+      mouth.rotation.z = -0.25;
+      Wg.add(mouth);
+      const slot = new T.Mesh(new T.BoxGeometry(0.007, 0.004, 0.0092), dark);
+      slot.position.set(0.007, -0.0005, 0);
+      Wg.add(slot);
+      const ring = mesh(new T.TorusGeometry(0.005, 0.0012, 6, 14), metal);
+      ring.position.set(0.0075, 0.025, 0);
+      ring.rotation.y = Math.PI / 2;
+      Wg.add(ring);
+      const f = rig.on(yW - 0.02, 0, 0.012).p;
+      Wg.position.set(f.x - 0.006, yW - 0.026, f.z);
+      rig.body.add(Wg);
+    },
+    // 紀錄夾（硬板、紙、金屬夾）：左手從下面托著，板子下半段靠在前臂上；右手拿筆
+    clipboard(rig, c) {
+      const C = new T.Group(),
+        w = 0.215,
+        h = 0.295,
+        d = 0.006,
+        Pc = c.clip || {};
+      C.add(mesh(slab(roundRect(w, h, 0.012), d), mat(Pc.board || 0x3b3d44), 0.002));
+      const cv = document.createElement("canvas");
+      cv.width = 256;
+      cv.height = 340;
+      const g = cv.getContext("2d");
+      g.fillStyle = "#fdfdf9";
+      g.fillRect(0, 0, 256, 340);
+      g.fillStyle = "#2b3a55";
+      g.font = "bold 26px 'Noto Sans TC',sans-serif";
+      g.fillText("體育課紀錄", 16, 64);
+      g.strokeStyle = "#8aa0c0";
+      g.lineWidth = 2;
+      for (let r = 0; r < 9; r++) {
+        g.beginPath();
+        g.moveTo(14, 92 + r * 26);
+        g.lineTo(242, 92 + r * 26);
+        g.stroke();
+      }
+      for (const x of [14, 70, 150, 242]) {
+        g.beginPath();
+        g.moveTo(x, 92);
+        g.lineTo(x, 92 + 8 * 26);
+        g.stroke();
+      }
+      g.strokeStyle = "#c0392b";
+      g.lineWidth = 3;
+      for (let r = 0; r < 5; r++) {
+        g.beginPath();
+        g.moveTo(160, 108 + r * 26);
+        g.lineTo(166, 114 + r * 26);
+        g.lineTo(178, 100 + r * 26);
+        g.stroke();
+      }
+      const tex = new T.CanvasTexture(cv);
+      tex.colorSpace = "srgb";
+      const sheet2 = mesh(slab(roundRect(w * 0.9, h * 0.86, 0.004), 0.0015), mat(0xf1f1ec));
+      sheet2.position.set(0.002, -0.02, d / 2 + 0.001);
+      C.add(sheet2);
+      const top = new T.Mesh(new T.PlaneGeometry(w * 0.9, h * 0.86), new T.MeshLambertMaterial({ map: tex }));
+      top.position.set(0, -0.016, d / 2 + 0.0026);
+      top.userData.keep = true;
+      C.add(top);
+      const clipBase = mesh(slab(roundRect(0.09, 0.03, 0.006), 0.008), mat(0xb9bec4), 0.0015);
+      clipBase.position.set(0, h / 2 - 0.022, d / 2 + 0.005);
+      C.add(clipBase);
+      const lever = mesh(new T.CylinderGeometry(0.004, 0.004, 0.07, 10), mat(0xd6dade), 0.001);
+      lever.rotation.z = Math.PI / 2;
+      lever.position.set(0, h / 2 - 0.006, d / 2 + 0.01);
+      C.add(lever);
+      // 左手座標：掌心朝 −x、手指朝 −y、拇指 +z。板子背面貼著掌心，上緣朝手指方向
+      const hl = rig.d.hl,
+        M4 = new T.Matrix4().makeBasis(V(0, 0, -1), V(0, -1, 0), V(-1, 0, 0));
+      C.quaternion.setFromRotationMatrix(M4);
+      C.position.set(-hl * 0.145, -hl * 0.42, -w * 0.5 + hl * 0.34);
+      rig.hands[1].add(C);
+      // 右手的筆：夾在拇指和食指之間
+      const pen = new T.Group();
+      pen.add(mesh(new T.CylinderGeometry(0.0042, 0.0042, 0.13, 10), mat(0x2c55a8), 0.001));
+      const nib = mesh(new T.CylinderGeometry(0.004, 0.0008, 0.018, 8), mat(0xd6dade));
+      nib.position.y = -0.074;
+      pen.add(nib);
+      pen.quaternion.setFromUnitVectors(V(0, -1, 0), V(0.42, -0.82, 0.24).normalize());
+      pen.position.set(hl * 0.34, -hl * 0.6, hl * 0.32);
+      rig.hands[0].add(pen);
+    },
+    // 籃球：夾在右手和腰側之間
+    ballSide(rig, c) {
+      const d = rig.d,
+        r = 0.12,
+        G = sportBall(r, "basket"),
+        y = d.H * 0.605,
+        p = rig.on(y, -Math.PI / 2 + 0.16, 0).p;
+      G.position.set(p.x - r * 0.93, y, p.z + 0.01);
+      G.rotation.set(0.4, 0.5, 0.2);
+      rig.body.add(G);
+      rig.d.ball = [G.position.x, G.position.y, G.position.z, r];
+    },
+    // 排球：雙手抱在腹前
+    ballFront(rig, c) {
+      const d = rig.d,
+        r = 0.105,
+        G = sportBall(r, "volley"),
+        y = d.H * 0.6,
+        p = rig.on(y, 0, 0).p;
+      G.position.set(0, y, p.z + r * 0.98);
+      G.rotation.set(0.3, 0.5, 0);
+      rig.body.add(G);
+      rig.d.ball = [0, y, G.position.z, r];
+    },
+    // 碼表：右手握著，繩子垂下來
+    stopwatch(rig, c) {
+      const hl = rig.d.hl,
+        G = new T.Group();
+      const b = mesh(new T.CylinderGeometry(0.026, 0.026, 0.013, 24), mat(0x2f3338), 0.0015);
+      G.add(b);
+      const f = new T.Mesh(new T.CylinderGeometry(0.0215, 0.0215, 0.0142, 24), mat(0xf3f5f2));
+      G.add(f);
+      const hand0 = new T.Mesh(new T.BoxGeometry(0.0022, 0.0152, 0.016), mat(0xd23a2e));
+      hand0.position.set(0.002, 0, -0.005);
+      hand0.rotation.y = 0.5;
+      G.add(hand0);
+      const kn = mesh(new T.CylinderGeometry(0.004, 0.004, 0.012, 10), mat(0xc9ced3), 0.001);
+      kn.rotation.x = Math.PI / 2;
+      kn.position.z = -0.032;
+      G.add(kn);
+      // 掌心朝上時錶面朝上：錶面法線＝掌心方向（右手 +x）
+      G.quaternion.setFromUnitVectors(V(0, 1, 0), V(1, 0, 0));
+      G.position.set(hl * 0.2, -hl * 0.42, hl * 0.06);
+      rig.hands[0].add(G);
+    },
+    // v3.3.0：自由活動的配件（領巾、頭帶、手環、氣球）；背包用下面的 backpack 換顏色
+    fpScarf(rig, c) {
+      const d = rig.d,
+        G = new T.Group(),
+        m = mat(c.fpScarf),
+        pts = [];
+      for (let k = 0; k < 24; k++) {
+        const az = (k / 24) * Math.PI * 2,
+          f = (1 + Math.cos(az)) / 2,
+          r = 0.052 * d.k + 0.008 * f;
+        pts.push(rig.top(Math.sin(az) * r * 1.06, Math.cos(az) * r * (1 + 0.25 * f) - 0.002, 0.009).p);
+      }
+      G.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 48, 0.0125, 8, true), m, 0.002));
+      const kn = rig.on(d.neckY - 0.052 * d.k, 0, 0.014).p,
+        knot = mesh(ellip(0.017, 0.013, 0.013), m, 0.002);
+      knot.position.copy(kn);
+      G.add(knot);
+      for (const s of [-1, 1]) {
+        const a = [],
+          n = [];
+        for (let i = 0; i <= 5; i++) {
+          const e = rig.on(d.neckY - (0.056 + 0.085 * (i / 5)) * d.k, s * (0.08 + 0.26 * (i / 5)), 0.007);
+          a.push(e.p);
+          n.push(e.n);
+        }
+        const g = strip(a, n, 0.034, 0.004);
+        G.add(mesh(g, m, 0.0018));
+      }
+      rig.body.add(G);
+    },
+    fpHband(rig, c) {
+      const head = rig.head,
+        fn = head.userData.fn,
+        pts = [],
+        pol = Math.PI * 0.37;
+      for (let k = 0; k < 32; k++) {
+        const az = (k / 32) * Math.PI * 2,
+          q = fn(dirAP(az, pol));
+        pts.push(q.addScaledVector(q.clone().normalize(), 0.021));
+      }
+      const G = new T.Group();
+      G.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 64, 0.0125, 6, true), mat(c.fpHband), 0.002));
+      head.add(G);
+    },
+    fpWrist(rig, c) {
+      const d = rig.d,
+        E = rig.fores[0],
+        wr = d.H * 0.0152 * (0.75 + 0.25 * d.bulk),
+        W = new T.Group(),
+        band = mesh(new T.TorusGeometry(wr * 1.0, 0.006, 8, 22), mat(c.fpWrist), 0.0015);
+      band.rotation.x = Math.PI / 2;
+      band.scale.set(0.95, 1.14, 2.6);
+      W.add(band);
+      W.position.y = -d.faL + 0.034;
+      E.add(W);
+    },
+    fpBalloon(rig, c) {
+      const H = rig.H,
+        G = new T.Group(),
+        base = V(-rig.chest.rx * 0.75, rig.waistY + 0.02, -rig.chest.rz * 1.05),
+        top = V(-0.36, H - 0.12, -0.22);
+      G.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([base, V(-0.3, H * 0.74, -0.26), top]), 16, 0.0025, 4, false), mat(0x8a8a8a)));
+      const ball = mesh(warpSphere((q) => V(q.x * 0.115, q.y * 0.138 * (q.y < 0 ? 1.06 : 1), q.z * 0.115), 22, 18), mat(c.fpBalloon), 0.003);
+      ball.position.copy(top).add(V(0, 0.13, 0));
+      G.add(ball);
+      const sh = new T.Mesh(ellip(0.018, 0.03, 0.006), mat(mix16(c.fpBalloon, 0xffffff, 0.6)));
+      sh.position.copy(ball.position).add(V(0.045, 0.055, 0.088));
+      sh.rotation.set(-0.4, 0.4, 0.5);
+      G.add(sh);
+      const knot = new T.Mesh(new T.CylinderGeometry(0.004, 0.016, 0.022, 8), mat(c.fpBalloon));
+      knot.position.copy(top).add(V(0, -0.016, 0));
+      G.add(knot);
+      rig.body.add(G);
+    },
+    // 男生 1：右手握著鉛筆，筆尖朝上（握拳，筆從虎口穿出來）
+    pencil(rig, c) {
+      const P = new T.Group(),
+        L = 0.165,
+        r = 0.0048,
+        hl = rig.d.hl;
+      P.add(mesh(new T.CylinderGeometry(r, r, L, 6), mat(0xf2b632), 0.0012));
+      const wood = mesh(new T.CylinderGeometry(0.0009, r, 0.022, 6), mat(0xe8c79a), 0.001);
+      wood.position.y = L / 2 + 0.011;
+      P.add(wood);
+      const lead = mesh(new T.CylinderGeometry(0.0002, 0.0013, 0.006, 6), mat(0x333333));
+      lead.position.y = L / 2 + 0.021;
+      P.add(lead);
+      const ferr = mesh(new T.CylinderGeometry(r * 1.05, r * 1.05, 0.012, 10), mat(0xc0c4c8), 0.001);
+      ferr.position.y = -L / 2 - 0.006;
+      P.add(ferr);
+      const er = mesh(new T.CylinderGeometry(r, r, 0.012, 10), mat(0xe58a95), 0.001);
+      er.position.y = -L / 2 - 0.018;
+      P.add(er);
+      P.quaternion.setFromUnitVectors(V(0, 1, 0), V(0.05, 0.12, 1).normalize());
+      P.position.set(hl * 0.2, -hl * 0.55, hl * 0.18);
+      rig.items[0].add(P);
+    },
+    // 男生 3：左手拿綠色計算機（貼著掌心，螢幕在手指那一端）
+    calculator(rig, c) {
+      const C = new T.Group(),
+        w = 0.074,
+        h = 0.122,
+        d = 0.0155,
+        hl = rig.d.hl;
+      C.add(mesh(slab(roundRect(w, h, 0.01), d), mat(0x5b8a3e), 0.002));
+      const frame = new T.Mesh(slab(roundRect(w * 0.86, h * 0.27, 0.006), 0.002), mat(0x3f6a2c));
+      frame.position.set(0, h * 0.3, d / 2 + 0.0004);
+      C.add(frame);
+      const scr = new T.Mesh(slab(roundRect(w * 0.76, h * 0.19, 0.004), 0.002), mat(0xc4d2ab));
+      scr.position.set(0, h * 0.3, d / 2 + 0.0013);
+      C.add(scr);
+      for (let r2 = 0; r2 < 5; r2++)
+        for (let q = 0; q < 4; q++) {
+          const key = new T.Mesh(slab(roundRect(0.0122, 0.0094, 0.0024), 0.0036), mat(r2 === 0 && q === 3 ? 0xd96f4a : q === 3 ? 0x8c9a80 : 0x36422f));
+          key.position.set((q - 1.5) * 0.0165, h * 0.11 - r2 * 0.0145, d / 2 + 0.0015);
+          C.add(key);
+        }
+      C.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 0, -1), V(0, -1, 0), V(-1, 0, 0)));
+      C.position.set(-hl * 0.155, -hl * 0.5, hl * 0.0);
+      rig.items[1].add(C);
+    },
+    // 雙肩書包（男生 2 粉紅色；自由活動可換色）
+    backpack(rig, c) {
+      const d = rig.d,
+        H = d.H,
+        pink = mat(c.bagColor || 0xea9aa8),
+        dark = mat(c.bagShade || 0xc9707f),
+        B = new T.Group(),
+        bw = 0.275,
+        bh = 0.35,
+        bd = 0.135,
+        cy = d.neckY - 0.05 - bh / 2;
+      const sq = (v, e) => Math.sign(v) * Math.pow(Math.abs(v), e);
+      const box = warpSphere((q) => V(sq(q.x, 0.34) * bw * 0.5 * (1 - 0.1 * Math.max(0, q.y)), sq(q.y, 0.34) * bh * 0.5, sq(q.z, 0.42) * bd * 0.5), 34, 26);
+      B.add(mesh(box, pink, 0.0036));
+      const pocket = mesh(warpSphere((q) => V(sq(q.x, 0.36) * bw * 0.38, sq(q.y, 0.36) * bh * 0.2, sq(q.z, 0.5) * 0.034), 26, 18), pink, 0.003);
+      pocket.position.set(0, -bh * 0.2, -bd * 0.5);
+      B.add(pocket);
+      // 拉鍊、口袋車線、提把、反光條
+      const arc = [];
+      for (let i = 0; i <= 24; i++) {
+        const a = lerp(-0.1, Math.PI + 0.1, i / 24);
+        arc.push(V(Math.cos(a) * bw * 0.405, bh * 0.05 + Math.sin(a) * bh * 0.385, -bd * 0.485 - 0.003));
+      }
+      B.add(new T.Mesh(sweep(arc, () => [0.0035, 0.0028], V(0, 0, 1), 6), dark));
+      B.add(at(new T.Mesh(slab(roundRect(bw * 0.62, 0.007, 0.003), 0.003), dark), 0, -bh * 0.12, -bd * 0.5 - 0.0345));
+      B.add(at(new T.Mesh(slab(roundRect(bw * 0.5, 0.011, 0.004), 0.003), mat(0xf4f4f2)), 0, -bh * 0.27, -bd * 0.5 - 0.0325));
+      const tab = new T.Mesh(slab(roundRect(0.01, 0.026, 0.004), 0.004), mat(0x6a6a6e));
+      tab.position.set(bw * 0.27, bh * 0.31, -bd * 0.5 - 0.004);
+      B.add(tab);
+      const handle = mesh(new T.TorusGeometry(0.028, 0.0065, 8, 16, Math.PI), dark, 0.002);
+      handle.position.set(0, bh * 0.485, bd * 0.12);
+      B.add(handle);
+      const bz = rig.on(cy + bh * 0.2, Math.PI, 0).p.z;
+      B.position.set(0, cy, bz - bd * 0.5 + 0.006);
+      rig.body.add(B);
+      // 肩帶：從包的上緣越過肩膀，沿胸前往下，再從腋下回到包的下緣
+      for (const s of [-1, 1]) {
+        const pts = [],
+          nm = [],
+          push = (e) => (pts.push(e.p), nm.push(e.n)),
+          yc = d.jY - 0.07 * d.k,
+          x0 = 0.066 * d.k,
+          y1 = H * 0.605;
+        pts.push(V(s * 0.052, cy + bh * 0.4, bz - 0.012));
+        nm.push(V(0, 0.75, -0.66).normalize());
+        // 越過肩膀（從背後往前繞）
+        for (const ph of [2.35, 2.05, 1.75, 1.45, 1.15, 0.85, 0.5, 0.15]) push(rig.arc(s * x0, yc, -0.004, ph, 0.004));
+        // 胸前往下、往腋下收
+        const y0 = pts[pts.length - 1].y,
+          a0 = Math.atan2(x0, pts[pts.length - 1].z);
+        for (let k = 1; k <= 8; k++) {
+          const t = k / 8;
+          push(rig.on(lerp(y0, y1, t), s * lerp(a0, 1.32, smooth(0.1, 1, t)), 0.004));
+        }
+        for (const a of [1.72, 2.15]) push(rig.on(H * 0.594, s * a, 0.004));
+        pts.push(V(s * bw * 0.36, cy - bh * 0.41, bz - 0.01));
+        nm.push(V(0, 0, -1));
+        const cv = new T.CatmullRomCurve3(pts, false, "centripetal"),
+          cp = cv.getPoints(46),
+          cn = cp.map((p, i) => {
+            const u = (i / 46) * (nm.length - 1),
+              j = Math.min(nm.length - 2, Math.floor(u));
+            return nm[j].clone().lerp(nm[j + 1], u - j).normalize();
+          });
+        rig.body.add(mesh(strip(cp, cn, 0.036, 0.007), pink, 0.002));
+        // 胸前的調整扣
+        const e = rig.on(H * 0.685, s * lerp(a0, 1.32, smooth(0.1, 1, (y0 - H * 0.685) / (y0 - y1))), 0.012),
+          bk = new T.Mesh(slab(roundRect(0.042, 0.019, 0.004), 0.006), mat(0x56565b));
+        bk.position.copy(e.p);
+        bk.lookAt(e.p.clone().add(e.n));
+        rig.body.add(bk);
+      }
+    },
+    // 女生 1：抱在胸前的白色兔子娃娃（垂耳兔）
+    bunny(rig, c) {
+      const d = rig.d,
+        white = mat(0xfbf8f4),
+        pink = mat(0xf4b6c2),
+        B = new T.Group();
+      const f = (x, y, z) => smin(smin(sdEll([0, -0.055, 0], [0.074, 0.088, 0.064])(x, y, z), sdEll([0, 0.066, 0.01], [0.083, 0.073, 0.069])(x, y, z), 0.03), Math.min(sdEll([-0.045, -0.128, 0.035], [0.026, 0.034, 0.03])(x, y, z), sdEll([0.045, -0.128, 0.035], [0.026, 0.034, 0.03])(x, y, z), sdEll([-0.052, -0.035, 0.05], [0.02, 0.036, 0.02])(x, y, z), sdEll([0.052, -0.035, 0.05], [0.02, 0.036, 0.02])(x, y, z)), 0.014);
+      const D = sdMesh(f, [-0.11, -0.18, -0.09, 0.11, 0.15, 0.1], 0.0085);
+      B.add(mesh(geomD(D), white, 0.003));
+      for (const s of [-1, 1]) {
+        // 垂下來的長耳朵
+        const ear = mesh(warpSphere((q) => V(q.x * 0.03 * (0.72 + 0.28 * smooth(1, -0.7, q.y)), q.y * 0.082, q.z * 0.016 - 0.006 * (q.z > 0 ? gauss(q.x, 0.5) * gauss(q.y, 0.7) : 0)), 18, 16), white, 0.0025);
+        ear.position.set(s * 0.09, 0.028, 0.004);
+        ear.rotation.set(0.1, s * 0.35, s * 0.32);
+        B.add(ear);
+        const inner = mesh(ellip(0.0165, 0.056, 0.004), pink);
+        inner.position.set(s * 0.0945, 0.022, 0.0165);
+        inner.rotation.set(0.1, s * 0.35, s * 0.32);
+        B.add(inner);
+        const eye = mesh(ellip(0.0072, 0.009, 0.0045), mat(0x2b2423));
+        eye.position.set(s * 0.029, 0.076, 0.0745);
+        B.add(eye);
+        const hl = mesh(ellip(0.0022, 0.0026, 0.0015), mat(0xffffff));
+        hl.position.set(s * 0.029 + 0.0022, 0.0795, 0.0785);
+        B.add(hl);
+        const blush = mesh(ellip(0.0125, 0.0075, 0.002), pink);
+        blush.position.set(s * 0.047, 0.056, 0.0695);
+        blush.rotation.y = s * 0.55;
+        B.add(blush);
+      }
+      const nose = mesh(ellip(0.0068, 0.005, 0.004), pink);
+      nose.position.set(0, 0.0615, 0.0785);
+      B.add(nose);
+      const mouth = new T.Mesh(arcTube(0.014, 0.0035, 0.0011), mat(0x8a5f5c));
+      mouth.position.set(0, 0.054, 0.0785);
+      B.add(mouth);
+      B.scale.setScalar(1.28);
+      const y = d.H * 0.655,
+        z = rig.on(y, 0, 0).p.z;
+      B.position.set(0, y, z + 0.076);
+      B.rotation.x = 0.12;
+      rig.items[2].add(B);
+      rig.d.bunny = [0, y, z + 0.076];
+    },
+    // 女生 2：左耳的耳掛式助聽器（耳後機身＋細管到耳道）
+    hearingAid(rig, c) {
+      const head = rig.head,
+        ear = head.userData.earL,
+        m = mat(0xd8b089),
+        pts = [];
+      for (let k = 0; k <= 8; k++) {
+        const a = lerp(-0.3, Math.PI * 0.8, k / 8);
+        pts.push(ear.clone().add(V(0.004, Math.cos(a) * 0.026 + 0.004, -Math.sin(a) * 0.015 - 0.014)));
+      }
+      head.add(mesh(sweep(pts, (i, N) => [0.006 + 0.003 * Math.sin((i / (N - 1)) * Math.PI), 0.0045], V(1, 0, 0), 10), m, 0.0015));
+      const tp = [pts[0].clone(), ear.clone().add(V(0.012, 0.038, 0.004)), ear.clone().add(V(0.016, 0.02, 0.017)), ear.clone().add(V(0.009, 0.002, 0.008))];
+      head.add(mesh(sweep(tp, () => [0.0014, 0.0014], V(1, 0, 0), 6), mat(0xe9d6c0)));
+    },
+    // 女生 2：白色 U 形頸掛風扇（開口朝前，兩端往胸前延伸，有出風孔與按鈕）
+    neckFan(rig, c) {
+      const d = rig.d,
+        wm = mat(0xf3f3f1),
+        gm = mat(0xb9bec2),
+        pts = [],
+        a0 = 0.42;
+      for (let k = 0; k <= 34; k++) {
+        const a = lerp(a0, Math.PI * 2 - a0, k / 34),
+          front = Math.max(0, Math.cos(a)),
+          r = 0.078 * d.k + 0.016 * front,
+          e = rig.top(Math.sin(a) * r * 1.02, Math.cos(a) * r * 0.9 - 0.006 + 0.012 * front, 0.017);
+        e.p.y = Math.max(e.p.y, d.neckY - 0.045 * d.k);
+        pts.push(e.p);
+      }
+      // 高度稍微抹平，才像一體成形的風扇
+      for (let q = 0; q < 6; q++) for (let i = 1; i < pts.length - 1; i++) pts[i].y = (pts[i - 1].y + pts[i].y * 2 + pts[i + 1].y) / 4;
+      const fan = mesh(sweep(pts, (i, N) => { const t = i / (N - 1), e = Math.min(1, Math.min(t, 1 - t) * 11); return [0.019 * (0.55 + 0.45 * Math.sqrt(e)), 0.0165 * (0.55 + 0.45 * Math.sqrt(e))]; }, V(0, 1, 0), 18), wm, 0.0028);
+      rig.body.add(fan);
+      for (const s of [-1, 1])
+        for (let k = 0; k < 7; k++) {
+          const i = s > 0 ? 5 + k : 29 - k,
+            q = pts[i],
+            out = V(q.x, 0, q.z + 0.008).normalize(),
+            slot = new T.Mesh(slab(roundRect(0.0034, 0.0165, 0.0016), 0.002), gm);
+          slot.position.copy(q).addScaledVector(out, 0.0178);
+          slot.lookAt(slot.position.clone().add(out));
+          rig.body.add(slot);
+        }
+      const q = pts[2],
+        btn = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.003, 14), gm);
+      btn.position.copy(q).add(V(0, 0.0165, 0));
+      rig.body.add(btn);
+    },
+    // 男生 4：藍色斜背帶＋水壺：從左肩斜過胸前到右腰側，背後同一條斜過去
+    bottle(rig, c) {
+      const d = rig.d,
+        H = d.H,
+        blue = mat(c.bottle.strap),
+        yEnd = H * 0.575,
+        pts = [],
+        nm = [],
+        push = (e) => (pts.push(e.p), nm.push(e.n)),
+        arcs = [2.3, 2.0, 1.7, 1.4, 1.1, 0.8, 0.45].map((ph) => rig.arc(0.074 * d.k, d.jY - 0.07 * d.k, -0.004, ph, 0.0035)),
+        pB = arcs[0].p,
+        pF = arcs[arcs.length - 1].p,
+        aB = Math.atan2(pB.x, pB.z) - Math.PI * 2,
+        aF = Math.atan2(pF.x, pF.z);
+      const N1 = 13;
+      for (let k = 0; k < N1; k++) {
+        const t = k / N1;
+        push(rig.on(lerp(yEnd, pB.y, t), lerp(-Math.PI / 2 - 0.12, aB, t), 0.0035));
+      }
+      arcs.forEach(push);
+      const N2 = 15;
+      for (let k = 1; k <= N2; k++) {
+        const t = k / N2;
+        push(rig.on(lerp(pF.y, yEnd, t), lerp(aF, -Math.PI / 2 + 0.12, t), 0.0035));
+      }
+      const cv = new T.CatmullRomCurve3(pts, false, "centripetal"),
+        NN = 80,
+        cp = cv.getPoints(NN),
+        cn = cp.map((p, i) => {
+          const u = (i / NN) * (nm.length - 1),
+            j = Math.min(nm.length - 2, Math.floor(u));
+          return nm[j].clone().lerp(nm[j + 1], u - j).normalize();
+        });
+      rig.body.add(mesh(strip(cp, cn, 0.03, 0.0042), blue, 0.0018));
+      const e = rig.on(lerp(pF.y, yEnd, 0.35), lerp(aF, -Math.PI / 2 + 0.12, 0.35), 0.0095),
+        buckle = new T.Mesh(slab(roundRect(0.038, 0.024, 0.004), 0.005), mat(c.bottle.dark));
+      buckle.position.copy(e.p);
+      buckle.lookAt(e.p.clone().add(e.n));
+      buckle.rotation.z += -0.65;
+      rig.body.add(buckle);
+      // 水壺：掛在右腰側（藍色保護套＋淺藍瓶身＋深藍蓋子）
+      const B = new T.Group(),
+        r = 0.032,
+        h = 0.19,
+        bodyC = mat(c.bottle.body);
+      B.add(mesh(weldSeam(ringTube([{ y: -h / 2, rx: r * 0.92, rz: r * 0.92 }, { y: -h / 2 + 0.008, rx: r, rz: r }, { y: h / 2 - 0.026, rx: r, rz: r }, { y: h / 2 - 0.006, rx: r * 0.84, rz: r * 0.84 }, { y: h / 2, rx: r * 0.72, rz: r * 0.72 }], 24, { capBottom: true }), 24, 5), bodyC, 0.0028));
+      const water = new T.Mesh(ringTube([{ y: -h / 2 + 0.004, rx: r + 0.0006, rz: r + 0.0006 }, { y: h * 0.06, rx: r + 0.0006, rz: r + 0.0006 }], 24), mat(mix16(c.bottle.body, c.bottle.strap, 0.34)));
+      B.add(water);
+      const shine = new T.Mesh(slab(roundRect(0.007, h * 0.62, 0.0034), 0.001), mat(0xeef7ff));
+      shine.position.set(-r * 0.45, 0.004, r * 0.92);
+      shine.rotation.y = -0.45;
+      B.add(shine);
+      const cap = mesh(weldSeam(ringTube([{ y: h / 2 - 0.002, rx: r * 0.8, rz: r * 0.8 }, { y: h / 2 + 0.028, rx: r * 0.8, rz: r * 0.8 }, { y: h / 2 + 0.034, rx: r * 0.68, rz: r * 0.68 }], 22, { capTop: true }), 22, 3), mat(c.bottle.dark), 0.0025);
+      B.add(cap);
+      const loop = mesh(new T.TorusGeometry(0.012, 0.0036, 6, 14), mat(c.bottle.dark), 0.0015);
+      loop.position.set(0, h / 2 + 0.043, 0);
+      B.add(loop);
+      for (const yy of [-h / 2 + 0.014, h * 0.17]) B.add(mesh(ringTube([{ y: yy - 0.009, rx: r + 0.003, rz: r + 0.003 }, { y: yy + 0.009, rx: r + 0.003, rz: r + 0.003 }], 24), blue, 0.0016));
+      for (const a of [Math.PI / 2, -Math.PI / 2]) {
+        const sp = [],
+          sn = [];
+        for (let k = 0; k <= 4; k++) {
+          sp.push(V(Math.sin(a) * (r + 0.002), lerp(-h / 2 + 0.01, h * 0.17, k / 4), Math.cos(a) * (r + 0.002)));
+          sn.push(V(Math.sin(a), 0, Math.cos(a)));
+        }
+        B.add(new T.Mesh(strip(sp, sn, 0.012, 0.003), blue));
+      }
+      const end = rig.on(yEnd - 0.012, -Math.PI / 2, 0.006).p;
+      B.position.set(end.x - r * 0.72, yEnd - h * 0.36, end.z + 0.045);
+      B.rotation.set(-0.05, 0, -0.07);
+      rig.body.add(B);
+    },
+  };
+  // 籃球、排球（老師手上拿的）
+  function sportBall(r, kind) {
+    const G = new T.Group(),
+      base = kind === "basket" ? 0xd9783a : 0xf5f1e4,
+      line = kind === "basket" ? 0x4a2f22 : 0xc9c2ad;
+    if (kind === "volley") {
+      // 淺黃、藍、白三色片
+      const D = toD(warpSphere((q) => q.clone().multiplyScalar(r), 34, 26));
+      cut(D, 0, 1, (x, y) => y - r * 0.36);
+      cut(D, 0, 2, (x, y) => -r * 0.36 - y);
+      cut(D, 1, 3, (x, y, z) => z);
+      cut(D, 2, 1, (x, y, z) => x);
+      const cs = [0xf6f2e6, 0xf2cf5a, 0x4a86c8, 0x4a86c8].map(lin),
+        by = {};
+      D.R.forEach((q, i) => (by[q] = by[q] || []).push(D.I[i * 3], D.I[i * 3 + 1], D.I[i * 3 + 2]));
+      let first = true;
+      for (const q of Object.keys(by)) {
+        const m = new T.Mesh(geom(D.P, by[q]), new T.MeshLambertMaterial({ color: 0xffffff }));
+        const g = m.geometry;
+        g.setAttribute("normal", new T.Float32BufferAttribute(D.N, 3));
+        m.material.color.setRGB(...cs[q]);
+        first && outline(m, 0.0025);
+        first = false;
+        G.add(m);
+      }
+    } else G.add(mesh(warpSphere((q) => q.clone().multiplyScalar(r), 32, 24), mat(base), 0.0028));
+    const lm = mat(line),
+      ring = (rx, ry, off, R2) => {
+        const t = new T.Mesh(new T.TorusGeometry(R2 || r * 1.0005, r * 0.014, 5, 44), lm);
+        t.rotation.set(rx, ry, 0);
+        off && t.position.copy(off);
+        G.add(t);
+      };
+    if (kind === "basket") {
+      ring(0, 0);
+      ring(Math.PI / 2, 0);
+      for (const s of [-1, 1]) ring(0, Math.PI / 2, V(s * r * 0.62, 0, 0), r * 0.786);
+    } else {
+      ring(Math.PI / 2, 0, V(0, r * 0.36, 0), r * 0.933);
+      ring(Math.PI / 2, 0, V(0, -r * 0.36, 0), r * 0.933);
     }
-    // --- 頭 ---
-    const head = buildHead(c, H);
-    head.position.y = chinY + headH / 2;
-    head.scale.setScalar(headS);
-    body.add(head);
-    const hairG = new T.Group();
-    head.add(hairG);
-    HAIR[c.hairStyle](hairG, head.userData.fn, c, { hp: head.userData.hp, shoulderY: shY - head.position.y });
-    if (c.glasses) glasses(head, c);
-    const rig = { root, body, head, legs, shins, feet, arms, fores, hands, H, chinY, shY, crotchY, chest, waistY, prof, headY: H - headH * 0.4, gaitGeo };
-    // --- 姿勢（拿東西、抱娃娃）：手臂角度在配件之前設定 ---
-    for (const [i, P] of Object.entries(c.pose || {})) {
-      const k = +i;
-      if (P.arm) arms[k].rotation.set(P.arm[0], P.arm[1] || 0, P.arm[2] === undefined ? arms[k].rotation.z : P.arm[2]);
-      if (P.fore) fores[k].rotation.set(P.fore[0], P.fore[1] || 0, P.fore[2] || 0);
-      if (P.hand) hands[k].rotation.set(P.hand[0], P.hand[1] || 0, P.hand[2] || 0);
+    return G;
+  }
+  function geomD(D) {
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.Float32BufferAttribute(D.P, 3));
+    g.setAttribute("normal", new T.Float32BufferAttribute(D.N, 3));
+    g.setIndex(D.I);
+    return g;
+  }
+
+  // ---------- 材質：柔和的明暗過渡（交界帶一點暖色），邊緣有很淡的天光 ----------
+  let SKIN_M = null,
+    RAMP = null;
+  function ramp() {
+    if (RAMP) return RAMP;
+    const N = 128,
+      a = new Uint8Array(N * 4);
+    for (let i = 0; i < N; i++) {
+      const f = ((i + 0.5) / N) * 2 - 1,
+        t = smooth(-0.32, 0.62, f),
+        v = lerp(0.4, 1, t),
+        warm = gauss(f - 0.02, 0.3);
+      a[i * 4] = Math.round(255 * clamp(v + 0.055 * warm + 0.012 * (1 - t), 0, 1));
+      a[i * 4 + 1] = Math.round(255 * clamp(v - 0.004 * warm, 0, 1));
+      a[i * 4 + 2] = Math.round(255 * clamp(v - 0.018 * warm + 0.012 * (1 - t), 0, 1));
+      a[i * 4 + 3] = 255;
     }
-    for (const k of [0, 1]) if (!(c.pose && c.pose[k]) && !c.outfit) (fores[k].rotation.x = -0.2), (hands[k].rotation.x = -0.08);
-    for (const k of c.pocket || []) hands[k].visible = false;
-    root.updateMatrixWorld(true);
-    // --- 配件 ---
-    for (const a of c.acc || []) ACC[a] && ACC[a](rig, c);
-    rig.held = [0, 1].map((k) => !!(c.pose && c.pose[k]));
-    if (c.emoteArm !== undefined) rig.emoteArm = c.emoteArm;
-    attachAnim(rig);
+    RAMP = new T.DataTexture(a, N, 1, 1023);
+    RAMP.minFilter = RAMP.magFilter = 1006;
+    RAMP.needsUpdate = true;
+    return RAMP;
+  }
+  function charShader(sh) {
+    sh.fragmentShader = sh.fragmentShader
+      .replace("#include <gradientmap_pars_fragment>", "uniform sampler2D gradientMap;\nvec3 getGradientIrradiance( vec3 normal, vec3 lightDirection ) { return texture2D( gradientMap, vec2( dot( normal, lightDirection ) * 0.5 + 0.5, 0.5 ) ).rgb; }")
+      .replace("#include <opaque_fragment>", "{ vec3 rsV = normalize( vViewPosition ); float rsF = pow( 1.0 - saturate( dot( normal, rsV ) ), 3.0 ); vec3 rsU = normalize( ( viewMatrix * vec4( 0.0, 1.0, 0.0, 0.0 ) ).xyz ); outgoingLight += ( diffuseColor.rgb * 0.62 + 0.012 ) * rsF * ( 0.35 + 0.65 * saturate( dot( normal, rsU ) * 0.6 + 0.4 ) ) * 0.6; }\n#include <opaque_fragment>");
+  }
+  const toonM = (o) => {
+    const m = new T.MeshToonMaterial(Object.assign({ gradientMap: ramp() }, o));
+    m.onBeforeCompile = charShader;
+    return m;
+  };
+  let BLOB = null;
+  function blobTex() {
+    if (BLOB) return BLOB;
+    const cv = document.createElement("canvas");
+    cv.width = cv.height = 64;
+    const g = cv.getContext("2d"),
+      gr = g.createRadialGradient(32, 32, 3, 32, 32, 31);
+    gr.addColorStop(0, "rgba(34,28,24,0.62)");
+    gr.addColorStop(0.45, "rgba(34,28,24,0.34)");
+    gr.addColorStop(1, "rgba(34,28,24,0)");
+    g.fillStyle = gr;
+    g.fillRect(0, 0, 64, 64);
+    BLOB = new T.CanvasTexture(cv);
+    return BLOB;
+  }
+
+  // ---------- 從原型做出一個可以動的人物 ----------
+  function make(P) {
+    const { c, d } = P,
+      root = new T.Group(),
+      B = {};
+    B.lift = new T.Group();
+    B.lift.position.y = SOLE;
+    root.add(B.lift);
+    for (const n of BONES) {
+      const g = (B[n] = new T.Group());
+      g.position.set(...P.rel[n]);
+      B[BPAR[n]].add(g);
+    }
+    B.head.scale.setScalar(d.headS);
+    B.head.rotation.order = "YXZ";
+    const sk = new Skeleton(BONES.map((n) => B[n]), P.inv);
+    SKIN_M = SKIN_M || toonM({ color: 0xffffff, vertexColors: true });
+    const body = new SkinnedMesh(P.g, SKIN_M, sk),
+      ol = new SkinnedMesh(P.og, outlineMat, sk);
+    ol.userData.outline = true;
+    body.castShadow = true;
+    root.add(body, ol);
+    // 依離鏡頭的遠近換網格（近：完整、中：簡化、遠：更簡化而且不畫外框線）
+    const L = P.lods,
+      C0 = V(0, 0, 0);
+    let lv = 0;
+    body.onBeforeRender = (r, s, cam) => {
+      if (!cam.isPerspectiveCamera) return;
+      const e = root.matrixWorld.elements,
+        z = Math.hypot(C0.setFromMatrixPosition(cam.matrixWorld).x - e[12], C0.y - e[13] - d.H * 0.6, C0.z - e[14]) * Math.tan((cam.fov * Math.PI) / 360) * 2.1,
+        n = z > (lv === 2 ? 26 : 29) ? 2 : z > (lv >= 1 ? 9.5 : 11) ? 1 : 0;
+      if (n === lv) return;
+      lv = n;
+      body.geometry = L[n].g;
+      ol.visible = !!L[n].og;
+      if (L[n].og) ol.geometry = L[n].og;
+    };
+    const fc = { eyes: null, mouth: null, W: P.headData.W, H: P.headData.Hh };
+    for (const q of P.keeps) {
+      let m = q.m.material;
+      if (q.face) {
+        const t = m.map.clone();
+        t.needsUpdate = true;
+        m = toonM({ map: t, transparent: true, depthWrite: false });
+      }
+      const o = new T.Mesh(q.m.geometry, m);
+      q.X.decompose(o.position, o.quaternion, o.scale);
+      o.renderOrder = q.m.renderOrder;
+      o.userData.keep = true;
+      B[q.bone].add(o);
+      if (q.face) fc[q.face] = m.map;
+    }
+    Object.assign(B.head.userData, P.headData);
+    const pair = (n) => [B[n + "R"], B[n + "L"]],
+      hip = d.crotchY + 0.02,
+      rig = {
+        root, B, d, c,
+        body: B.body, chestB: B.chest, head: B.head,
+        legs: pair("leg"), shins: pair("shin"), feet: pair("foot"), arms: pair("arm"), fores: pair("fore"), hands: pair("hand"), items: [B.itR, B.itL, B.itC],
+        H: d.H, chinY: d.chinY, shY: d.shY, crotchY: d.crotchY, waistY: d.waistY, chest: { rx: d.rx, rz: d.rz },
+        headY: d.H - d.headH * 0.4,
+        gaitGeo: { L1: hip - d.kneeY, L2: d.kneeY - d.ankleY, hipY: hip, ankleH: d.ankleY + SOLE, heel: 0.35 * d.shoeL, toe: 0.71 * d.shoeL, hipX: d.hipX },
+        face: fc, skinned: body, lodG: L.map((q) => q.g),
+      };
     root.userData.rig = rig;
+    attachAnim(rig);
+    rig.kit.reset();
     return root;
   }
 
-  // 衣服表面（上衣橢圓）上的點：角度 a（0＝正前方，π/2＝人物左邊）
-  function shirtPoint(rig, y, a, off) {
-    // 依上衣的實際輪廓（prof）插值寬度
-    const P = rig.prof;
-    let k = P[0][1],
-      kz = P[0][2];
-    for (let i = 0; i < P.length - 1; i++)
-      if (y >= P[i][0] && y <= P[i + 1][0]) {
-        const t = (y - P[i][0]) / (P[i + 1][0] - P[i][0]);
-        k = lerp(P[i][1], P[i + 1][1], t);
-        kz = lerp(P[i][2], P[i + 1][2], t);
-      }
-    if (y > P[P.length - 1][0]) (k = P[P.length - 1][1]), (kz = P[P.length - 1][2]);
-    const rx = rig.chest.rx * k,
-      rz = rig.chest.rz * kz,
-      x = Math.sin(a) * rx,
-      z = Math.cos(a) * rz - 0.004,
-      n = V(Math.sin(a) / rx, 0, Math.cos(a) / rz).normalize();
-    return { p: V(x, y, z).addScaledVector(n, off), n };
-  }
-
-
-  // ---------- 動畫：走路與慢跑（v2.5.0 重寫）、待機（呼吸、眨眼）、說話（嘴巴、點頭、手勢） ----------
-  // 步態參數集中在這裡（長度單位：公尺，以身高 1.55 公尺為準，會依人物身高等比例換算；角度單位：弧度）
-  //   相位 φ：0～1 一個完整左右循環；右腳 φ＝0 時腳跟接地，左腳晚半個循環（φ＋0.5）
-  //   每隻腳：支撐期 [0, β)（腳跟接地→放平→腳跟抬起→腳尖離地），擺動期 [β, 1)（膝蓋彎、腳離地往前、準備落地）
-  //   β 依速度決定：走路約 0.6（有雙腳著地）；速度變快、步幅超過腿能及的範圍時 β 變小，出現騰空，自然變成慢跑
-  //   關節方向（three.js rotation.x）：髖、膝正值＝往後；腳踝正值＝腳尖往下；上臂正值＝往後；前臂負值＝手肘彎
+  // ---------- 步態 ----------
   var GAIT = {
     cad: [[0, 1.7], [0.8, 1.8], [1.5, 2.2], [2.5, 2.7], [5, 3.1], [8.5, 3.5]], // 每秒步數（依速度內插）
     reach: [0.92, 0.72], // 支撐期腳在地上前後移動的最大長度（腿長的倍數）
@@ -37262,30 +40777,169 @@ function CharKit(T) {
     for (let i = 0; i < tab.length - 1; i++) if (v <= tab[i + 1][0]) return tab[i][1] + ((tab[i + 1][1] - tab[i][1]) * (v - tab[i][0])) / (tab[i + 1][0] - tab[i][0]);
     return tab[tab.length - 1][1];
   }
+
+
+  // ---------- 動畫 ----------
+  // 手臂的一種姿勢：A 上臂方向、th 手肘彎曲、tw 前臂旋轉、H 手腕、curl [食指, 其他三指, 拇指]（0 伸直～1 握拳）
+  const armState = () => ({ A: new T.Quaternion(), th: 0, tw: 0, H: new T.Quaternion(), curl: [0.2, 0.34, 0.2], up: 0 });
+  function mixArm(o, a, b, w) {
+    o.A.copy(a.A).slerp(b.A, w);
+    o.H.copy(a.H).slerp(b.H, w);
+    o.th = lerp(a.th, b.th, w);
+    o.tw = lerp(a.tw, b.tw, w);
+    for (let i = 0; i < 3; i++) o.curl[i] = lerp(a.curl[i], b.curl[i], w);
+    return o;
+  }
+  const wrapPi = (x) => x - Math.PI * 2 * Math.round(x / (Math.PI * 2));
+  const EYE_I = Object.fromEntries(EYE_ST.map((n, i) => [n, i])),
+    MOUTH_I = Object.fromEntries(MOUTH_ST.map((n, i) => [n, i]));
+
   function attachAnim(rig) {
-    const rest = {
-      arms: rig.arms.map((a) => a.rotation.clone()),
-      fores: rig.fores.map((a) => a.rotation.clone()),
-      hands: rig.hands.map((a) => a.rotation.clone()),
-      armPos: rig.arms.map((a) => a.position.clone()),
-      legPos: rig.legs.map((a) => a.position.clone()),
-    };
-    const held = rig.held || [false, false],
-      lock = held[0] && held[1], // 兩手都擺姿勢（抱娃娃、插腰）：手臂幾乎不動，免得離開抱著的東西
+    const { B, d, c } = rig,
       g0 = rig.gaitGeo,
       sc = rig.H / 1.55,
       TAU = Math.PI * 2,
-      L1 = g0.L1,
-      L2 = g0.L2,
+      { L1, L2 } = g0,
       LMAX = (L1 + L2) * 0.9995,
       AH = g0.ankleH,
       HIPY = g0.hipY + SOLE,
       HEEL = g0.heel,
       TOE = g0.toe,
-      FOOT = HEEL + TOE;
+      FOOT = HEEL + TOE,
+      U = d.uaL,
+      F = d.faL,
+      hl = d.hl,
+      Q = () => new T.Quaternion(),
+      SH = [0, 1].map((k) => rig.arms[k].position.clone()),
+      LG = [0, 1].map((k) => rig.legs[k].position.clone()),
+      XA = V(1, 0, 0),
+      YA = V(0, 1, 0),
+      ZA = V(0, 0, 1);
     const mix = (p, g) => p[0] + (p[1] - p[0]) * g,
       ease = (u) => u * u * (3 - 2 * u),
       sat = (x) => Math.max(0, Math.min(1, x));
+    // 暫存物件（每一格重複使用，不製造垃圾）
+    const v1 = V(0, 0, 0), v2 = V(0, 0, 0), v3 = V(0, 0, 0), v4 = V(0, 0, 0), v5 = V(0, 0, 0), v6 = V(0, 0, 0),
+      m1 = new T.Matrix4(), q1 = Q(), q2 = Q(), q3 = Q(), e1 = new T.Euler();
+
+    // 兩節肢體：起點 S、終點 T、長度 a/b、pole 關節（手肘或膝蓋）要朝哪邊；結果：上節的姿態 out、彎曲角
+    function limb(S, Tg, a, b, pole, out, knee) {
+      const u = v1.copy(Tg).sub(S),
+        len = u.length() || 1e-6,
+        D = clamp(len, Math.abs(a - b) + 0.004, (a + b) * 0.9985);
+      u.multiplyScalar(1 / len);
+      const p = v2.copy(pole).addScaledVector(u, -pole.dot(u));
+      if (p.lengthSq() < 1e-6) p.set(0, 0, knee ? 1 : -1).addScaledVector(u, -u.z * (knee ? 1 : -1));
+      p.normalize();
+      const ca = clamp((a * a + D * D - b * b) / (2 * a * D), -1, 1),
+        sa = Math.sqrt(1 - ca * ca),
+        up = v3.copy(u).multiplyScalar(ca).addScaledVector(p, sa), // 上節方向
+        ci = clamp((a * a + b * b - D * D) / (2 * a * b), -1, 1),
+        th = Math.PI - Math.acos(ci);
+      // 上節座標：−y 沿著骨頭；z 是彎曲時前臂過去的方向（膝蓋相反）
+      const Y = v4.copy(up).negate(),
+        Z = v5.copy(p).multiplyScalar(knee ? 1 : -1);
+      Z.addScaledVector(Y, -Z.dot(Y)).normalize();
+      const X = v6.copy(Y).cross(Z);
+      out.setFromRotationMatrix(m1.makeBasis(X, Y, Z));
+      return th;
+    }
+    // 手腕方向：f 手指方向、n 掌心朝向（都在胸口座標）；把旋轉分給前臂和手腕
+    function handDir(k, o, f, n) {
+      const s = k ? 1 : -1,
+        Y = v4.copy(f).normalize().negate(),
+        X = v6.copy(n).multiplyScalar(-s);
+      X.addScaledVector(Y, -X.dot(Y)).normalize();
+      const Z = v5.copy(X).cross(Y);
+      q3.setFromRotationMatrix(m1.makeBasis(X, Y, Z)); // 想要的手的姿態
+      q2.copy(o.A).multiply(q1.setFromAxisAngle(XA, -o.th)); // 前臂（還沒轉）
+      q2.invert().multiply(q3); // 手相對前臂
+      const tw = wrapPi(2 * Math.atan2(q2.y, q2.w));
+      o.tw = clamp(tw * 0.6, -1.5, 1.5);
+      o.H.copy(q1.setFromAxisAngle(YA, -o.tw)).multiply(q2);
+      return o;
+    }
+    const S1 = V(0, 0, 0),
+      upK = (o) => 1 - 2 * (o.A.x * o.A.x + o.A.z * o.A.z); // 上臂方向的 y（1＝往下）
+    // 舉手時肩膀跟著往上、往內
+    const shoulder = (k, up, out) => {
+      const u = smooth(0.2, -0.95, up);
+      return out.set(SH[k].x - (k ? 1 : -1) * 0.012 * sc * u, SH[k].y + 0.03 * sc * u, SH[k].z);
+    };
+    /* 手臂的目標 → 手臂姿勢
+       { t:[x,y,z] 手腕位置, p:[..] 手肘朝向, f:[..] 手指方向, n:[..] 掌心朝向, curl }（胸口座標，公尺）
+       { a:[抬前, 張開, 內轉], e: 手肘, tw: 前臂旋轉, h:[x,y,z] 手腕, curl }（角度）
+       { g: Vector3 世界座標的握點, f, n（世界方向）, r 桿子半徑, p, curl } */
+    const Tt0 = V(0, 0, 0), Pp = V(0, 0, 0), Ff = V(0, 0, 0), Nn = V(0, 0, 0), qc = Q();
+    function solve(k, sp, o) {
+      const s = k ? 1 : -1;
+      if (sp.curl !== undefined) {
+        if (typeof sp.curl === "number") o.curl[0] = o.curl[1] = sp.curl, (o.curl[2] = sp.curl * 0.8);
+        else for (let i = 0; i < 3; i++) o.curl[i] = sp.curl[i];
+      } else (o.curl[0] = 0.2), (o.curl[1] = 0.34), (o.curl[2] = 0.2);
+      if (sp.a) {
+        e1.set(0, 0, 0, "XYZ");
+        o.A.setFromAxisAngle(ZA, s * sp.a[1]).multiply(q1.setFromAxisAngle(XA, -sp.a[0])).multiply(q2.setFromAxisAngle(YA, -s * (sp.a[2] || 0)));
+        o.th = sp.e || 0;
+        o.tw = s * (sp.tw || 0);
+        const h = sp.h || [0, 0, 0];
+        o.H.setFromEuler(e1.set(h[0], s * h[1], s * h[2], "XYZ"));
+        return o;
+      }
+      if (sp.g) {
+        Ff.set(...sp.f);
+        Nn.set(...sp.n);
+        Tt0.copy(sp.g).addScaledVector(Ff, -0.42 * hl).addScaledVector(Nn, -(0.075 * hl + (sp.r || 0)));
+        B.chest.updateWorldMatrix(true, false);
+        m1.copy(B.chest.matrixWorld).invert();
+        Tt0.applyMatrix4(m1);
+        B.chest.getWorldQuaternion(qc).invert();
+        Ff.applyQuaternion(qc);
+        Nn.applyQuaternion(qc);
+        Pp.set(...(sp.p || [s * 0.6, -0.5, -0.5]));
+        sp.pw && Pp.applyQuaternion(qc);
+      } else {
+        Tt0.set(...sp.t);
+        Ff.set(...sp.f);
+        Nn.set(...sp.n);
+        Pp.set(...(sp.p || [s * 0.5, -0.6, -0.5]));
+      }
+      const up0 = (SH[k].y - Tt0.y) / Math.max(0.05, Tt0.distanceTo(SH[k]));
+      shoulder(k, clamp(up0 * 1.1, -1, 1), S1);
+      o.th = limb(S1, Tt0, U, F, Pp, o.A, false);
+      return handDir(k, o, Ff, Nn);
+    }
+    const mirror = (sp) => {
+      const r = Object.assign({}, sp);
+      for (const q of ["t", "p", "f", "n"]) if (sp[q]) r[q] = [-sp[q][0], sp[q][1], sp[q][2]];
+      return r;
+    };
+    // 兩手平常的樣子：沒有特別設定就自然垂下（微彎手肘、掌心朝腿側、手指放鬆）
+    const FREE = { a: [0.03, 0.095 + (c.bulk > 1.1 ? 0.05 : 0), 0.28], e: 0.24, tw: 0.12, h: [0.05, 0, -0.04], curl: [0.2, 0.36, 0.22] },
+      hold = (c.hold && c.hold(d, sc)) || [null, null],
+      held = [0, 1].map((k) => !!(hold[k] && !hold[k].free)),
+      swingK = [0, 1].map((k) => (hold[k] ? (hold[k].swing === undefined ? 0.16 : hold[k].swing) : 1)),
+      rest = [0, 1].map((k) => solve(k, hold[k] || FREE, armState())),
+      cur = [armState(), armState()],
+      tmp = [armState(), armState()],
+      tgt = [armState(), armState()];
+    rig.held = held;
+    rig.lock = [0, 1].map((k) => !!(hold[k] && hold[k].lock)); // 抱著、夾著東西的手：做動作時不離開
+    const fin = [0, 1].map((k) => ["i1", "i2", "g1", "g2", "th"].map((n) => B[n + (k ? "L" : "R")]));
+    function putArm(k, o) {
+      const s = k ? 1 : -1;
+      rig.arms[k].quaternion.copy(o.A);
+      rig.fores[k].rotation.set(-o.th, o.tw, 0);
+      rig.hands[k].quaternion.copy(o.H);
+      shoulder(k, upK(o), rig.arms[k].position);
+      const f = fin[k];
+      f[0].rotation.z = -s * 1.35 * o.curl[0];
+      f[1].rotation.z = -s * 1.6 * o.curl[0];
+      f[2].rotation.z = -s * 1.35 * o.curl[1];
+      f[3].rotation.z = -s * 1.6 * o.curl[1];
+      f[4].rotation.set(0.5 * o.curl[2], 0, -s * 0.55 * o.curl[2]);
+    }
+
     // 這隻腳在相位 φ 時：腳踝位置（相對髖關節正下方的地面：z 往前、y 往上）與腳掌傾角 p
     const footAt = (phi, P) => {
       const { beta, Lst, front, toeOff, rollOut, clear, kick } = P;
@@ -37297,17 +40951,15 @@ function CharKit(T) {
         if (u < GAIT.rollIn) p = GAIT.heelStrike * (1 - ease(u / GAIT.rollIn));
         else if (u < rollOut) p = 0;
         else p = toeOff * Math.pow((u - rollOut) / (1 - rollOut), 1.4);
-        if (p <= 0) {
-          const c = Math.cos(p), s = Math.sin(p);
-          return { z: zh + (AH * s + HEEL * c), y: AH * c - HEEL * s, p };
-        }
-        const c = Math.cos(p), s = Math.sin(p);
+        const c = Math.cos(p),
+          s = Math.sin(p);
+        if (p <= 0) return { z: zh + (AH * s + HEEL * c), y: AH * c - HEEL * s, p };
         return { z: zt + (AH * s - TOE * c), y: AH * c + TOE * s, p };
       };
       if (phi < beta) return stance(phi / beta);
       const u = (phi - beta) / (1 - beta),
         A = stance(1),
-        B = stance(0),
+        B0 = stance(0),
         e = ease(u),
         arc = Math.sin(Math.PI * Math.min(1, u * 1.12)),
         // 擺盪的前後位置用 Hermite 曲線：離地時接著往後的速度、落地前把腳往後收（腳跟碰地時對地面幾乎不滑）
@@ -37315,36 +40967,249 @@ function CharKit(T) {
         u2 = u * u,
         u3 = u2 * u;
       return {
-        z: A.z + (B.z - A.z) * (3 * u2 - 2 * u3) + mv * P.so * (u - 2 * u2 + u3) + mv * P.si * (u3 - u2) - kick * Math.sin(Math.PI * u) * (1 - u) * 1.6,
-        y: A.y + (B.y - A.y) * u + clear * arc + kick * 1.2 * Math.sin(Math.PI * u) * (1 - u),
-        p: A.p + (B.p - A.p) * e,
+        z: A.z + (B0.z - A.z) * (3 * u2 - 2 * u3) + mv * P.so * (u - 2 * u2 + u3) + mv * P.si * (u3 - u2) - kick * Math.sin(Math.PI * u) * (1 - u) * 1.6,
+        y: A.y + (B0.y - A.y) * u + clear * arc + kick * 1.2 * Math.sin(Math.PI * u) * (1 - u),
+        p: A.p + (B0.p - A.p) * e,
       };
     };
+    // ---------- 表情 ----------
+    const fc = rig.face,
+      setCell = (tex, x, y) => {
+        if (!tex || (tex._cx === x && tex._cy === y)) return;
+        tex._cx = x;
+        tex._cy = y;
+        tex.offset.set(x, y);
+        tex.updateMatrix && tex.updateMatrix();
+      },
+      showEye = (n) => {
+        const i = EYE_I[n] || 0;
+        setCell(fc.eyes, (((2 * i) % 4) * FC.c) / fc.W, (-Math.floor((2 * i) / 4) * FC.c) / fc.H);
+      },
+      showMouth = (n) => {
+        const i = MOUTH_I[n] || 0;
+        setCell(fc.mouth, ((i % 4) * FC.c) / fc.W, (-Math.floor(i / 4) * FC.mh) / fc.H);
+      };
+    const seed = Math.random() * 100,
+      adult = !!c.outfit;
+
+    // ---------- 互動動作 ----------
+    // 每個動作：dur 秒；arm(k,s,t) 手臂目標（回傳 null＝這隻手維持原樣）；head/chest 角度；hop 離地；sink 蹲低；face [眼, 嘴]
+    const Y0 = d.jY,
+      zf = d.rz,
+      al = U + F,
+      free = () => (rig.lock[1] || (held[1] && !held[0]) ? 0 : 1); // 單手動作用哪一隻手：空著的優先
+    const EM = {
+      cheer: {
+        dur: 1.7,
+        face: ["happy", "laugh"],
+        arm: (k, s, t) => ({ t: [s * (0.27 + 0.03 * Math.sin(t * 15)) * sc, Y0 + al * 0.86, 0.05 * sc], p: [s, 0.1, -0.35], f: [s * 0.18, 1, 0.02], n: [-s * 0.45, 0, 1], curl: 0.86 }),
+        jump: [0.16, 0.44, 0.17],
+        jump2: [0.72, 0.42, 0.14],
+        head: (t) => [-0.16, 0, 0.05 * Math.sin(t * 9)],
+        chest: () => [-0.06, 0, 0],
+      },
+      scratch: {
+        dur: 1.8,
+        face: ["worry", "puzzle"],
+        one: true,
+        arm: (k, s, t) => ({ t: [s * 0.135 * sc, d.chinY + d.headH * (0.74 + 0.02 * Math.sin(t * 16)), -0.035 * sc], p: [s, 0.05, -0.2], f: [-s * 0.72, 0.6, -0.25 + 0.12 * Math.sin(t * 16)], n: [-s * 0.6, -0.72, 0.2], curl: [0.42, 0.5, 0.35] }),
+        head: (t, s) => [0.12, 0, -s * 0.13],
+      },
+      nod: { dur: 1.0, face: [null, "smile"], head: (t) => [0.3 * Math.max(0, Math.sin(t * Math.PI * 4)), 0, 0] },
+      praise: {
+        // 鼓掌
+        dur: 1.9,
+        face: ["happy", "grin"],
+        arm: (k, s, t) => {
+          const o = 0.5 + 0.5 * Math.cos(t * 20);
+          return { t: [s * (0.035 + 0.075 * o) * sc, Y0 - 0.075 * sc, zf + 0.215 * sc], p: [s, -0.55, -0.1], f: [-s * 0.18, 0.72, 0.62], n: [-s, 0.05, 0], curl: [0.06, 0.08, 0.05] };
+        },
+        head: (t) => [0.1 + 0.16 * Math.max(0, Math.sin(t * Math.PI * 2.4)), 0, 0],
+      },
+      wave: {
+        dur: 2.0,
+        face: ["happy", "open"],
+        one: true,
+        arm: (k, s, t) => {
+          const w = Math.sin(t * 11);
+          return { t: [s * (0.33 + 0.045 * w) * sc, Y0 + 0.235 * sc, 0.1 * sc], p: [s, -0.75, -0.1], f: [s * (0.1 + 0.34 * w), 1, 0.05], n: [0, -0.02, 1], curl: [0.05, 0.08, 0.05] };
+        },
+        head: (t, s) => [-0.04, 0, s * 0.07],
+      },
+      point: {
+        dur: 1e9,
+        one: true,
+        face: [null, null],
+        arm: (k, s) => ({ t: [s * 0.2 * sc, Y0 - 0.03 * sc, al * 0.86], p: [s * 0.9, -0.7, 0], f: [-s * 0.05, 0.02, 1], n: [-s * 0.5, -0.85, 0], curl: [0, 0.85, 0.7] }),
+        head: () => [0.06, 0, 0],
+      },
+      thumb: {
+        dur: 1.8,
+        one: true,
+        face: ["happy", "grin"],
+        arm: (k, s, t) => ({ t: [s * 0.16 * sc, Y0 - 0.06 * sc + 0.012 * Math.sin(t * 9) * sc, zf + 0.27 * sc], p: [s * 0.8, -0.8, -0.1], f: [-s * 0.72, 0.02, 0.7], n: [-s * 0.68, -0.05, -0.72], curl: [0.98, 0.98, -0.15] }),
+        head: (t, s) => [0.06 * Math.sin(t * 8), 0, s * 0.08],
+      },
+      clap: null,
+      dance: {
+        dur: 4.8,
+        face: ["happy", "laugh"],
+        beat: 2.1,
+        arm: (k, s, t) => {
+          const b = Math.sin(t * TAU * 1.05),
+            q = k ? b : -b;
+          return { t: [s * (0.23 + 0.05 * q) * sc, Y0 + (0.02 + 0.13 * q) * sc, zf + (0.17 + 0.03 * q) * sc], p: [s, -0.35, -0.2], f: [-s * 0.25, 0.92, 0.25], n: [-s * 0.7, -0.05, 0.7], curl: 0.7 };
+        },
+        head: (t) => [0.05, 0.18 * Math.sin(t * TAU * 1.05), 0.1 * Math.sin(t * TAU * 1.05)],
+        chest: (t) => [0.02, 0.2 * Math.sin(t * TAU * 1.05), 0.05 * Math.sin(t * TAU * 1.05)],
+        hips: (t) => [0.05 * sc * Math.sin(t * TAU * 1.05), -0.028 * sc * (0.6 + 0.4 * Math.cos(t * TAU * 2.1)), 0.06 * Math.sin(t * TAU * 1.05 + 0.5)],
+      },
+      stretch: {
+        dur: 3.4,
+        face: ["closed", "o"],
+        arm: (k, s, t) => {
+          const u = smooth(0.0, 0.7, t);
+          return { t: [s * 0.045 * sc, Y0 + al * (0.8 + 0.12 * u), -0.01 * sc], p: [s, 0.2, 0.2], f: [-s * 0.35, 0.93, 0.05], n: [0, 1, 0.2], curl: [0.35, 0.4, 0.3] };
+        },
+        head: () => [-0.16, 0, 0],
+        chest: (t) => [-0.08, 0, 0.2 * Math.sin(clamp((t - 0.9) / 1.9, 0, 1) * TAU)],
+      },
+      bow: {
+        dur: 1.9,
+        face: [null, "smile"],
+        arm: (k, s, t) => ({ a: [0.1, 0.06, 0.15], e: 0.1, tw: 0.1, curl: [0.12, 0.2, 0.15] }),
+        head: (t) => [0.3 * Math.sin(Math.PI * clamp((t - 0.1) / 1.6, 0, 1)), 0, 0],
+        chest: (t) => [0.72 * smooth(0.05, 0.55, t) * (1 - smooth(1.15, 1.75, t)), 0, 0],
+        hips: (t) => [0, 0, 0],
+      },
+      shrug: {
+        dur: 1.6,
+        face: ["worry", "puzzle"],
+        arm: (k, s, t) => ({ t: [s * 0.32 * sc, Y0 - 0.15 * sc, zf + 0.12 * sc], p: [s * 0.4, -1, -0.3], f: [s * 0.8, 0.12, 0.6], n: [0, 1, 0.1], curl: [0.08, 0.12, 0.05] }),
+        head: (t, s) => [0.02, 0, 0.14],
+      },
+      think: {
+        dur: 2.6,
+        one: true,
+        face: ["focus", "flat"],
+        arm: (k, s) => ({ t: [s * 0.075 * sc, d.chinY - 0.075 * sc, zf + 0.105 * sc], p: [s * 0.45, -1, 0.1], f: [-s * 0.4, 0.86, -0.12], n: [-s * 0.55, 0.05, -0.8], curl: [0.35, 0.95, 0.1] }),
+        head: (t, s) => [-0.07, s * 0.2, s * 0.08],
+      },
+      drink: {
+        dur: 2.4,
+        one: true,
+        face: ["closed", "o"],
+        arm: (k, s, t) => {
+          const u = smooth(0.1, 0.6, t) * (1 - smooth(1.8, 2.3, t));
+          return { t: [s * 0.1 * sc, d.chinY + (0.0 + 0.045 * u) * sc, zf + (0.155 - 0.01 * u) * sc], p: [s, -0.35, 0.1], f: [-s * 0.82, 0.35 + 0.2 * u, 0.1], n: [-s * 0.25, 0.1, -1], curl: 0.62 };
+        },
+        head: (t) => [-0.26 * smooth(0.1, 0.6, t) * (1 - smooth(1.8, 2.3, t)), 0, 0],
+      },
+      highfive: {
+        dur: 1.5,
+        one: true,
+        face: ["happy", "laugh"],
+        arm: (k, s, t) => ({ t: [s * 0.14 * sc, Y0 + 0.2 * sc, zf + (0.2 + 0.1 * smooth(0.35, 0.5, t) - 0.08 * smooth(0.55, 0.8, t)) * sc], p: [s, -0.6, -0.1], f: [0, 1, 0.1], n: [0, 0, 1], curl: 0.03 }),
+        head: () => [-0.08, 0, 0],
+      },
+      // 坐在地上（盤腿）；再做一次或開始走就站起來
+      sit: { dur: 1e9, face: ["happy", "smile"], seat: true },
+    };
+    EM.clap = EM.praise;
+    EM.jump = { dur: 0.95, face: ["wide", "open"], jump: [0.16, 0.5, 0.3], arm: (k, s, t) => { const u = smooth(0.12, 0.34, t) * (1 - smooth(0.56, 0.85, t)); return { t: [s * lerp(0.24, 0.31, u) * sc, Y0 + lerp(-0.3, 0.3, u) * sc, lerp(-0.12, 0.12, u) * sc], p: [s, -0.2, -0.6], f: [s * 0.25, lerp(-0.6, 1, u), 0.2], n: [-s * lerp(1, 0.3, u), 0, lerp(0, 0.9, u)], curl: 0.35 }; } };
+
+    // 盤腿坐：先坐低，腳踝交叉、膝蓋往外；手放在膝上
+    const legQ = [Q(), Q()],
+      seatFoot = [V(0, 0, 0), V(0, 0, 0)];
+    function crossLegs(w, y) {
+      for (let k = 0; k < 2; k++) {
+        const s = k ? 1 : -1;
+        seatFoot[k].set(-s * 0.075 * sc, -y + 0.052 * sc + SOLE, 0.25 * sc + (k ? 0.02 : 0.05) * sc);
+        // 換到身體座標（身體已降到 y）
+        const th = limb(LG[k], v1.clone().copy(seatFoot[k]), L1, L2, V(s * 0.95, 0.42, 0.5), legQ[k], true);
+        rig.legs[k].quaternion.slerp(legQ[k], w);
+        rig.shins[k].rotation.x = lerp(rig.shins[k].rotation.x, th, w);
+        rig.feet[k].rotation.set(lerp(rig.feet[k].rotation.x, 0.5, w), 0, 0);
+      }
+    }
+
+    const NOARM = [null, null];
     const A = {
       phase: 0,
-      t: 0,
+      t: seed,
       w: 0, // 走路動作的權重（0＝站著、1＝完整步態）
       g: 0, // 跑步混合（0＝走、1＝慢跑）
       v: 0,
-      blinkAt: 2 + Math.random() * 3,
-      rest,
+      blinkAt: seed + 1 + Math.random() * 3,
       held,
-      _blink(dt) {
-        this.t += dt;
-        const eyes = rig.head.userData.eyes || [];
-        let k = 1;
-        const since = this.t - this.blinkAt;
-        if (since > 0) {
-          k = since < 0.07 ? 1 - since / 0.07 : since < 0.14 ? (since - 0.07) / 0.07 : 1;
-          if (since >= 0.14) this.blinkAt = this.t + 2.5 + Math.random() * 3;
+      lookYaw: undefined,
+      lookPitch: 0,
+      _fade: null,
+      _hy: 0,
+      _hp: 0,
+      eye: null, // 指定表情（遊樂設施、對話用）；null＝依狀況
+      mouth: null,
+      em: EM,
+      has: (n) => !!EM[n],
+      // 把手上的東西收起來（玩設施、賽跑），兩手就空出來了；stow(false) 拿回來
+      stow(on) {
+        for (const b of rig.items) b.scale.setScalar(on ? 1e-4 : 1);
+        for (const k of [0, 1]) {
+          const h = on ? null : hold[k];
+          held[k] = !!(h && !h.free);
+          rig.lock[k] = !!(h && h.lock);
+          swingK[k] = h ? (h.swing === undefined ? 0.16 : h.swing) : 1;
+          rest[k] = solve(k, h || FREE, armState());
         }
-        for (const e of eyes) e.scale.y = Math.max(0.08, k);
+        this.stowed = !!on;
       },
-      // dt：秒；moving：有沒有在移動；n：舊的步頻倍數（沒有實際距離時用）；ex＝{ dist 這一格實際水平移動距離, speed 實際速度, turn 轉向角速度 }
+      // ---- 過場：記下現在的姿勢，接下來 d 秒內慢慢換成新的姿勢 ----
+      fade(sec = 0.3) {
+        const L = this._snap || (this._snap = BONES.map((n) => ({ b: B[n], q: Q(), p: V(0, 0, 0) })));
+        for (const s of L) s.q.copy(s.b.quaternion), s.p.copy(s.b.position);
+        this._lift0 = B.lift.position.y;
+        this._fade = { t: 0, d: Math.max(0.01, sec) };
+      },
+      _applyFade(dt) {
+        const f = this._fade;
+        if (!f) return;
+        f.t += dt;
+        if (f.t >= f.d) return void (this._fade = null);
+        const w = 1 - ease(f.t / f.d);
+        for (const s of this._snap) s.b.quaternion.slerp(s.q, w), s.b.position.lerp(s.p, w);
+        B.lift.position.y = lerp(B.lift.position.y, this._lift0, w);
+      },
+      _face(dt, eye, mouth) {
+        this.t += dt;
+        const since = this.t - this.blinkAt;
+        let e = this.eye || eye || "open";
+        if (since > 0) {
+          if (since > 0.17) this.blinkAt = this.t + (Math.random() < 0.16 ? 0.18 : 2.3 + Math.random() * 3.2);
+          else if (e !== "closed" && e !== "happy") e = since < 0.045 || since > 0.12 ? "half" : "closed";
+        }
+        showEye(e);
+        showMouth(this.mouth || mouth || (adult ? "smile" : "smile"));
+      },
+      // 頭看的方向：平常慢慢左右看；有設定 lookYaw（走近老師、看道具）就看過去
+      _head(dt, hx, hy, hz, lean, roll, amt = 1) {
+        const t = this.t,
+          idle = (1 - this.w) * amt * (this.lookYaw ? 0 : 1),
+          wy = idle * 0.24 * Math.sin(t * 0.31 + seed) * Math.max(0, Math.sin(t * 0.17 + seed * 2)),
+          wp = idle * 0.05 * Math.sin(t * 0.43 + seed);
+        const ty = (this.lookYaw ? clamp(this.lookYaw, -1.15, 1.15) : 0) + wy + hy,
+          tp = (this.lookPitch || 0) + wp + hx,
+          a = Math.min(1, dt * 7);
+        this._hy += (ty - this._hy) * a;
+        this._hp += (tp - this._hp) * Math.min(1, dt * 10);
+        this._hz = (this._hz || 0) + (hz - (this._hz || 0)) * Math.min(1, dt * 10);
+        rig.head.rotation.set(this._hp - lean * 0.75, this._hy * 0.78, this._hz - roll * 0.8);
+        return this._hy * 0.22;
+      },
+      /* dt：秒；moving：有沒有在移動；n：舊的步頻倍數（沒有實際距離時用）
+         ex＝{ dist 這一格實際水平移動距離, speed 實際速度, turn 轉向角速度, ground(x,z) 這個位置的地面高度（世界座標）, air 離地高度 } */
       walk(dt, moving, n = 1, ex) {
-        this._blink(dt);
-        const G = GAIT,
-          EM = this._emTick(dt);
+        const G = GAIT;
+        const E = this._emTick(dt, moving);
         let v = ex && ex.speed !== undefined ? ex.speed : moving ? (n * 9 * 1.3) / Math.PI : 0;
         if (!moving) v = Math.min(v, this.v);
         this.v = v;
@@ -37356,22 +41221,21 @@ function CharKit(T) {
         const w = this.w,
           g = this.g,
           turn = ex && ex.turn ? Math.abs(ex.turn) : 0,
-          sTurn = ex && ex.turn ? ex.turn : 0;
+          sTurn = ex && ex.turn ? ex.turn : 0,
+          calm = ex && ex.calm ? 0 : 1;
         // 步幅與相位：依實際走過的距離推進（撞牆沒動就不踏步）
         const vs = Math.max(v, 0.35),
-          legLen0 = L1 + L2 + AH,
-          cad = Math.max(gaitLerp(G.cad, vs), vs / (mix(G.stepMax, g) * legLen0)),
+          legLen = L1 + L2 + AH,
+          cad = Math.max(gaitLerp(G.cad, vs), vs / (mix(G.stepMax, g) * legLen)),
           step = Math.max(0.12 * sc, (vs / cad) * (1 - G.turnShorten * sat(turn / 8))),
           cyc = 2 * step;
         if (ex && ex.dist !== undefined) this.phase += ex.dist / cyc;
         else if (moving) this.phase += (dt * cad) / 2;
         this.phase -= Math.floor(this.phase);
-        const legLen = L1 + L2 + AH,
-          Lst = Math.min(cyc * G.duty, mix(G.reach, g) * legLen),
+        const Lst = Math.min(cyc * G.duty, mix(G.reach, g) * legLen),
           P = {
             beta: Math.max(0.16, Lst / cyc),
             Lst,
-            // 接地點前後位置：讓腳踝在支撐期前後對稱（腳跟著地在前、腳尖推離在後），再加一點偏前
             front: Math.max(0.2, Math.min(0.6, (Lst - FOOT + 0.9 * TOE - HEEL) / (2 * Lst) + mix(G.front, g))),
             toeOff: mix(G.toeOff, g) * w,
             rollOut: mix(G.rollOut, g),
@@ -37383,19 +41247,32 @@ function CharKit(T) {
         const phs = [this.phase, (this.phase + 0.5) % 1];
         // ---- 身體：起伏、左右、前傾、側傾、骨盆旋轉 ----
         const mid = TAU * 2 * (this.phase - P.beta / 2),
+          t = this.t,
+          sway = (1 - w) * calm * Math.sin(t * 0.55 + seed), // 站著時重心慢慢左右換
           bob = w * mix(G.bob, g) * sc * Math.cos(mid) * (1 - 2 * g) - w * mix(G.sink, g) * sc,
-          lat = -w * mix(G.lat, g) * sc * Math.cos(TAU * (this.phase - P.beta / 2)) * (ex && ex.calm ? 0 : 1),
-          roll = w * mix(G.roll, g) * Math.cos(TAU * (this.phase - P.beta / 2)) * (ex && ex.calm ? 0 : 1),
-          calm = ex && ex.calm ? 0 : 1, // 遊樂設施上（窄的平台、靠近板子）：身體不前傾、不左右晃、肩膀不轉，拿東西的手擺更小
-          lean = w * mix(G.lean, g) * calm,
+          lat = -w * mix(G.lat, g) * sc * Math.cos(TAU * (this.phase - P.beta / 2)) * calm + 0.013 * sc * sway,
+          roll = w * mix(G.roll, g) * Math.cos(TAU * (this.phase - P.beta / 2)) * calm + 0.012 * sway,
+          up = ex && ex.slope ? ex.slope : 0, // 上樓梯：身體多往前傾一點
+          lean = w * (mix(G.lean, g) + 0.16 * Math.max(0, up) - 0.05 * Math.max(0, -up)) * calm,
           pyaw = w * mix(G.pelvisYaw, g) * Math.cos(TAU * this.phase),
-          cyaw = w * mix(G.chestYaw, g) * Math.cos(TAU * this.phase) * calm;
-        // 腳踝目標（站立與步態混合）
+          cyaw = w * mix(G.chestYaw, g) * 1.35 * Math.cos(TAU * this.phase) * calm;
+        // 腳踩的高度（樓梯）：踩地時固定在那一階，擺盪時換到下一個落腳點的高度
+        const gnd = ex && ex.ground,
+          st = this._st || (this._st = [{ y: 0, a: 0, b: 0, on: true }, { y: 0, a: 0, b: 0, on: true }]);
+        let ry = 0,
+          cy = 1,
+          sy = 0;
+        if (gnd) {
+          ry = rig.root.position.y;
+          cy = Math.cos(rig.root.rotation.y);
+          sy = Math.sin(rig.root.rotation.y);
+        }
+        const hAt = (x, z) => gnd(rig.root.position.x + x * cy + z * sy, rig.root.position.z - x * sy + z * cy) - ry;
         const tg = phs.map((ph, k) => {
           const f = footAt(ph, P),
             side = k ? 1 : -1;
-          let x = side * (g0.hipX + G.width * sc * w),
-            z = f.z * w;
+          let x = side * (g0.hipX + G.width * sc * w + (1 - w) * 0.018 * sc),
+            z = f.z * w + (1 - w) * (k ? -0.012 : 0.022) * sc;
           // 轉向時：踩在地上的腳跟著地面不動（身體轉了，腳在身體座標裡反向轉回去）；擺盪時慢慢回正
           const yw = this.yaw || (this.yaw = [0, 0, 0, 0]);
           if (ph < P.beta) {
@@ -37404,14 +41281,36 @@ function CharKit(T) {
           } else yw[k] *= Math.max(0, 1 - dt * 10);
           yw[k + 2] = ph;
           if (yw[k]) {
-            const c = Math.cos(yw[k]),
+            const c1 = Math.cos(yw[k]),
               s2 = Math.sin(yw[k]);
-            [x, z] = [x * c + z * s2, -x * s2 + z * c];
+            [x, z] = [x * c1 + z * s2, -x * s2 + z * c1];
           }
-          return { x, z, y: AH + (f.y - AH) * w, p: f.p * w };
+          let gy = 0;
+          if (gnd) {
+            const S = st[k],
+              on = ph < P.beta || w < 0.05;
+            if (on) {
+              const h = hAt(x, z + (w > 0.05 ? 0 : 0.03 * sc));
+              // 站著不動或踩地：高度跟著那一階
+              if (!S.on || w < 0.05) S.w = h + ry;
+              S.w === undefined && (S.w = h + ry);
+              S.on = true;
+            } else {
+              if (S.on) (S.a = S.w === undefined ? ry : S.w), (S.on = false);
+              const u = (ph - P.beta) / (1 - P.beta),
+                zl = P.front * Lst + HEEL + (1 - u) * (1 - P.beta) * cyc, // 預估的落腳點（世界位置，換回現在的身體座標）
+                hb = hAt(x, zl) + ry,
+                e = ease(sat(u * 1.25)),
+                top = Math.max(S.a, hb);
+              S.w = lerp(S.a, hb, e) + Math.sin(Math.PI * u) * 0.35 * Math.abs(hb - S.a) + (hb > S.a ? Math.sin(Math.PI * u) * 0.02 : 0);
+              S.w = Math.min(S.w, top + 0.12);
+            }
+            gy = clamp(S.w - ry, -0.5, 0.5);
+          }
+          return { x, z, y: AH + (f.y - AH) * w + gy, p: f.p * w, gy };
         });
         // 髖關節前後（骨盆旋轉）
-        rig.legs.forEach((L, k) => (L.position.z = rest.legPos[k].z + (k ? -1 : 1) * g0.hipX * Math.sin(pyaw)));
+        rig.legs.forEach((L, k) => L.position.set(LG[k].x, LG[k].y, LG[k].z + (k ? -1 : 1) * g0.hipX * Math.sin(pyaw)));
         // 身體基準高度：整個步態循環裡腳最遠時也踩得到（膝蓋平均微彎），起伏只剩設計的幅度
         let low = 0;
         for (let i = 0; i <= 10; i++) {
@@ -37421,933 +41320,306 @@ function CharKit(T) {
           low = Math.min(low, AH + (f.y - AH) * w + Math.sqrt(Math.max(0, LMAX * LMAX - dz * dz - dx * dx)) - HIPY - 0.004 * w);
         }
         this.base = this.base === undefined ? low : this.base + (low - this.base) * Math.min(1, dt * 8);
+        const em = E && E.def,
+          et = E ? E.t : 0,
+          ew = E ? E.w : 0,
+          hips = em && em.hips ? em.hips(et) : null;
         // 身體高度：基準＋設計的起伏，但不能高到腳踩不到地（腳一定踩在地上，不會懸空或穿地）
-        let by = this.base + bob + w * (1 - g) * G.lift * sc;
+        let by = this.base + bob + w * (1 - g) * G.lift * sc - (1 - w) * 0.0035 * sc;
+        let hop = ex && ex.air ? ex.air : 0,
+          squat = ex && ex.squat ? ex.squat : 0;
+        for (const j of [em && em.jump, em && em.jump2]) {
+          if (!j) continue;
+          const [t0, T0, h0] = j,
+            q = (et - t0) / T0;
+          if (q > 0 && q < 1) hop += 4 * h0 * sc * q * (1 - q);
+          squat += 0.075 * (h0 / 0.17) ** 0.5 * (smooth(t0 - 0.16, t0 - 0.03, et) * (1 - smooth(t0 - 0.03, t0 + 0.05, et)) + smooth(t0 + T0 - 0.02, t0 + T0 + 0.06, et) * (1 - smooth(t0 + T0 + 0.06, t0 + T0 + 0.24, et)));
+        }
+        by -= squat * sc;
+        if (hips) by += hips[1] * ew;
         rig.legs.forEach((L, k) => {
-          if (phs[k] >= P.beta) return; // 擺盪的腳不限制身體高度
-          const t = tg[k],
-            dz = t.z - L.position.z,
-            dx = t.x - (L.position.x + lat),
-            need = t.y + Math.sqrt(Math.max(0, LMAX * LMAX - dz * dz - dx * dx)) - HIPY;
+          if (phs[k] >= P.beta && w > 0.3) return; // 擺盪的腳不限制身體高度
+          const q = tg[k],
+            dz = q.z - L.position.z,
+            dx = q.x - (L.position.x + lat),
+            need = q.y + Math.sqrt(Math.max(0, LMAX * LMAX - dz * dz - dx * dx)) - HIPY;
           by = Math.min(by, need);
         });
-        rig.body.position.set(lat, by + (1 - w) * Math.sin(this.t * 2) * 0.002, 0);
-        rig.body.rotation.set(lean, 0, roll);
+        const breath = Math.sin(t * 1.9 + seed) * (1 + g * 0.6);
+        const bx = lat + (hips ? hips[0] * ew : 0),
+          rz = roll + (hips ? hips[2] * ew : 0);
+        rig.body.position.set(bx, by, 0);
+        rig.body.rotation.set(lean, 0, rz);
+        B.lift.position.y = SOLE + hop;
         // ---- 腿：兩骨 IK（髖、膝）＋腳踝角度 ----
+        const air = sat(hop / 0.12);
         rig.legs.forEach((L, k) => {
-          const t = tg[k];
+          const q = tg[k];
           // 目標換到身體座標：先扣掉身體位置，再反轉前傾（x）、側傾（z），最後扣掉髖關節位置
-          const ty = t.y - SOLE - by,
-            tz = t.z,
-            tx = t.x - lat,
+          const tuck = air * (0.05 + (k ? 0.035 : 0)) * sc,
+            ty = q.y - SOLE - by + tuck,
+            tz = q.z - air * (k ? 0.07 : 0.0) * sc,
+            tx = q.x - bx,
             cl = Math.cos(lean),
             sl = Math.sin(lean),
             yb = ty * cl + tz * sl,
             zb = -ty * sl + tz * cl,
-            cr = Math.cos(roll),
-            sr = Math.sin(roll),
+            cr = Math.cos(rz),
+            sr = Math.sin(rz),
             xb = tx * cr + yb * sr,
             yb2 = -tx * sr + yb * cr,
             dx = xb - L.position.x,
             dy = yb2 - L.position.y,
             dz = zb - L.position.z;
-          const rz = Math.atan2(dx, -dy),
+          const rzz = Math.atan2(dx, -dy),
             dyp = -Math.hypot(dx, dy),
             D = Math.min(LMAX, Math.hypot(dyp, dz)),
             aT = Math.atan2(dz, -dyp),
-            cA = Math.max(-1, Math.min(1, (L1 * L1 + D * D - L2 * L2) / (2 * L1 * D))),
-            cB = Math.max(-1, Math.min(1, (L2 * L2 + D * D - L1 * L1) / (2 * L2 * D))),
+            cA = clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1),
+            cB = clamp((L2 * L2 + D * D - L1 * L1) / (2 * L2 * D), -1, 1),
             a1 = aT + Math.acos(cA),
             a2 = aT - Math.acos(cB);
-          L.rotation.set(-a1, 0, rz);
-          rig.shins[k].rotation.x = a1 - a2;
-          rig.feet[k].rotation.x = t.p - (-a1 + (a1 - a2)) - lean;
+          // 站著時腳尖微微朝外
+          L.rotation.set(-a1, 0, rzz);
+          rig.shins[k].rotation.set(a1 - a2, 0, 0);
+          rig.feet[k].rotation.set(q.p + air * 0.45 - (-a1 + (a1 - a2)) - lean, (k ? 1 : -1) * (0.1 + 0.08 * (1 - w)), 0);
         });
+        // ---- 胸口：呼吸、和骨盆反向轉 ----
+        const eh = em && em.head ? em.head(et, free() ? 1 : -1) : null,
+          ec = em && em.chest ? em.chest(et) : null,
+          yShare = this._head(dt, eh ? eh[0] * ew : 0, eh ? eh[1] * ew : 0, eh ? eh[2] * ew : 0, lean + (ec ? ec[0] * ew * 0.35 : 0), rz, 1 - ew);
+        B.spine.rotation.set((ec ? ec[0] * ew : 0) + 0.008 * breath * (1 - w * 0.5), cyaw + yShare + (ec ? ec[1] * ew : 0), (ec ? ec[2] * ew : 0) - 0.4 * rz);
+        B.spine.position.y = d.waistY + 0.0016 * sc * breath;
         // ---- 手臂：肩帶動、手肘跟著、手腕再晚一點；和同側腳反向 ----
-        rig.arms.forEach((Ar, k) => {
-          const ph = phs[k],
-            c = Math.cos(TAU * (ph - G.armLag)),
+        const one = em && em.one ? free() : -1,
+          gk = free();
+        this._gest = (this._gest || 0) - dt;
+        // 手上拿著東西：手臂跟著做動作，手指維持原本的握法（不然握拳時手指會從東西裡穿出來）
+        const keepGrip = (k) => {
+          if (held[k] && hold[k].grip) for (let i = 0; i < 3; i++) cur[k].curl[i] = rest[k].curl[i];
+        };
+        const gw = (this._gw = sat((this._gw || 0) + (this._gest > 0 && !rig.lock[gk] ? dt * 3.5 : -dt * 3)));
+        for (let k = 0; k < 2; k++) {
+          const s = k ? 1 : -1,
+            ph = phs[k],
+            cs = Math.cos(TAU * (ph - G.armLag)),
             cf = Math.cos(TAU * (ph - G.foreLag)),
-            a = Math.min(1, dt * 20),
-            amp = lock ? G.lockSwing : held[k] ? G.heldSwing * (calm ? 1 : 0.3) : mix(G.armSwing, g);
-          let ax = rest.arms[k].x + w * amp * c,
-            fx = rest.fores[k].x,
-            az = rest.arms[k].z;
-          if (lock) fx += w * G.lockSwing * cf;
-          else if (held[k]) fx += w * G.heldElbow * cf;
-          else (fx -= w * (mix(G.elbow, g) + mix(G.elbowDyn, g) * (1 - cf) * 0.5)), (az += w * g * 0.05 * (k ? 1 : -1));
-          // v2.11.0：表情動作（歡呼、抓頭、揮手…）蓋過走路的手臂目標；用比較慢的速度靠過去才自然
-          const ea = EM && EM.arm ? EM.arm(k, k ? 1 : -1) : null,
-            a2 = ea ? Math.min(1, dt * 11) : this._emOut > 0 ? Math.min(1, dt * 7) : a;
-          if (ea) (ax = ea[0]), (az = ea[1]), (fx = ea[2]);
-          Ar.rotation.x += (ax - Ar.rotation.x) * a2;
-          Ar.rotation.z += (az - Ar.rotation.z) * a2;
-          rig.fores[k].rotation.x += (fx - rig.fores[k].rotation.x) * a2;
-          if (!held[k] && !lock) rig.hands[k].rotation.x += (rest.hands[k].x + w * G.wrist * Math.cos(TAU * (ph - G.foreLag - 0.06)) - rig.hands[k].rotation.x) * a;
-          // 肩膀和骨盆反向轉（用肩關節前後位移做）
-          Ar.position.z = rest.armPos[k].z + (k ? 1 : -1) * Math.abs(rest.armPos[k].x) * Math.sin(cyaw);
-        });
-        // 頭保持穩定：抵銷身體前傾、側傾
-        const ha = Math.min(1, dt * 12),
-          eh = EM && EM.head ? EM.head() : null;
-        rig.head.rotation.x += ((eh ? eh[0] : -lean * 0.6) - rig.head.rotation.x) * ha;
-        rig.head.rotation.z += ((eh ? eh[1] : -roll * 0.8) - rig.head.rotation.z) * ha;
-        // 看向某個方向（例如走近老師時看老師）：只有設定了 lookYaw 的人物才會動
-        if (this.lookYaw !== undefined) rig.head.rotation.y += (clamp(this.lookYaw, -1.0, 1.0) - rig.head.rotation.y) * Math.min(1, dt * 5);
-        if (EM && EM.hop) rig.body.position.y += EM.hop();
-        this._mouth(EM && EM.mouth ? EM.mouth : 0, Math.min(1, dt * 12));
-      },
-      /* v2.11.0：表情動作。name：cheer 歡呼、scratch 抓頭、nod 點頭、praise 舉手鼓勵、wave 揮手、point 指向（持續到 emote(null)）
-         拿著東西的手不動（免得東西亂飛）；兩手都拿東西的角色只做身體和頭的動作 */
-      emote(name) {
-        if (!name) return ((this._em = null), (this._emOut = 0.4));
-        const free = rig.emoteArm !== undefined ? rig.emoteArm : held[1] ? (held[0] ? -1 : 0) : 1, // 優先用左手，左手拿東西就用右手；老師在設定裡指定（emoteArm）
-          E = { name, t: 0, dur: { cheer: 1.25, scratch: 1.4, nod: 0.9, praise: 1.4, wave: 1.7, point: 1e9 }[name] || 1 };
-        const u = () => E.t / E.dur,
-          env = () => Math.min(1, E.t * 6, (E.dur - E.t) * 5);
-        if (name === "cheer") {
-          E.arm = (k, s) => (held[k] && k !== free ? null : [-2.9 + 0.1 * Math.sin(E.t * 15 + k), s * (0.34 + 0.06 * Math.sin(E.t * 15)), -0.3]);
-          E.head = () => [-0.2, 0];
-          E.hop = () => 0.065 * Math.abs(Math.sin(Math.PI * 2 * Math.min(1, u() * 1.15))) * (u() < 0.87 ? 1 : 0);
-          E.mouth = 0.55;
-        } else if (name === "scratch") {
-          E.arm = (k, s) => (k === free ? [-2.5, s * 0.5, -2.3 + 0.13 * Math.sin(E.t * 17)] : null);
-          E.head = () => [0.13, (free ? -1 : 1) * 0.13];
-        } else if (name === "nod") {
-          E.head = () => [0.3 * Math.max(0, Math.sin(u() * Math.PI * 4)), 0];
-        } else if (name === "praise") {
-          E.arm = (k, s) => (k === free ? [-1.5, s * 0.2, -1.55 + 0.1 * Math.sin(E.t * 12)] : null);
-          E.head = () => [0.24 * Math.max(0, Math.sin(u() * Math.PI * 4)), 0];
-          E.mouth = 0.35;
-        } else if (name === "wave") {
-          E.arm = (k, s) => (k === free ? [-0.15, s * (2.5 + 0.3 * Math.sin(E.t * 10)), -0.35] : null);
-          E.head = () => [0, 0];
-          E.mouth = 0.3;
-        } else if (name === "point") {
-          E.arm = (k, s) => (k === free ? [-1.1, s * 0.12, -0.18] : null);
-          E.head = () => [0.16, 0];
+            amp = mix(G.armSwing, g) * swingK[k] * (held[k] && !calm ? 0.3 : 1),
+            o = tmp[k],
+            r = rest[k],
+            idleA = (1 - w) * (held[k] ? 0.006 : 0.02) * Math.sin(t * 0.9 + seed + k * 2);
+          // 往前擺多一點、往後擺少一點（cs>0＝往後）
+          q1.setFromAxisAngle(XA, w * amp * (cs > 0 ? cs * 0.86 : cs * 1.08) + idleA);
+          o.A.copy(q1).multiply(r.A);
+          if (!held[k]) {
+            // 跑步時手肘彎起來、手臂略往內擺
+            o.A.multiply(q2.setFromAxisAngle(YA, -s * w * g * 0.32));
+            o.th = r.th + w * (mix(G.elbow, g) + mix(G.elbowDyn, g) * (1 - cf) * 0.5) * (hold[k] ? 0.4 : 1);
+            o.H.copy(r.H).multiply(q1.setFromAxisAngle(XA, w * G.wrist * Math.cos(TAU * (ph - G.foreLag - 0.06))));
+            for (let i = 0; i < 3; i++) o.curl[i] = lerp(r.curl[i], i === 2 ? 0.5 : 0.66, w * g);
+          } else {
+            o.th = r.th + w * G.heldElbow * cf * (rig.lock[k] ? 0.2 : 1);
+            o.H.copy(r.H);
+            for (let i = 0; i < 3; i++) o.curl[i] = r.curl[i];
+          }
+          o.tw = r.tw;
+          // 互動動作：慢慢把手臂帶到動作的位置，結束再放回來
+          if (em && em.arm && !rig.lock[k] && (one < 0 || one === k)) {
+            const sp = em.arm(k, s, et);
+            if (sp) mixArm(cur[k], o, solve(k, sp, tgt[k]), ew);
+            else mixArm(cur[k], o, o, 0);
+          } else mixArm(cur[k], o, o, 0);
+          // 說話時的手勢
+          if (gw > 0 && k === gk && !em) {
+            const w1 = 0.5 + 0.5 * Math.sin(t * 2.3);
+            mixArm(cur[k], cur[k], solve(k, { t: [s * (0.17 + 0.05 * w1) * sc, Y0 - (0.2 - 0.05 * w1) * sc, zf + (0.17 + 0.03 * Math.sin(t * 3.1)) * sc], p: [s * 0.55, -1, -0.35], f: [-s * 0.1, 0.35, 0.9], n: [-s * 0.45, 0.75, 0.1], curl: [0.12, 0.2, 0.08] }, tmp[k]), ease(gw));
+          }
+          // 外面指定的手（扶欄杆…）：armFn(k, s) 回傳目標，慢慢靠過去
+          {
+            const sp = this.armFn && !rig.lock[k] ? this.armFn(k, s) : null,
+              gp = this._grip;
+            if (sp) gp.sp[k] = sp;
+            gp.w[k] = sat(gp.w[k] + (sp ? dt * 5 : -dt * 4)); // 放手時也慢慢放，不會突然跳回來
+            if (gp.w[k] > 0 && gp.sp[k]) mixArm(cur[k], cur[k], solve(k, gp.sp[k], tmp[k]), ease(gp.w[k]));
+          }
+          keepGrip(k);
+          putArm(k, cur[k]);
         }
-        this._em = E;
-        this._emOut = 0;
+        // 拿筆寫字：手在紙上小小地移動
+        if (this.writing && !em && rig.lock[1] && !rig.lock[0]) {
+          const q = (t * 0.5) % 1;
+          rig.fores[0].rotation.y += 0.05 * Math.sin(t * 13) + 0.1 * (q - 0.5);
+          rig.hands[0].rotation.x += 0.05 * Math.sin(t * 17);
+        }
+        // 坐在地上
+        if (em && em.seat) {
+          const y = -(HIPY - SOLE) + 0.115 * sc;
+          rig.body.position.y = lerp(rig.body.position.y, y, ew);
+          rig.body.rotation.x = lerp(rig.body.rotation.x, -0.08, ew);
+          crossLegs(ew, rig.body.position.y);
+          for (let k = 0; k < 2; k++) {
+            if (rig.lock[k]) continue;
+            const s = k ? 1 : -1;
+            mixArm(cur[k], cur[k], solve(k, { t: [s * 0.215 * sc, d.crotchY + 0.19 * sc, 0.2 * sc], p: [s, -0.2, -0.5], f: [s * 0.1, -0.5, 0.85], n: [-s * 0.1, -1, -0.35], curl: [0.25, 0.3, 0.2] }, tmp[k]), ew);
+            keepGrip(k);
+            putArm(k, cur[k]);
+          }
+        }
+        const fcE = em && ew > 0.4 ? em.face : null;
+        let mo = fcE && fcE[1],
+          ey = fcE && fcE[0];
+        if (this._talk > 0) {
+          this._talk -= dt;
+          const q = Math.sin(t * 13) + 0.7 * Math.sin(t * 7.3 + 1);
+          mo = q > 0.7 ? "open" : q > -0.2 ? "talk" : "smile";
+        }
+        if (!mo && g > 0.6 && w > 0.6) mo = "open";
+        this._face(dt, ey, mo);
+        this._applyFade(dt);
       },
-      _emTick(dt) {
-        if (this._emOut > 0) this._emOut -= dt;
+      /* 互動動作。name 見上面 EM；emote(null)＝慢慢放下。拿著東西的手不動（免得東西亂飛） */
+      emote(name) {
+        if (!name) {
+          this._em && (this._em.out = this._em.out || this._em.t);
+          return;
+        }
+        let def = EM[name];
+        if (!def) return;
+        if (def === EM.praise && (held[0] || held[1])) def = EM.thumb; // 手上有東西，不能拍手，改成比讚
+        const keep = this._em;
+        this._em = { name, def, t: 0, w: keep && keep.w > 0.5 && !def.seat ? 0.0 : 0, out: 0 };
+        if (keep && keep.w > 0.2) this.fade(0.22);
+      },
+      _emTick(dt, moving) {
         const E = this._em;
         if (!E) return null;
         E.t += dt;
-        if (E.t >= E.dur) return ((this._em = null), (this._emOut = 0.4), null);
+        if (E.def.seat && moving && !E.out) E.out = E.t;
+        if (!E.out && E.t >= E.def.dur - 0.26) E.out = E.t;
+        const inS = E.def.seat ? 0.55 : 0.24,
+          outS = E.def.seat ? 0.4 : 0.26;
+        let w = ease(sat(E.t / inS));
+        if (E.out) {
+          E.w0 === undefined && (E.w0 = w);
+          w = E.w0 * (1 - ease(sat((E.t - E.out) / outS)));
+          if (E.t - E.out >= outS) return ((this._em = null), null);
+        }
+        E.w = w;
         return E;
       },
-      // 坐、溜滑梯等姿勢：把走路加上去的位移與傾斜慢慢收回
-      neutral(a) {
-        rig.legs.forEach((L, k) => ((L.position.z += (rest.legPos[k].z - L.position.z) * a), (L.rotation.z *= 1 - a)));
-        rig.feet.forEach((F) => (F.rotation.x *= 1 - a));
-        rig.arms.forEach((Ar, k) => {
-          Ar.position.z += (rest.armPos[k].z - Ar.position.z) * a;
-          // 拿著東西的手：側向回到原本的拿法（前後角度維持，跟 v2.4 一樣）
-          if (held[k]) Ar.rotation.z += (rest.arms[k].z - Ar.rotation.z) * a;
-        });
-        rig.fores.forEach((E, k) => (E.rotation.x += (rest.fores[k].x - E.rotation.x) * a));
-        rig.hands.forEach((H, k) => (H.rotation.x += (rest.hands[k].x - H.rotation.x) * a));
-        (rig.body.position.x *= 1 - a), (rig.body.rotation.x *= 1 - a), (rig.body.rotation.z *= 1 - a), (rig.head.rotation.z *= 1 - a);
-        this.w *= 1 - a;
+      // 說話：嘴巴會動，空著的手做一點手勢
+      talk(t, dt = 1 / 60) {
+        this._talk = 0.12;
+        this._gest = 0.12;
+        this.walk(dt, false);
       },
-      idle(t) {
+      /* 遊樂設施用：整個姿勢由呼叫的程式決定
+         P＝{ body:[x,y,z], rot:[x,y,z], spine:[x,y,z], head:[x,y,z], legs:[{…},{…}], arms:[目標,目標], eye, mouth }
+         腿：{ h 抬腿, o 張開, r 外轉, k 彎膝, f 腳掌 } 或 { w: 世界座標的腳踝, p: 腳掌傾角, pole } */
+      play(dt, P) {
+        this.w = 0;
+        this.g = 0;
+        this._em = null;
+        const b = P.body || [0, 0, 0],
+          r = P.rot || [0, 0, 0],
+          sp = P.spine || [0, 0, 0],
+          h = P.head || [0, 0, 0],
+          br = Math.sin(this.t * 1.9 + seed);
+        B.lift.position.y = SOLE;
+        rig.body.rotation.set(r[0], r[1], r[2]);
+        if (P.hip) {
+          // 指定髖部的位置：身體繞著髖部轉
+          v1.set(0, g0.hipY, 0).applyQuaternion(rig.body.quaternion);
+          rig.body.position.set(P.hip[0] - v1.x, P.hip[1] - v1.y, P.hip[2] - v1.z);
+        } else rig.body.position.set(b[0], b[1], b[2]);
+        B.spine.rotation.set(sp[0] + 0.008 * br, sp[1], sp[2]);
+        B.spine.position.y = d.waistY + 0.0016 * sc * br;
+        const a = Math.min(1, dt * 9);
+        this._hp += (h[0] + (this.lookPitch || 0) - this._hp) * a;
+        this._hy += (h[1] + (this.lookYaw || 0) - this._hy) * a;
+        this._hz = (this._hz || 0) + (h[2] - (this._hz || 0)) * a;
+        rig.head.rotation.set(this._hp, this._hy, this._hz);
+        for (let k = 0; k < 2; k++) {
+          const s = k ? 1 : -1,
+            q = P.legs ? P.legs[k] : { h: 0, k: 0 },
+            L = rig.legs[k];
+          L.position.copy(LG[k]);
+          if (q.w) {
+            B.body.updateWorldMatrix(true, false);
+            const M = m1.copy(B.body.matrixWorld).invert(),
+              tp = Tt0.copy(q.w).applyMatrix4(M),
+              th = limb(LG[k], tp, L1, L2, Pp.set(...(q.pole || [s * 0.12, 0.1, 1])), L.quaternion, true);
+            rig.shins[k].rotation.set(th, 0, 0);
+            // 腳掌：世界座標的傾角
+            e1.setFromQuaternion(L.quaternion, "XYZ");
+            rig.feet[k].rotation.set((q.p || 0) - th - this._pitchOf(L) - r[0], (q.yaw || 0) + s * 0.08, 0);
+          } else {
+            L.quaternion.setFromAxisAngle(ZA, s * (q.o || 0)).multiply(q1.setFromAxisAngle(XA, -(q.h || 0))).multiply(q2.setFromAxisAngle(YA, s * (q.r || 0)));
+            rig.shins[k].rotation.set(q.k || 0, 0, 0);
+            rig.feet[k].rotation.set(q.f || 0, s * 0.06, 0);
+          }
+        }
+        for (let k = 0; k < 2; k++) {
+          const sp2 = P.arms && P.arms[k];
+          mixArm(cur[k], rest[k], rest[k], 0);
+          if (sp2 && !(rig.lock[k] && !P.force)) solve(k, sp2, cur[k]);
+          putArm(k, cur[k]);
+        }
+        this._face(dt, P.eye, P.mouth);
+        this._applyFade(dt);
+      },
+      // 腿往前抬了多少（繞 x 軸）
+      _pitchOf(L) {
+        v1.set(0, -1, 0).applyQuaternion(L.quaternion);
+        return -Math.atan2(v1.z, -v1.y);
+      },
+      say(sec) {
+        this._talk = sec;
+      },
+      neutral() {},
+      idle() {
         this.walk(1 / 60, false);
       },
-      _mouth(open, a) {
-        const mo = rig.head.userData.mouthOpen,
-          mc = rig.head.userData.mouth;
-        if (!mo) return;
-        mo.scale.y += (Math.max(0.001, open) - mo.scale.y) * a;
-        mo.visible = mo.scale.y > 0.05;
-        if (mc) mc.visible = !mo.visible;
-      },
-      talk(t, dt = 1 / 60) {
-        if (this._em) return this.walk(dt, false); // 表情動作優先（例如學生答對時老師舉手鼓勵）
-        this._blink(dt);
-        const a = Math.min(1, dt * 10),
-          syl = Math.abs(Math.sin(t * 11)) * (Math.sin(t * 2.3) > -0.4 ? 1 : 0);
-        this._mouth(0.25 + 0.75 * syl, Math.min(1, dt * 20));
-        rig.head.rotation.x += (Math.sin(t * 3.4) * 0.06 - rig.head.rotation.x) * a;
-        // 空著的手做一點手勢
-        const k = held[1] ? (held[0] ? -1 : 0) : 1;
-        if (k >= 0) {
-          rig.arms[k].rotation.x += (rest.arms[k].x - 0.35 - 0.12 * Math.sin(t * 2.6) - rig.arms[k].rotation.x) * a;
-          rig.fores[k].rotation.x += (rest.fores[k].x - 0.9 - 0.2 * Math.sin(t * 2.6 + 1) - rig.fores[k].rotation.x) * a;
-        }
-        rig.body.position.y += (Math.sin(t * 2) * 0.003 - rig.body.position.y) * a;
-      },
       reset() {
-        rig.legs.forEach((L, k) => (L.rotation.set(0, 0, 0), L.position.copy(rest.legPos[k])));
-        rig.shins.forEach((L) => L.rotation.set(0, 0, 0));
-        rig.feet.forEach((F) => F.rotation.set(0, 0, 0));
-        rig.arms.forEach((Ar, k) => Ar.position.copy(rest.armPos[k]));
-        rig.hands.forEach((Hd, k) => Hd.rotation.copy(rest.hands[k]));
-        rig.body.position.x = 0;
-        rig.body.rotation.set(0, 0, 0);
+        this._em = null;
+        this._fade = null;
         this.w = 0;
+        this.g = 0;
+        this.v = 0;
         this.base = 0;
         this.yaw = null;
-        rig.arms.forEach((Ar, k) => Ar.rotation.copy(rest.arms[k]));
-        rig.fores.forEach((F, k) => F.rotation.copy(rest.fores[k]));
-        rig.body.position.y = 0;
-        rig.head.rotation.set(0, 0, 0);
-        this._mouth(0, 1);
+        this._st = null;
+        this._talk = 0;
+        this._hy = this._hp = this._hz = 0;
+        this.eye = this.mouth = null;
+        this._gw = this._gest = 0;
+        this.armFn = null;
+        this._grip = { sp: [null, null], w: [0, 0] };
+        rig.root.rotation.order = "XYZ";
+        rig.body.position.set(0, 0, 0);
+        rig.body.rotation.set(0, 0, 0);
+        B.lift.position.y = SOLE;
+        B.spine.rotation.set(0, 0, 0);
+        this.walk(1e-4, false);
       },
+      // 站姿時手腕的世界座標（檢查用）
+      wrist: (k) => rig.hands[k].getWorldPosition(V(0, 0, 0)),
+      solve, rest, limb, d, sc, SH, hold,
     };
     rig.kit = A;
     return A;
   }
 
-  // ---------- 減少繪製次數：每個會動的節點底下，同材質的網格合併成一個 ----------
-  function optimize(root) {
-    const rig = root.userData.rig,
-      nodes = new Set([root, ...root.children, rig.body, rig.head, ...rig.legs, ...rig.shins, ...rig.arms, ...rig.fores, ...rig.hands]);
-    rig.shins.forEach((K) => K.children.forEach((c) => !c.isMesh && nodes.add(c))); // 腳踝群組
-    root.traverse((o) => {
-      if (o.userData.acc || o.userData.keepNode) nodes.add(o);
-    });
-    root.updateMatrixWorld(true);
-    let before = 0,
-      after = 0;
-    for (const node of nodes) {
-      const inv = node.matrixWorld.clone().invert(),
-        groups = new Map(),
-        remove = [];
-      const visit = (o) => {
-        for (const ch of [...o.children]) {
-          if (nodes.has(ch)) continue;
-          if (ch.isMesh && !ch.userData.keep && ch.visible && ch.geometry.index) {
-            // 單色、不透明的 Lambert：把顏色寫進頂點，全部併成一個材質
-            const m0 = ch.material;
-            if (m0.isMeshLambertMaterial && !m0.map && !m0.transparent && !m0.vertexColors) {
-              const g0 = ch.geometry.clone(),
-                n = g0.attributes.position.count,
-                col = new Float32Array(n * 3);
-              for (let i = 0; i < n; i++) (col[i * 3] = m0.color.r), (col[i * 3 + 1] = m0.color.g), (col[i * 3 + 2] = m0.color.b);
-              g0.setAttribute("color", new T.Float32BufferAttribute(col, 3));
-              for (const k of Object.keys(g0.attributes)) if (!["position", "normal", "color"].includes(k)) g0.deleteAttribute(k);
-              ch.geometry = g0;
-              ch.material = vcMat();
-            }
-            const g = ch.geometry,
-              sig = ch.material.uuid + "|" + Object.keys(g.attributes).sort().join(",");
-            if (!groups.has(sig)) groups.set(sig, { mat: ch.material, list: [] });
-            groups.get(sig).list.push(ch);
-            remove.push(ch);
-          }
-          visit(ch);
-        }
-      };
-      visit(node);
-      for (const { mat: m, list } of groups.values()) {
-        before += list.length;
-        if (list.length < 2) continue;
-        const names = Object.keys(list[0].geometry.attributes),
-          data = {},
-          idx = [];
-        for (const n of names) data[n] = [];
-        let base = 0;
-        for (const ms of list) {
-          const M = inv.clone().multiply(ms.matrixWorld),
-            N = new T.Matrix3().getNormalMatrix(M),
-            g = ms.geometry,
-            v = V(0, 0, 0);
-          for (const n of names) {
-            const at = g.attributes[n];
-            for (let i = 0; i < at.count; i++) {
-              if (n === "position") (v.fromBufferAttribute(at, i).applyMatrix4(M), data[n].push(v.x, v.y, v.z));
-              else if (n === "normal") (v.fromBufferAttribute(at, i).applyMatrix3(N).normalize(), data[n].push(v.x, v.y, v.z));
-              else for (let c = 0; c < at.itemSize; c++) data[n].push(at.array[i * at.itemSize + c]);
-            }
-          }
-          const ix = g.index.array;
-          for (let i = 0; i < ix.length; i++) idx.push(ix[i] + base);
-          base += g.attributes.position.count;
-        }
-        const mg = new T.BufferGeometry();
-        for (const n of names) mg.setAttribute(n, new T.Float32BufferAttribute(data[n], list[0].geometry.attributes[n].itemSize));
-        mg.setIndex(idx);
-        const mm = new T.Mesh(mg, m);
-        mm.userData.outline = list[0].userData.outline;
-        for (const ms of list) ms.parent.remove(ms);
-        node.add(mm);
-        after++;
-      }
-      for (const { list } of groups.values()) if (list.length < 2) after++;
-    }
-    return { before, after };
+  // 原型最多留 14 個（自由活動換造型會一直產生新的組合）
+  function build(c, key) {
+    key = key || c.name + Math.random();
+    const P = prefab(c, key);
+    PREFAB.delete(key);
+    PREFAB.set(key, P);
+    if (PREFAB.size > 14) PREFAB.delete(PREFAB.keys().next().value);
+    return make(P);
   }
-  const ACC = {
-    // 女體育老師 1：淺色棒球帽（帽冠沿頭形、前方帽簷、頂釦、後方開口與調節帶）
-    cap(rig, c) {
-      const head = rig.head,
-        fn = head.userData.fn,
-        col = mat(c.capColor || 0xe8e0cf),
-        dark = mat(c.capShade || 0xd2c8b4),
-        G = new T.Group();
-      const lim = (az) => {
-        const f = frontness(az) / Math.PI;
-        return Math.PI * (f < 0.5 ? lerp(0.36, 0.42, f / 0.5) : lerp(0.42, 0.46, (f - 0.5) / 0.5));
-      };
-      // 後方開口：正後方下緣挖出半圓（讓馬尾穿出）
-      const tk = c.capKid ? 0.036 : 0.024, // 學生的頭髮比較蓬，帽子做厚一點才蓋得住
-        thick = (az, pol) => tk - 0.004 * (pol / Math.PI);
-      const crown = hairShell(fn, lim, thick, col, 64, 14);
-      G.add(crown);
-      // 帽冠縫線（6 片）
-      for (let k = 0; k < 6; k++) {
-        const az = (k / 6) * Math.PI * 2,
-          pts = [];
-        for (let j = 0; j <= 12; j++) {
-          const pol = (j / 12) * lim(az) * 0.98,
-            q = fn(V(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az)));
-          pts.push(q.addScaledVector(q.clone().normalize(), thick(az, pol) + 0.0008));
-        }
-        G.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), 24, 0.0012, 4, false), dark));
-      }
-      const topP = fn(V(0, 1, 0));
-      const btn = mesh(new T.SphereGeometry(0.008, 10, 8), col, 0.0015);
-      btn.position.copy(topP).add(V(0, 0.024, 0));
-      G.add(btn);
-      // 帽簷：前方半橢圓，略往下彎
-      const pf = lim(0) * 1.0,
-        fp = fn(V(0, Math.cos(pf), Math.sin(pf))),
-        bw = 0.098,
-        bd = 0.1,
-        pos = [],
-        idx = [],
-        NA = 20,
-        NR = 6;
-      for (let i = 0; i <= NA; i++) {
-        const u = -1 + (2 * i) / NA;
-        for (let j = 0; j <= NR; j++) {
-          const r = j / NR,
-            x = u * bw * (1 - 0.15 * r * r),
-            z = r * bd * Math.sqrt(Math.max(0, 1 - u * u * 0.85)),
-            y = -0.012 * u * u - 0.018 * r;
-          pos.push(x, y, z);
-        }
-      }
-      const NV = pos.length / 3;
-      for (let i = 0; i < NV; i++) pos.push(pos[i * 3], pos[i * 3 + 1] - 0.005, pos[i * 3 + 2]);
-      for (let i = 0; i < NA; i++)
-        for (let j = 0; j < NR; j++) {
-          const a0 = i * (NR + 1) + j,
-            b0 = (i + 1) * (NR + 1) + j;
-          idx.push(a0, a0 + 1, b0, b0, a0 + 1, b0 + 1);
-          idx.push(NV + a0, NV + b0, NV + a0 + 1, NV + b0, NV + b0 + 1, NV + a0 + 1);
-        }
-      for (let i = 0; i < NA; i++) {
-        const a0 = i * (NR + 1) + NR,
-          b0 = (i + 1) * (NR + 1) + NR;
-        idx.push(a0, b0, NV + a0, NV + a0, b0, NV + b0);
-      }
-      const brim = mesh(geom(pos, idx), col, 0.003);
-      brim.position.copy(fp).add(V(0, 0.006, -0.012));
-      brim.rotation.x = 0.12;
-      G.add(brim);
-      // 後方調節帶
-      const bp = fn(V(0, Math.cos(lim(Math.PI)), -Math.sin(lim(Math.PI))));
-      const strap = mesh(new T.BoxGeometry(0.05, 0.008, 0.006), dark, 0.0015);
-      strap.position.copy(bp).add(V(0, 0.026, -0.022));
-      G.add(strap);
-      head.add(G);
-    },
-    // 手錶：左手腕黑色錶帶＋錶面
-    watch(rig, c) {
-      const k = 1,
-        E = rig.fores[k],
-        wr = rig.H * 0.016 * (c.bulk || 1) * Math.sqrt(c.armW || 1),
-        faL = rig.H * 0.155,
-        W = new T.Group(),
-        band = new T.Mesh(new T.TorusGeometry(wr * 1.08, 0.006, 6, 20), mat(0x1c1c1e));
-      band.rotation.x = Math.PI / 2;
-      band.scale.set(1, 0.85, 1.8);
-      W.add(band);
-      const face0 = mesh(new T.CylinderGeometry(0.014, 0.014, 0.008, 18), mat(0x2a2c30), 0.0015);
-      face0.rotation.z = Math.PI / 2;
-      face0.position.set(-wr * 1.12, 0, 0);
-      W.add(face0);
-      const glass = new T.Mesh(new T.CircleGeometry(0.011, 18), mat(0x8fa3b5));
-      glass.rotation.y = -Math.PI / 2;
-      glass.position.set(-wr * 1.12 - 0.0042, 0, 0);
-      W.add(glass);
-      W.position.y = -faL + 0.03;
-      W.userData.acc = "watch";
-      E.add(W);
-    },
-    // 哨子與頸掛繩：繩子從後頸繞過兩側，沿胸前垂到哨子的環
-    whistle(rig, c) {
-      const H = rig.H,
-        W = c.whistle || {},
-        yW = rig.shY - H * (W.drop || 0.125),
-        cord = mat(W.cord || 0x1d2b4a),
-        metal = mat(W.color || 0xc9ced3),
-        dark = mat(0x3a3d42),
-        front = shirtPoint(rig, yW, 0, 0.016).p,
-        ringY = yW + 0.03,
-        nr = H * 0.028 * (c.neckW || 1) + 0.011,
-        topY = rig.shY + 0.035,
-        pts = [];
-      // 左股：從哨子環往上沿胸口到左頸側
-      const side = 0.62;
-      for (let k = 0; k <= 10; k++) {
-        const t = k / 10,
-          y = lerp(ringY, rig.shY + 0.012, t),
-          a = lerp(0.02, side, Math.pow(t, 1.4));
-        pts.push(shirtPoint(rig, Math.min(y, rig.shY + 0.012), a, 0.007 + 0.004 * (1 - t)).p);
-      }
-      // 後頸：繞到右邊
-      for (let k = 1; k < 16; k++) {
-        const a = lerp(side + 0.25, Math.PI * 2 - side - 0.25, k / 16);
-        pts.push(V(Math.sin(a) * nr * 1.18, topY - 0.012 * Math.cos(a), Math.cos(a) * nr * 1.08 - 0.006));
-      }
-      // 右股：往下回到哨子環
-      for (let k = 10; k >= 0; k--) {
-        const t = k / 10,
-          y = lerp(ringY, rig.shY + 0.012, t),
-          a = -lerp(0.02, side, Math.pow(t, 1.4));
-        pts.push(shirtPoint(rig, Math.min(y, rig.shY + 0.012), a, 0.007 + 0.004 * (1 - t)).p);
-      }
-      const lan = mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true, "centripetal"), 160, 0.0024, 6, true), cord, 0.0012);
-      rig.body.add(lan);
-      // 哨子本體：圓形氣室（軸向前後）＋上方吹嘴＋側邊出音口＋掛環
-      const Wg = new T.Group();
-      const barrel = mesh(new T.CylinderGeometry(0.0135, 0.0135, 0.017, 20), metal, 0.0015);
-      barrel.rotation.x = Math.PI / 2;
-      barrel.position.y = -0.012;
-      Wg.add(barrel);
-      const mouth = mesh(slab(roundRect(0.011, 0.03, 0.003), 0.008), metal, 0.0015);
-      mouth.position.set(0.004, 0.008, 0);
-      mouth.rotation.z = -0.25;
-      Wg.add(mouth);
-      const slot = new T.Mesh(new T.BoxGeometry(0.007, 0.004, 0.0092), dark);
-      slot.position.set(0.007, -0.0005, 0);
-      Wg.add(slot);
-      const ring = mesh(new T.TorusGeometry(0.005, 0.0012, 6, 14), metal);
-      ring.position.set(0.0075, 0.025, 0);
-      ring.rotation.y = Math.PI / 2;
-      Wg.add(ring);
-      Wg.position.set(front.x - 0.006, ringY - 0.025, front.z + 0.002);
-      Wg.rotation.y = 0;
-      Wg.userData.acc = "whistle";
-      rig.body.add(Wg);
-    },
-    // 男體育老師 1：右手拿紀錄夾（硬板、兩張紙、金屬夾），夾在前臂與手掌之間
-    clipboard(rig, c) {
-      const C = new T.Group(),
-        w = 0.23,
-        h = 0.31,
-        d = 0.006;
-      const Pc = c.clip || {};
-      C.add(mesh(slab(roundRect(w, h, 0.012), d), mat(Pc.board || 0x9a7448), 0.002));
-      // 紙張：兩張疊在一起，最上面一張畫表格
-      const cv = document.createElement("canvas");
-      cv.width = 256;
-      cv.height = 340;
-      const g = cv.getContext("2d");
-      g.fillStyle = "#fbfbf7";
-      g.fillRect(0, 0, 256, 340);
-      g.fillStyle = "#2b3a55";
-      g.font = "bold 26px sans-serif";
-      g.fillText("體育課紀錄", 16, 64);
-      g.strokeStyle = "#8aa0c0";
-      g.lineWidth = 2;
-      for (let r = 0; r < 9; r++) {
-        g.beginPath();
-        g.moveTo(14, 92 + r * 26);
-        g.lineTo(242, 92 + r * 26);
-        g.stroke();
-      }
-      for (const x of [14, 70, 150, 242]) {
-        g.beginPath();
-        g.moveTo(x, 92);
-        g.lineTo(x, 92 + 8 * 26);
-        g.stroke();
-      }
-      g.strokeStyle = "#c0392b";
-      g.lineWidth = 3;
-      for (let r = 0; r < 5; r++) {
-        g.beginPath();
-        g.moveTo(160, 108 + r * 26);
-        g.lineTo(166, 114 + r * 26);
-        g.lineTo(178, 100 + r * 26);
-        g.stroke();
-      }
-      const tex = new T.CanvasTexture(cv);
-      if (T.sRGBEncoding !== undefined) tex.encoding = T.sRGBEncoding;
-      const sheet2 = mesh(slab(roundRect(w * 0.9, h * 0.86, 0.004), 0.0015), mat(0xf1f1ec));
-      sheet2.position.set(0.002, -0.02, d / 2 + 0.001);
-      C.add(sheet2);
-      const top = new T.Mesh(new T.PlaneGeometry(w * 0.9, h * 0.86), new T.MeshLambertMaterial({ map: tex }));
-      top.position.set(0, -0.016, d / 2 + 0.0026);
-      top.userData.keep = true;
-      C.add(top);
-      // 金屬夾：底座＋壓桿
-      const clipBase = mesh(slab(roundRect(0.1, 0.03, 0.006), 0.008), mat(0xb9bec4), 0.0015);
-      clipBase.position.set(0, h / 2 - 0.022, d / 2 + 0.005);
-      C.add(clipBase);
-      const lever = mesh(new T.CylinderGeometry(0.004, 0.004, 0.08, 10), mat(0xd6dade), 0.001);
-      lever.rotation.z = Math.PI / 2;
-      lever.position.set(0, h / 2 - 0.006, d / 2 + 0.01);
-      C.add(lever);
-      C.userData.acc = "clipboard";
-      // 放在右手掌前方：板子立在手上，手指從板子下緣扣住
-      const k = 0,
-        hd = rig.hands[k],
-        palm = hd.children[0];
-      palm.geometry.computeBoundingBox();
-      const pc = palm.localToWorld(palm.geometry.boundingBox.getCenter(V(0, 0, 0)));
-      rig.root.add(C);
-      const P = c.clip || {};
-      C.rotation.set(P.rx ?? -1.0, P.ry ?? 0.35, P.rz ?? 0.0);
-      C.position.copy(rig.root.worldToLocal(pc.clone()));
-      rig.root.updateMatrixWorld(true);
-      // 板子往上移，讓手握在板子下半部，再沿板面法線推到手掌外側
-      const upv = V(0, 1, 0).applyQuaternion(C.quaternion);
-      C.position.addScaledVector(upv, P.up ?? h * 0.3);
-      rig.root.updateMatrixWorld(true);
-      const inv = C.matrixWorld.clone().invert();
-      let maxZ = -1;
-      for (const g2 of [hd, rig.fores[k]])
-        g2.traverse((o) => {
-          if (!o.isMesh || o.userData.outline) return;
-          const pa = o.geometry.attributes.position,
-            v = V(0, 0, 0);
-          for (let i = 0; i < pa.count; i++) {
-            v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
-            if (Math.abs(v.x) < w / 2 + 0.004 && Math.abs(v.y) < h / 2 + 0.004) maxZ = Math.max(maxZ, v.z);
-          }
-        });
-      // 手在板子背面：把板子沿正面方向推到手掌外側，背面貼著手
-      const fwd = V(0, 0, 1).applyQuaternion(C.quaternion);
-      if (maxZ > -1) C.position.addScaledVector(fwd, maxZ + d / 2 + 0.003);
-      // 拇指壓在板子正面邊緣
-      const thumb = mesh(ellip(0.008, 0.017, 0.006), mat(c.skin), 0.0015);
-      thumb.position.set(P.tx ?? -w / 2 + 0.012, P.ty ?? -h * 0.18, d / 2 + 0.005);
-      thumb.rotation.z = 0.4;
-      C.add(thumb);
-      // 從背面包住板子邊緣的手指
-      for (const [fx, fy] of P.fingers || []) {
-        const f = mesh(ellip(0.008, 0.011, 0.009), mat(c.skin), 0.0015);
-        f.position.set(fx, fy, -d / 2 - 0.006);
-        C.add(f);
-      }
-      rig.root.updateMatrixWorld(true);
-      hd.attach(C);
-    },
-    // v3.3.0：自由活動的配件（領巾、頭帶、手環、氣球）；背包用上面的 backpack 換顏色
-    fpScarf(rig, c) {
-      const H = rig.H,
-        G = new T.Group(),
-        m = mat(c.fpScarf),
-        ch = rig.chest,
-        y = rig.shY + 0.008,
-        pts = [];
-      // 繞著領口一圈（前面低一點）
-      for (let k = 0; k < 20; k++) {
-        const az = (k / 20) * Math.PI * 2,
-          f = (1 + Math.cos(az)) / 2;
-        pts.push(V(Math.sin(az) * ch.rx * 0.66, y - f * 0.035 + 0.012, Math.cos(az) * ch.rz * (0.82 + f * 0.34)));
-      }
-      G.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 40, 0.013, 6, true), m));
-      // 胸前的三角巾角
-      const tri = new T.Mesh(new T.CylinderGeometry(0.003, 0.075, 0.1, 4, 1, false, Math.PI / 4), m);
-      tri.rotation.set(0, 0, Math.PI);
-      tri.scale.set(1, 1, 0.22);
-      tri.position.set(0, y - 0.075, ch.rz * 1.12);
-      G.add(tri);
-      const knot = new T.Mesh(new T.SphereGeometry(0.014, 10, 8), m);
-      knot.position.set(0, y - 0.024, ch.rz * 1.16);
-      G.add(knot);
-      G.userData.acc = "fpScarf";
-      rig.body.add(G);
-    },
-    fpHband(rig, c) {
-      const head = rig.head,
-        fn = head.userData.fn,
-        pts = [],
-        pol = Math.PI * 0.37;
-      for (let k = 0; k < 32; k++) {
-        const az = (k / 32) * Math.PI * 2,
-          q = fn(V(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az)));
-        pts.push(q.addScaledVector(q.clone().normalize(), 0.02));
-      }
-      const G = new T.Group();
-      G.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts, true), 64, 0.013, 6, true), mat(c.fpHband)));
-      G.userData.acc = "fpHband";
-      head.add(G);
-    },
-    fpWrist(rig, c) {
-      const E = rig.fores[0],
-        wr = rig.H * 0.016 * (c.bulk || 1) * Math.sqrt(c.armW || 1),
-        faL = rig.H * 0.155,
-        W = new T.Group(),
-        band = new T.Mesh(new T.TorusGeometry(wr * 1.12, 0.009, 6, 20), mat(c.fpWrist));
-      band.rotation.x = Math.PI / 2;
-      band.scale.set(1, 0.85, 2.4);
-      W.add(band);
-      W.position.y = -faL + 0.035;
-      W.userData.acc = "fpWrist";
-      E.add(W);
-    },
-    fpBalloon(rig, c) {
-      const H = rig.H,
-        G = new T.Group(),
-        base = V(-rig.chest.rx * 0.75, rig.waistY + 0.02, -rig.chest.rz * 0.95),
-        top = V(-0.36, H - 0.12, -0.22);
-      G.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([base, V(-0.3, H * 0.74, -0.26), top]), 16, 0.0035, 4, false), mat(0x8a8a8a)));
-      const ball = new T.Mesh(new T.SphereGeometry(0.115, 18, 14), mat(c.fpBalloon));
-      ball.scale.set(1, 1.2, 1);
-      ball.position.copy(top).add(V(0, 0.13, 0));
-      G.add(ball);
-      const knot = new T.Mesh(new T.CylinderGeometry(0.004, 0.016, 0.022, 8), mat(c.fpBalloon));
-      knot.position.copy(top).add(V(0, -0.004, 0));
-      G.add(knot);
-      G.userData.acc = "fpBalloon";
-      rig.body.add(G);
-    },
-    // 握在手裡：把物件放在身體座標的握點，再掛到手上（之後手動，物件跟著動）
-    _grip(rig, k, obj, off) {
-      const hd = rig.hands[k],
-        g = hd.localToWorld(V(0, -rig.H * 0.032, 0).add(off || V(0, 0, 0)));
-      obj.position.copy(rig.root.worldToLocal(g));
-      rig.root.add(obj);
-      rig.root.updateMatrixWorld(true);
-      hd.attach(obj);
-      return obj;
-    },
-    // 男生 1：右手拿鉛筆，筆尖朝上
-    pencil(rig, c) {
-      const P = new T.Group(),
-        L = 0.17,
-        r = 0.0045,
-        hexBody = mesh(new T.CylinderGeometry(r, r, L, 6), mat(0xf2b632), 0.0015);
-      P.add(hexBody);
-      const wood = mesh(new T.CylinderGeometry(0.0008, r, 0.022, 6), mat(0xe8c79a), 0.001);
-      wood.position.y = L / 2 + 0.011;
-      P.add(wood);
-      const lead = mesh(new T.CylinderGeometry(0.0002, 0.0012, 0.006, 6), mat(0x333333));
-      lead.position.y = L / 2 + 0.022;
-      P.add(lead);
-      const ferr = mesh(new T.CylinderGeometry(r * 1.05, r * 1.05, 0.012, 10), mat(0xc0c4c8), 0.001);
-      ferr.position.y = -L / 2 - 0.006;
-      P.add(ferr);
-      const er = mesh(new T.CylinderGeometry(r, r, 0.012, 10), mat(0xe58a95), 0.001);
-      er.position.y = -L / 2 - 0.018;
-      P.add(er);
-      P.rotation.set(0.15, 0, 0.1);
-      ACC._grip(rig, 0, P, V(0, 0.01, rig.H * 0.012));
-    },
-    // 男生 3：左手拿綠色計算機，螢幕和按鍵朝前
-    calculator(rig, c) {
-      const C = new T.Group(),
-        w = 0.078,
-        h = 0.13,
-        d = 0.016;
-      C.add(mesh(slab(roundRect(w, h, 0.01), d), mat(0x5b8a3e), 0.002));
-      const scr = new T.Mesh(slab(roundRect(w * 0.78, h * 0.2, 0.004), 0.002), mat(0xb9c7a0));
-      scr.position.set(0, h * 0.3, d / 2 + 0.001);
-      C.add(scr);
-      const frame = new T.Mesh(slab(roundRect(w * 0.86, h * 0.27, 0.006), 0.002), mat(0x3f6a2c));
-      frame.position.set(0, h * 0.3, d / 2 + 0.0002);
-      C.add(frame);
-      for (let r2 = 0; r2 < 5; r2++)
-        for (let q = 0; q < 4; q++) {
-          const key = new T.Mesh(slab(roundRect(0.012, 0.009, 0.002), 0.003), mat(r2 === 0 && q === 3 ? 0xd96f4a : 0x2f3d2a));
-          key.position.set((q - 1.5) * 0.017, h * 0.12 - r2 * 0.0155, d / 2 + 0.0015);
-          C.add(key);
-        }
-      C.userData.acc = "calculator";
-      // 放在手掌前面：先放在手掌中心，再沿計算機的正面方向往前推，直到手掌、拇指、前臂都在背面後方
-      const hd = rig.hands[1],
-        palm = hd.children[0];
-      palm.geometry.computeBoundingBox();
-      const pc = palm.localToWorld(palm.geometry.boundingBox.getCenter(V(0, 0, 0)));
-      rig.root.add(C);
-      C.position.copy(rig.root.worldToLocal(pc.clone()));
-      C.rotation.set(-0.3, -0.25, 0.05);
-      rig.root.updateMatrixWorld(true);
-      const inv = C.matrixWorld.clone().invert();
-      let maxZ = -1;
-      for (const g of [hd, rig.fores[1]])
-        g.traverse((o) => {
-          if (!o.isMesh || o.userData.outline) return;
-          const pa = o.geometry.attributes.position,
-            v = V(0, 0, 0);
-          for (let i = 0; i < pa.count; i++) {
-            v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld).applyMatrix4(inv);
-            if (Math.abs(v.x) < w / 2 + 0.006 && Math.abs(v.y) < h / 2 + 0.006) maxZ = Math.max(maxZ, v.z);
-          }
-        });
-      const push = maxZ + d / 2 + 0.004,
-        fwd = V(0, 0, 1).applyQuaternion(C.quaternion);
-      C.position.addScaledVector(fwd, push);
-      // 從側邊包住計算機的手指（兩側各兩節）與前面的拇指
-      const skinM = mat(c.skin);
-      for (const [x, y] of [[w / 2 + 0.002, 0.012], [w / 2 + 0.002, -0.014], [-w / 2 - 0.002, -0.004], [-w / 2 - 0.002, -0.028]]) {
-        const f = mesh(ellip(0.007, 0.01, 0.009), skinM, 0.0015);
-        f.position.set(x, y, -0.002);
-        C.add(f);
-      }
-      const thumb = mesh(ellip(0.008, 0.016, 0.006), skinM, 0.0015);
-      thumb.position.set(w / 2 - 0.006, -h * 0.3, d / 2 + 0.004);
-      thumb.rotation.z = 0.5;
-      C.add(thumb);
-      rig.root.updateMatrixWorld(true);
-      hd.attach(C);
-    },
-    // 男生 2：粉紅色雙肩書包
-    backpack(rig, c) {
-      const H = rig.H,
-        pink = mat(c.bagColor || 0xea9aa8),
-        dark = mat(c.bagShade || 0xc9707f),
-        B = new T.Group(),
-        bw = 0.28,
-        bh = 0.36,
-        bd = 0.13;
-      // 圓角的包身（超橢圓）
-      const box = warpSphere((d) => {
-        const e = 0.3,
-          f = (v) => Math.sign(v) * Math.pow(Math.abs(v), e);
-        return V(f(d.x) * bw * 0.5, f(d.y) * bh * 0.5, f(d.z) * bd * 0.5);
-      }, 28, 20);
-      B.add(mesh(box, pink, 0.004));
-      const pocket = mesh(
-        warpSphere((d) => {
-          const f = (v) => Math.sign(v) * Math.pow(Math.abs(v), 0.35);
-          return V(f(d.x) * bw * 0.36, f(d.y) * bh * 0.2, f(d.z) * 0.035);
-        }, 20, 14),
-        pink,
-        0.003,
-      );
-      pocket.position.set(0, -bh * 0.18, -bd * 0.5);
-      B.add(pocket);
-      // 拉鍊線、提把
-      const zip = new T.Mesh(new T.TorusGeometry(bw * 0.42, 0.003, 4, 30, Math.PI), dark);
-      zip.position.set(0, bh * 0.08, -bd * 0.48);
-      zip.scale.set(1, 0.85, 1);
-      B.add(zip);
-      const tab = new T.Mesh(slab([[-0.006, -0.012], [0.006, -0.012], [0.006, 0.012], [-0.006, 0.012]], 0.004), mat(0x555555));
-      tab.position.set(bw * 0.25, bh * 0.36, -bd * 0.5);
-      B.add(tab);
-      const handle = mesh(new T.TorusGeometry(0.03, 0.007, 6, 14, Math.PI), dark, 0.002);
-      handle.position.set(0, bh * 0.5, 0);
-      B.add(handle);
-      B.position.set(0, H * 0.655, -(rig.chest.rz + bd * 0.5 + 0.004));
-      rig.body.add(B);
-      // 肩帶：從包的上緣越過肩膀，沿胸前往下，再從腋下回到包的下緣
-      for (const s of [-1, 1]) {
-        const pts = [],
-          nm = [],
-          ax = s * 0.42,
-          top = rig.shY + 0.01;
-        pts.push(V(s * 0.06, H * 0.655 + bh * 0.45, -(rig.chest.rz + 0.02)));
-        nm.push(V(0, 1, -0.3).normalize());
-        const shp = V(s * rig.chest.rx * 0.6, rig.shY + 0.028, -0.01);
-        pts.push(shp.clone().add(V(0, -0.004, -0.03)), shp, shp.clone().add(V(0, -0.006, 0.03)));
-        nm.push(V(0, 1, -0.5).normalize(), V(0, 1, 0), V(0, 1, 0.5).normalize());
-        for (let k = 0; k <= 10; k++) {
-          const t = k / 10,
-            y = lerp(top - 0.03, H * 0.6, t),
-            a = lerp(ax, s * 1.15, smooth(0.5, 1, t)),
-            sp = shirtPoint(rig, y, a, 0.007);
-          pts.push(sp.p);
-          nm.push(sp.n);
-        }
-        pts.push(V(s * rig.chest.rx * 0.95, H * 0.57, -rig.chest.rz * 0.6), V(s * bw * 0.4, H * 0.655 - bh * 0.42, -(rig.chest.rz + 0.03)));
-        nm.push(V(s, 0, -0.4).normalize(), V(0, 0, -1));
-        const st = new T.Mesh(strip(pts, nm, 0.04, 0.006), pink);
-        outline(st, 0.002);
-        rig.body.add(st);
-        // 胸前的調整扣
-        const sp = shirtPoint(rig, H * 0.71, lerp(ax, s * 1.15, smooth(0.5, 1, (rig.shY - 0.03 - H * 0.71) / (rig.shY - 0.03 - H * 0.6))), 0.013),
-          bk = new T.Mesh(slab([[-0.022, -0.01], [0.022, -0.01], [0.022, 0.01], [-0.022, 0.01]], 0.006), mat(0x4a4a4a));
-        bk.position.copy(sp.p);
-        bk.lookAt(sp.p.clone().add(sp.n));
-        rig.body.add(bk);
-      }
-    },
-    // 女生 1：抱在胸前的白色兔子娃娃（垂耳兔）
-    bunny(rig, c) {
-      const H = rig.H,
-        white = mat(0xfbf8f4),
-        pink = mat(0xf4b6c2),
-        B = new T.Group();
-      const bodyM = mesh(ellip(0.075, 0.09, 0.065), white, 0.003);
-      bodyM.position.y = -0.05;
-      B.add(bodyM);
-      const headM = mesh(ellip(0.085, 0.072, 0.07), white, 0.003);
-      headM.position.set(0, 0.07, 0.01);
-      B.add(headM);
-      for (const s of [-1, 1]) {
-        // 垂下來的長耳朵
-        const ear = mesh(ellip(0.03, 0.075, 0.018), white, 0.0025);
-        ear.position.set(s * 0.085, 0.03, 0.0);
-        ear.rotation.z = s * 0.35;
-        B.add(ear);
-        const inner = mesh(ellip(0.017, 0.058, 0.006), pink);
-        inner.position.set(s * 0.085 + s * 0.002, 0.03, 0.016);
-        inner.rotation.z = s * 0.35;
-        B.add(inner);
-        const eye = mesh(ellip(0.0065, 0.008, 0.004), mat(0x2b2423));
-        eye.position.set(s * 0.028, 0.08, 0.072);
-        B.add(eye);
-        const blush = mesh(ellip(0.012, 0.007, 0.002), pink);
-        blush.position.set(s * 0.045, 0.06, 0.068);
-        B.add(blush);
-        const paw = mesh(ellip(0.022, 0.03, 0.02), white, 0.002);
-        paw.position.set(s * 0.04, -0.115, 0.04);
-        B.add(paw);
-      }
-      const nose = mesh(ellip(0.007, 0.005, 0.004), pink);
-      nose.position.set(0, 0.066, 0.078);
-      B.add(nose);
-      const mouth = new T.Mesh(arcTube(0.014, 0.003, 0.0012), mat(0x6b4a48));
-      mouth.position.set(0, 0.058, 0.077);
-      B.add(mouth);
-      B.scale.setScalar(1.35);
-      B.position.set(0, H * 0.7, rig.chest.rz + 0.085);
-      B.rotation.x = 0.1;
-      rig.body.add(B);
-    },
-    // 女生 2：左耳的耳掛式助聽器（耳後機身＋細管到耳道）
-    hearingAid(rig, c) {
-      const head = rig.head,
-        ear = head.userData.earL,
-        m = mat(0xd8b089),
-        pts = [];
-      for (let k = 0; k <= 8; k++) {
-        const a = lerp(-0.3, Math.PI * 0.8, k / 8);
-        pts.push(ear.clone().add(V(0.002, Math.cos(a) * 0.024 + 0.006, -Math.sin(a) * 0.014 - 0.012)));
-      }
-      head.add(mesh(sweep(pts, (i, N) => [0.006 + 0.003 * Math.sin((i / (N - 1)) * Math.PI), 0.0045], V(1, 0, 0), 10), m, 0.0015));
-      // 細管：從機身上端越過耳朵前緣進到耳道
-      const tp = [pts[0].clone(), ear.clone().add(V(0.012, 0.042, 0.004)), ear.clone().add(V(0.014, 0.022, 0.016)), ear.clone().add(V(0.006, 0.002, 0.01))];
-      head.add(mesh(sweep(tp, () => [0.0014, 0.0014], V(1, 0, 0), 6), mat(0xe9d6c0)));
-    },
-    // 女生 2：白色 U 形頸掛風扇（開口朝前，兩端往胸前延伸，有出風孔與按鈕）
-    neckFan(rig, c) {
-      const H = rig.H,
-        y = rig.shY + 0.03,
-        wm = mat(0xf3f3f1),
-        gm = mat(0xc9ccce),
-        pts = [],
-        a0 = 0.32;
-      for (let k = 0; k <= 30; k++) {
-        const a = lerp(a0, Math.PI * 2 - a0, k / 30),
-          front = Math.max(0, Math.cos(a)),
-          r = 0.088 + 0.012 * front;
-        pts.push(V(Math.sin(a) * r * 1.08, y - 0.012 * front - 0.012 * Math.pow(front, 3), Math.cos(a) * r * 0.95 - 0.008 + 0.02 * Math.pow(front, 2)));
-      }
-      const fan = mesh(sweep(pts, (i, N) => { const t = i / (N - 1), e = Math.min(1, Math.min(t, 1 - t) * 12); return [0.022 * (0.6 + 0.4 * e), 0.017 * (0.6 + 0.4 * e)]; }, V(0, 1, 0), 16), wm, 0.003);
-      rig.body.add(fan);
-      // 外側的出風孔（深灰色細條）
-      for (const s of [-1, 1])
-        for (let k = 0; k < 7; k++) {
-          const i = s > 0 ? 5 + k : 25 - k,
-            q = pts[i],
-            out = V(q.x, 0, q.z + 0.008).normalize(),
-            slot = new T.Mesh(slab([[-0.0018, -0.009], [0.0018, -0.009], [0.0018, 0.009], [-0.0018, 0.009]], 0.002), gm);
-          slot.position.copy(q).addScaledVector(out, 0.021);
-          slot.lookAt(slot.position.clone().add(out));
-          rig.body.add(slot);
-        }
-      // 右端上面的圓形按鈕
-      const q = pts[2],
-        btn = new T.Mesh(new T.CylinderGeometry(0.006, 0.006, 0.003, 14), gm);
-      btn.position.copy(q).add(V(0, 0.017, 0));
-      rig.body.add(btn);
-    },
-
-    // 藍色斜背帶＋水壺：從左肩斜過胸前到右腰側，背後同一條斜過去
-    bottle(rig, c) {
-      const H = rig.H,
-        blue = mat(c.bottle.strap),
-        pts = [],
-        nm = [],
-        yTop = rig.shY + 0.012,
-        yEnd = H * 0.56,
-        aEnd = -Math.PI / 2; // 右側
-      // 背面：從右腰側往上斜到左肩後方
-      const N1 = 14;
-      for (let k = 0; k <= N1; k++) {
-        const t = k / N1,
-          y = lerp(yEnd, yTop - 0.03, t),
-          a = lerp(-Math.PI / 2 - 0.1, -Math.PI * 2 + Math.PI / 2 + 0.55, t); // 往背後繞
-        const s = shirtPoint(rig, y, a, 0.006);
-        pts.push(s.p);
-        nm.push(s.n);
-      }
-      // 越過左肩
-      const sh = V(rig.chest.rx * 0.78, yTop + 0.004, -0.004);
-      pts.push(sh.clone().add(V(0.004, -0.004, -0.03)), sh, sh.clone().add(V(-0.004, -0.004, 0.032)));
-      nm.push(V(0, 1, -0.5).normalize(), V(0, 1, 0), V(0, 1, 0.5).normalize());
-      // 正面：從左肩往下斜到右腰側
-      const N2 = 16;
-      for (let k = 0; k <= N2; k++) {
-        const t = k / N2,
-          y = lerp(yTop - 0.03, yEnd, t),
-          a = lerp(0.55, aEnd + 0.1, t);
-        const s = shirtPoint(rig, y, a, 0.006);
-        pts.push(s.p);
-        nm.push(s.n);
-      }
-      const st = new T.Mesh(strip(pts, nm, 0.032, 0.004), blue);
-      outline(st, 0.002);
-      rig.body.add(st);
-      // 背帶上的調整扣
-      const bk = shirtPoint(rig, lerp(yTop - 0.03, yEnd, 0.35), lerp(0.55, aEnd + 0.1, 0.35), 0.011),
-        buckle = new T.Mesh(slab([[-0.02, -0.012], [0.02, -0.012], [0.02, 0.012], [-0.02, 0.012]], 0.006), mat(c.bottle.dark));
-      buckle.position.copy(bk.p);
-      buckle.lookAt(bk.p.clone().add(bk.n));
-      buckle.rotation.z += -0.65;
-      rig.body.add(buckle);
-      // 水壺：掛在右腰側（藍色保護套＋半透明藍色瓶身＋深藍蓋子）
-      const B = new T.Group(),
-        r = 0.032,
-        h = 0.19;
-      B.add(mesh(ringTube([{ y: -h / 2, rx: r, rz: r }, { y: h / 2 - 0.02, rx: r, rz: r }, { y: h / 2, rx: r * 0.8, rz: r * 0.8 }], 20, { capBottom: true }), mat(c.bottle.body, { transparent: true, opacity: 0.88 }), 0.003));
-      // 瓶身上的刻度線與反光
-      const shine = new T.Mesh(slab([[-0.004, -h * 0.35], [0.004, -h * 0.35], [0.004, h * 0.3], [-0.004, h * 0.3]], 0.001), mat(0xe8f4ff, { transparent: true, opacity: 0.7 }));
-      shine.position.set(-r * 0.4, 0, r * 0.93);
-      shine.rotation.y = -0.4;
-      B.add(shine);
-      const cap = mesh(ringTube([{ y: h / 2, rx: r * 0.82, rz: r * 0.82 }, { y: h / 2 + 0.035, rx: r * 0.78, rz: r * 0.78 }], 18, { capTop: true }), mat(c.bottle.dark), 0.003);
-      B.add(cap);
-      const loop = mesh(new T.TorusGeometry(0.012, 0.004, 6, 12), mat(c.bottle.dark), 0.002);
-      loop.position.set(0, h / 2 + 0.045, 0);
-      B.add(loop);
-      // 保護套：上下兩圈＋兩條直帶
-      for (const yy of [-h / 2 + 0.012, h * 0.15]) {
-        const ring = mesh(ringTube([{ y: yy - 0.009, rx: r + 0.003, rz: r + 0.003 }, { y: yy + 0.009, rx: r + 0.003, rz: r + 0.003 }], 20), blue, 0.002);
-        B.add(ring);
-      }
-      for (const a of [Math.PI / 2, -Math.PI / 2]) {
-        const sp = [],
-          sn = [];
-        for (let k = 0; k <= 4; k++) {
-          const y = lerp(-h / 2 + 0.01, h * 0.15, k / 4);
-          sp.push(V(Math.sin(a) * (r + 0.002), y, Math.cos(a) * (r + 0.002)));
-          sn.push(V(Math.sin(a), 0, Math.cos(a)));
-        }
-        B.add(new T.Mesh(strip(sp, sn, 0.012, 0.003), blue));
-      }
-      const end = shirtPoint(rig, yEnd - 0.01, aEnd, 0.008).p;
-      B.position.set(end.x - r * 0.4, yEnd - h * 0.3, end.z + 0.07);
-      B.rotation.z = -0.06;
-      rig.body.add(B);
-      // 背帶尾端接到水壺套的扣環
-      const clip = mesh(new T.TorusGeometry(0.008, 0.003, 6, 10), mat(c.bottle.dark), 0.002);
-      clip.position.set(end.x - r * 0.4, yEnd - h * 0.3 + h / 2 + 0.05, end.z + 0.07);
-      clip.rotation.y = Math.PI / 2;
-      rig.body.add(clip);
-    },
-  };
-
-  return { build, optimize, SOLE, UNI };
+  return { build, prefab, blobTex, SOLE, UNI, EMOTES: ["wave", "cheer", "thumb", "praise", "dance", "stretch", "sit", "bow"] };
 }
 if (typeof window !== "undefined") window.CharKit = CharKit;
 
@@ -38364,7 +41636,8 @@ var CHAR_DEFS = {
     hairStyle: "shortBangs",
     head: { w: 0.18, h: 0.232, d: 0.2, cheek: 0.2, jaw: 0.14, chinF: 0.05, eyeW: 0.024, eyeH: 0.0075, eyeX: 0.036, eyeY: -0.01 },
     shoe: { main: 0xf4f4f2, sole: 0xe6e6e4, accent: 0x2f5fb0, lace: 0xffffff },
-    pose: { 0: { arm: [-0.3, 0, -0.12], fore: [-1.95, 0.25, 0] } },
+    // 右手握著鉛筆、手肘微彎在身側
+    hold: (d, k) => [{ t: [-0.215 * k, d.jY - 0.2 * k, d.rz + 0.17 * k], p: [-0.7, -1, -0.45], f: [0.24, 0.3, 0.92], n: [0.96, -0.1, -0.2], curl: [0.86, 0.92, 0.7], swing: 0.3, grip: true }, null],
     acc: ["pencil"],
   },
   boyB: {
@@ -38389,7 +41662,14 @@ var CHAR_DEFS = {
     hairStyle: "twinTails",
     head: { w: 0.174, h: 0.226, d: 0.192, cheek: 0.2, jaw: 0.16, chinF: 0.05, eyeW: 0.025, eyeH: 0.007, eyeX: 0.034, eyeY: -0.02 },
     shoe: { main: 0xf6f2f2, sole: 0xf0a8b8, accent: 0xef9fb2, lace: 0xffffff },
-    pose: { 0: { arm: [-0.45, 0, -0.3], fore: [-1.3, 0, 1.05] }, 1: { arm: [-0.42, 0, 0.32], fore: [-1.4, 0, -1.0] } },
+    // 兩手把兔子娃娃抱在胸前（右手托著下面，左手環抱在上面）
+    hold: (d, k) => {
+      const b = d.bunny || [0, d.H * 0.655, d.rz + 0.09];
+      return [
+        { t: [-0.082 * k, b[1] - 0.105 * k, b[2] + 0.05 * k], p: [-1, -0.75, -0.25], f: [0.9, 0.1, 0.12], n: [0.05, 0.42, -0.9], curl: [0.3, 0.34, 0.2], swing: 0.03, lock: true },
+        { t: [0.112 * k, b[1] - 0.03 * k, b[2] + 0.062 * k], p: [1, -0.6, -0.25], f: [-0.95, -0.02, 0.1], n: [-0.12, 0.12, -0.98], curl: [0.28, 0.32, 0.2], swing: 0.03 },
+      ];
+    },
     acc: ["bunny"],
   },
   boyC: {
@@ -38402,7 +41682,8 @@ var CHAR_DEFS = {
     hairStyle: "buzzFlat",
     head: { w: 0.16, h: 0.222, d: 0.19, cheek: 0.1, jaw: 0.26, chinF: 0.08, eyeW: 0.028, eyeH: 0.011, eyeX: 0.034 },
     shoe: { main: 0x222222, sole: 0xf2f2f2, accent: 0x111111, lace: 0x333333 },
-    pose: { 1: { arm: [-0.25, 0, 0.12], fore: [-1.85, -0.2, 0] } },
+    // 左手拿著計算機，螢幕朝前（從正面看得到螢幕和按鍵，才認得出來）
+    hold: (d, k) => [null, { t: [0.175 * k, d.jY - 0.13 * k, d.rz + 0.165 * k], p: [0.3, -1, -0.35], f: [-0.1, 0.93, -0.2], n: [-0.16, 0.24, 0.95], curl: [0.1, 0.13, 0.62], swing: 0.1, grip: true }],
     acc: ["calculator"],
   },
   boyD: {
@@ -38415,7 +41696,7 @@ var CHAR_DEFS = {
     shaved: 0x5d5752,
     hairStyle: "undercutFluffy",
     head: { w: 0.174, h: 0.234, d: 0.2, cheek: 0.14, jaw: 0.22, chinF: 0.06, eyeW: 0.029, eyeH: 0.011, eyeX: 0.035 },
-    glasses: { color: 0x26221f, w: 0.044, h: 0.034, bar: 0.0055, round: 0.42 },
+    glasses: { color: 0x26221f, w: 0.05, h: 0.04, bar: 0.005, round: 0.42 },
     shoe: { main: 0xf4f4f2, sole: 0xd8d8d6, accent: 0xc9cfd6, lace: 0xe6e6e6 },
     bottle: { strap: 0x2f6fd0, dark: 0x1f4fa6, body: 0x8fc4f2 },
     acc: ["bottle"],
@@ -38429,7 +41710,7 @@ var CHAR_DEFS = {
     hair: 0x1b1918,
     hairStyle: "bobBangs",
     head: { w: 0.17, h: 0.228, d: 0.194, cheek: 0.14, jaw: 0.24, chinF: 0.06, eyeW: 0.029, eyeH: 0.0115, eyeX: 0.034, eyeY: -0.01 },
-    glasses: { color: 0x5a3e30, w: 0.042, h: 0.038, bar: 0.0035, round: 0.5 },
+    glasses: { color: 0x5a3e30, w: 0.049, h: 0.045, bar: 0.0036, round: 0.5 },
     shoe: { main: 0xf3f0f6, sole: 0xc4b3dc, accent: 0xa58fcd, lace: 0xffffff },
     acc: ["hearingAid", "neckFan"],
   },
@@ -38437,11 +41718,9 @@ var CHAR_DEFS = {
 var CHAR_ORDER = ["boyA", "boyB", "girlA", "boyC", "boyD", "girlB"];
 
 // 體育老師 NPC 設定（1 單位＝1 公尺；身高不含頭髮、帽子與鞋底，鞋底另加 2 公分，和學生相同）
-// 外觀依老師提供的四位體育老師設定圖；pose：0＝右手、1＝左手
-// 雙手扶腰：左右對稱（角度用程式搜尋，讓手掌落在腰側、手肘往外張）
-function RS_HIPS(ax, az, fx, fz) {
-  return { 0: { arm: [ax, 0, -az], fore: [fx, 0, -fz], hand: [0, 0, 0.3] }, 1: { arm: [ax, 0, az], fore: [fx, 0, fz], hand: [0, 0, -0.3] } };
-}
+// 外觀依老師提供的四位體育老師設定圖；hold(d, k)＝[右手, 左手] 平常的樣子（null＝自然垂下），座標是胸口座標、k＝身高/1.55
+// 四位老師站姿都不一樣：拿紀錄夾寫字、單手插腰、腋下夾籃球、抱排球
+// lock＝這隻手做動作時不離開（抱著、夾著東西）；grip＝手臂可以動，但手指一直握著（筆、計算機）
 var TEACHER_DEFS = {
   pe_male_01: {
     name: "男體育老師1",
@@ -38463,12 +41742,14 @@ var TEACHER_DEFS = {
     browW: 1.3,
     outfit: { shirt: 0x1f2b4f, trim: 0xf4f4f2, collar: "polo", raglan: true, pants: 0x3a3c41, pantsStripe: 0xe9e9e6, long: true, hem: 0.465, hemW: 1.13 },
     shoe: { main: 0xe7e8ea, sole: 0xf6f6f4, accent: 0x2c55a8, lace: 0xffffff },
-    // 右手垂在身側拿紀錄夾；左手插在褲子口袋（手掌一半在口袋外，看得到）
-    pose: { 0: { arm: [-0.05, 0, -0.14], fore: [-0.3, 0.2, 0], hand: [0, 1.0, 0] }, 1: { arm: [0.1, 0, 0.1], fore: [-0.35, 0, 0], hand: [0.25, 0, 0] } },
-    clip: { board: 0x26272b, rx: 0.05, ry: -0.45, rz: -0.12, up: -0.1, tx: 0.1, ty: 0.105, fingers: [[0.03, 0.105], [0.0, 0.1], [-0.03, 0.095]] },
+    // 左手托著紀錄夾（夾板靠在前臂上），右手拿筆
+    hold: (d, k) => [
+      { t: [-0.105 * k, d.jY - 0.165 * k, d.rz + 0.19 * k], p: [-0.85, -0.8, -0.4], f: [0.7, -0.42, 0.58], n: [0.24, -0.82, -0.52], curl: [0.42, 0.62, 0.45], swing: 0.12, grip: true },
+      { t: [0.165 * k, d.jY - 0.262 * k, d.rz + 0.1 * k], p: [0.6, -1, -0.5], f: [-0.62, 0.16, 0.77], n: [-0.1, 0.9, -0.42], curl: [0.34, 0.4, 0.3], swing: 0.04, lock: true },
+    ],
+    clip: { board: 0x3a4450 },
     whistle: { color: 0xc9ced3, cord: 0x161616 },
     acc: ["whistle", "clipboard", "watch"],
-    emoteArm: 1,
   },
   pe_female_01: {
     name: "女體育老師1",
@@ -38488,10 +41769,11 @@ var TEACHER_DEFS = {
     browT: 0.0026,
     outfit: { shirt: 0x2f9c9a, trim: null, collar: "crew", pants: 0x26335e, pantsStripe: 0xf0f0ee, long: true, hem: 0.47, hemW: 1.08 },
     shoe: { main: 0xe4e6e8, sole: 0xf6f6f4, accent: 0x2aa39a, lace: 0xffffff },
-    pose: RS_HIPS(-0.15, 0.8, -1.0, -1.8),
+    // 右手扶著腰，左手自然垂下
+    hold: (d, k) => [{ t: [-(d.rx * 1.06 + 0.026 * k), d.H * 0.602, -0.052 * k], p: [-1, 0.05, -0.42], f: [0.34, -0.42, 0.84], n: [0.9, -0.16, -0.4], curl: [0.18, 0.26, -0.1], swing: 0.05 }, null],
     whistle: { color: 0xd23a2e, cord: 0xc8322a },
+    fem: 1,
     acc: ["cap", "whistle", "watch"],
-    emoteArm: 1,
   },
   pe_male_02: {
     name: "男體育老師2",
@@ -38514,10 +41796,13 @@ var TEACHER_DEFS = {
     browW: 1.25,
     outfit: { shirt: 0x8e2f35, trim: null, collar: "crew", pants: 0x3c3e44, long: false, shortLen: 0.355, sock: 0xf4f4f2, sockH: 0.62, hem: 0.47, hemW: 1.08 },
     shoe: { main: 0x2a2a2d, sole: 0xe8e8e6, accent: 0xc0392b, lace: 0x3a3a3a },
-    pose: RS_HIPS(-0.05, 0.85, -0.4, -1.7),
+    // 右手把籃球夾在腰側，左手自然垂下
+    hold: (d, k) => {
+      const b = d.ball || [-0.24, d.H * 0.605, 0, 0.12];
+      return [{ t: [b[0] - 0.048, b[1] - 0.112, b[2] + 0.01], p: [-1, -0.1, -0.75], f: [0.36, 0.02, 0.93], n: [0.42, 0.9, 0.04], curl: [0.16, 0.2, 0.1], swing: 0.03, lock: true }, null];
+    },
     whistle: { color: 0xc9ced3, cord: 0x161616 },
-    acc: ["whistle", "watch"],
-    emoteArm: 1,
+    acc: ["whistle", "watch", "ballSide"],
   },
   pe_female_02: {
     name: "女體育老師2",
@@ -38530,15 +41815,19 @@ var TEACHER_DEFS = {
     skinShade: 0xd9a782,
     hair: 0x141212,
     hairStyle: "highPony",
+    fem: 1,
     head: { w: 0.156, h: 0.226, d: 0.19, cheek: 0.08, jaw: 0.3, chinF: 0.1, eyeW: 0.027, eyeH: 0.0092, eyeX: 0.032, eyeY: 0.0 },
     blush: false,
     browT: 0.0026,
     outfit: { shirt: 0xf2955a, trim: null, collar: "crew", pants: 0x45474d, pantsStripe: 0xf0f0ee, long: true, hem: 0.47, hemW: 1.08 },
     shoe: { main: 0xf1f0f4, sole: 0xf8f8f8, accent: 0x9a8fc8, lace: 0xffffff },
-    pose: RS_HIPS(-0.15, 0.8, -1.0, -1.8),
+    // 雙手在腹前抱著排球
+    hold: (d, k) => {
+      const b = d.ball || [0, d.H * 0.6, d.rz + 0.1, 0.105];
+      return [-1, 1].map((s) => ({ t: [s * (b[3] + 0.028), b[1] - 0.052, b[2] - 0.052], p: [s, -0.85, -0.5], f: [-s * 0.16, 0.12, 0.98], n: [-s * 0.86, 0.48, 0.1], curl: [0.2, 0.24, 0.05], swing: 0.03, lock: s < 0 }));
+    },
     whistle: { color: 0xc9ced3, cord: 0x161616 },
-    acc: ["whistle", "watch"],
-    emoteArm: 1,
+    acc: ["whistle", "watch", "ballFront"],
   },
 };
 var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"];
@@ -38548,9 +41837,10 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     return (
       RS_KIT ||
       (RS_KIT = CharKit({
-        Group: Re, Mesh: ne, BufferGeometry: it, Float32BufferAttribute: ve, SphereGeometry: dt, CylinderGeometry: Le,
-        TorusGeometry: Hn, Vector3: E, Matrix3: Ce, MeshLambertMaterial: Ct, MeshBasicMaterial: nt, BackSide: Ot, DoubleSide: _t, CanvasTexture: tn,
-        TubeGeometry: ah, CatmullRomCurve3: Zl, PlaneGeometry: Qe, BoxGeometry: Ze, CircleGeometry: sn,
+        Group: Re, Mesh: ne, Object3D: Tt, BufferGeometry: it, Float32BufferAttribute: ve, Uint16BufferAttribute: class extends Ht { constructor(a, n) { super(new Uint16Array(a), n); } },
+        SphereGeometry: dt, CylinderGeometry: Le, TorusGeometry: Hn, TubeGeometry: ah, CatmullRomCurve3: Zl, PlaneGeometry: Qe, BoxGeometry: Ze, CircleGeometry: sn,
+        Vector3: E, Matrix3: Ce, Matrix4: we, Quaternion: en, Euler: xo, Sphere: xn,
+        MeshLambertMaterial: Ct, MeshBasicMaterial: nt, MeshToonMaterial: qr, BackSide: Ot, DoubleSide: _t, CanvasTexture: tn, DataTexture: Po,
       }))
     );
   }
@@ -38570,11 +41860,11 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       cos.wrist && ((def.acc = (def.acc || []).concat("fpWrist")), (def.fpWrist = cos.wrist));
       cos.balloon && ((def.acc = (def.acc || []).concat("fpBalloon")), (def.fpBalloon = cos.balloon));
     }
-    let c = kit.build(def);
-    kit.optimize(c);
+    let c = kit.build(def, id + (cos ? JSON.stringify(cos) : ""));
     c.traverse((o) => o.isMesh && ((o.userData.noOutline = !0), (o.userData.noRecv = !0))); // v3.0：人物不接收陰影貼圖（解析度不夠，臉和衣服會出現一塊一塊的假陰影）
-    let k = new ne(new sn(0.3, 20), new nt({ color: 0, transparent: !0, opacity: 0.18, depthWrite: !1 }));
-    ((k.rotation.x = -Math.PI / 2), (k.position.y = 0.02), (k.userData.noOutline = !0), c.add(k));
+    // 腳下的接觸陰影：中間深、邊緣淡
+    let k = new ne(new Qe(0.86, 0.74), new nt({ map: kit.blobTex(), transparent: !0, depthWrite: !1 }));
+    ((k.rotation.x = -Math.PI / 2), (k.position.y = 0.02), (k.userData.noOutline = !0), (k.userData.noRecv = !0), c.add(k), (c.userData.rig.blob = k));
     return ((c.userData.kitId = id), c);
   }
   // 同學 NPC 也用新造型；和玩家選的人物重複時換成別人
@@ -38618,7 +41908,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   }
 
   // v3.5.2：地面乘色（紅、綠、藍）。全部設 1 就是 3.5.1 的淺灰。
-  var RS_GROUND_TINT = [1.356, 1.062, 0.731];
+  var RS_GROUND_TINT = [1.122, 0.977, 0.753]; // v3.12.0：配合新的色調公式重新量（畫面上約 RGB 220,199,165）
   function Of(s) {
     let e = new Re();
     s.add(e);
@@ -38876,30 +42166,45 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     return new ne(g, mat);
   }
   // ===================== v2.12.0：畫面精緻化第 3 輪——光影、色調、天空、後製 =====================
-  // 色調：ACES 電影色調映射；暖色陽光＋偏藍的天空光（陰影自然偏冷）；天空有漸層與會飄的雲；
+  // 色調（v3.12.0 起不用 ACES，見 RS_NEUTRAL）；暖色陽光＋偏藍的天空光（陰影自然偏冷）；天空有漸層與會飄的雲；
   // 後製（標準／高畫質）：柔光、暗角、輕微調色。省電畫質沒有後製、雲不動，但色調映射相同，顏色不會差太多。
+  // v3.12.0：色調改成「忠於原色」的公式（Khronos PBR Neutral，去掉暗部那一段：它會讓黑頭髮變成咖啡色）。原本的 ACES 會把深色壓成全黑、把紅綠推得很豔，
+  // 跑道、涼亭、頭髮和實景差很多。標準、高、省電三種畫質都用同一條公式（省電走 CustomToneMapping，其他走後製）。
   var RS_LOOK = {
-    tone: 4, // ACESFilmicToneMapping
-    exposure: 1.0,
-    hemiSky: 0xcfe2ff,
-    hemiGround: 0xc9b596,
-    hemiIntensity: 1.0,
-    sun: 0xfff0d2,
-    sunIntensity: 1.6,
-    rim: 0xffe3bd,
-    rimIntensity: 0.45,
-    fog: 0xd9e6f2,
-    fogNear: 90,
-    fogFar: 360,
-    skyTop: 0x2f7fd6,
-    skyMid: 0x6fb0ec,
-    skyHor: 0xcfe4f4,
-    bloom: 0.24,
-    bloomThreshold: 1.0,
-    vignette: 0.22,
-    saturation: 1.06,
-    contrast: 1.04,
+    tone: 5, // CustomToneMapping（內容在下面 RS_NEUTRAL）
+    exposure: 1.06,
+    hemiSky: 0xd6e6fb,
+    hemiGround: 0xd5cec2,
+    hemiIntensity: 1.46,
+    sun: 0xfff1d8,
+    sunIntensity: 1.56,
+    rim: 0xffe9cc,
+    rimIntensity: 0.42,
+    fog: 0xdce8f1,
+    fogNear: 80,
+    fogFar: 330,
+    skyTop: 0x4a94dc,
+    skyMid: 0x86bfee,
+    skyHor: 0xdcebf5,
+    bloom: 0.16,
+    bloomThreshold: 1.05,
+    vignette: 0.1,
+    saturation: 1.0,
+    contrast: 1.0,
   };
+  var RS_NEUTRAL = `
+    float pk_ = max(c.r, max(c.g, c.b));
+    if (pk_ >= 0.76) {
+      float np_ = 1.0 - 0.0576 / (pk_ - 0.52);
+      c *= np_ / pk_;
+      float g_ = 1.0 - 1.0 / (0.15 * (pk_ - np_) + 1.0);
+      c = mix(c, vec3(np_), g_);
+    }
+    c = clamp(c + 0.002, 0.0, 1.0);`;
+  Ie.tonemapping_pars_fragment = Ie.tonemapping_pars_fragment.replace(
+    "vec3 CustomToneMapping( vec3 color ) { return color; }",
+    "vec3 CustomToneMapping( vec3 c ) { c *= toneMappingExposure;" + RS_NEUTRAL + " return c; }",
+  );
   function rsSkyDome(sunDir) {
     let m = new yn({
       uniforms: {
@@ -38985,19 +42290,15 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       ),
       comp = pass(
         `uniform sampler2D tex; uniform sampler2D glow; uniform float bloom; uniform float expo; uniform float vig; uniform float sat; uniform float con; varying vec2 vUv;
-         vec3 fit(vec3 v){ vec3 a = v * (v + 0.0245786) - 0.000090537; vec3 b = v * (0.983729 * v + 0.4329510) + 0.238081; return a / b; }
-         vec3 aces(vec3 c){
-           const mat3 mi = mat3(vec3(0.59719, 0.07600, 0.02840), vec3(0.35458, 0.90834, 0.13383), vec3(0.04823, 0.01566, 0.83777));
-           const mat3 mo = mat3(vec3(1.60475, -0.10208, -0.00327), vec3(-0.53108, 1.10813, -0.07276), vec3(-0.07367, -0.00605, 1.07602));
-           c *= expo / 0.6; c = mi * c; c = fit(c); c = mo * c; return clamp(c, 0.0, 1.0); }
+         vec3 neutral(vec3 c){ c *= expo;` + RS_NEUTRAL + ` return c; }
          vec3 toSRGB(vec3 c){ return mix(pow(c, vec3(0.41666)) * 1.055 - vec3(0.055), c * 12.92, vec3(lessThanEqual(c, vec3(0.0031308)))); }
          void main(){
            vec3 c = texture2D(tex, vUv).rgb + texture2D(glow, vUv).rgb * bloom;
-           c = aces(c);
+           c = neutral(c);
            float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
            c = mix(vec3(l), c, sat);
            c = (c - 0.5) * con + 0.5;
-           c *= mix(vec3(0.96, 0.98, 1.04), vec3(1.03, 1.0, 0.97), smoothstep(0.15, 0.75, l)); // 暗部微冷、亮部微暖
+           c *= mix(vec3(0.985, 0.99, 1.02), vec3(1.012, 1.0, 0.985), smoothstep(0.1, 0.8, l)); // 暗部微冷、亮部微暖
            vec2 q = vUv - 0.5; c *= 1.0 - vig * smoothstep(0.25, 0.85, dot(q, q) * 2.0);
            gl_FragColor = vec4(toSRGB(clamp(c, 0.0, 1.0)), 1.0); }`,
         { tex: { value: null }, glow: { value: null }, bloom: { value: RS_LOOK.bloom }, expo: { value: RS_LOOK.exposure }, vig: { value: RS_LOOK.vignette }, sat: { value: RS_LOOK.saturation }, con: { value: RS_LOOK.contrast } },
@@ -39132,13 +42433,15 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   }
   // ===================== v2.13.0：畫面精緻化第 4 輪——樹、王棕、花、風吹、接地陰影 =====================
   var RS_WIND = { value: 0 };
-  var rsLeafMatCache = null;
-  // 葉子的材質：頂點顏色、卡通明暗、兩面都畫；頂點依「sway」屬性隨風擺動（越靠外擺越多）
-  function rsLeafMat() {
-    if (rsLeafMatCache) return rsLeafMatCache;
-    let m = new qr({ vertexColors: !0, gradientMap: uf(), side: _t });
+  var rsLeafMatCache = {};
+  // 葉子的材質：貼圖切出葉形、頂點顏色、卡通明暗；頂點依「sway」屬性隨風擺動（越靠外擺越多）
+  function rsLeafMat(kind) {
+    if (rsLeafMatCache[kind]) return rsLeafMatCache[kind];
+    let m = new qr({ vertexColors: !0, gradientMap: uf(), side: _t, map: kind === "frond" ? rsFrondTex() : rsLeafTex(), alphaTest: 0.42 });
     m.onBeforeCompile = (sh) => {
       sh.uniforms.uWind = RS_WIND;
+      // 兩面都用同一個法線（葉子的明暗看整團樹冠，不看單片葉子朝哪邊）
+      sh.fragmentShader = sh.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize( vNormal );");
       sh.vertexShader =
         "uniform float uWind;\nattribute float sway;\n" +
         sh.vertexShader.replace(
@@ -39148,111 +42451,177 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           float rsPh = uWind * 1.25 + rsWp.x * 0.31 + rsWp.z * 0.23;
           transformed.x += (sin(rsPh) * 0.07 + sin(rsPh * 2.3 + 1.0) * 0.025) * sway;
           transformed.z += cos(rsPh * 0.8 + 0.6) * 0.055 * sway;
-          transformed.y += sin(rsPh * 1.7) * 0.02 * sway;`,
+          transformed.y += sin(rsPh * 1.7 + position.x * 3.0) * 0.02 * sway;`,
         );
     };
-    return (rsLeafMatCache = m);
+    m.customProgramCacheKey = () => "rs-leaf";
+    return (rsLeafMatCache[kind] = m);
   }
-  function rsLeafMesh(pos, nor, col, sway, idx) {
+  // 一小簇葉子（透明底）。左下角留一塊實心，給樹冠裡面的底色用
+  var rsLeafTex = () =>
+    rsTex("rsLeafCard", 256, 256, (g, W) => {
+      g.clearRect(0, 0, W, W);
+      let r = Qi(511),
+        leaf = (x, y, a, L, w, c) => {
+          (g.save(), g.translate(x, y), g.rotate(a), g.beginPath(), g.moveTo(0, 0));
+          (g.quadraticCurveTo(L * 0.42, -w, L, 0), g.quadraticCurveTo(L * 0.42, w, 0, 0), (g.fillStyle = c), g.fill());
+          ((g.strokeStyle = "rgba(60,80,40,0.32)"), (g.lineWidth = 1.6), g.beginPath(), g.moveTo(2, 0), g.lineTo(L * 0.9, 0), g.stroke(), g.restore());
+        };
+      for (let i = 0; i < 46; i++) {
+        let a = r() * Math.PI * 2,
+          d = Math.sqrt(r()) * 74,
+          x = 132 + Math.cos(a) * d,
+          y = 122 + Math.sin(a) * d,
+          v = 168 + Math.floor(r() * 88);
+        leaf(x, y, a + (r() - 0.5) * 1.6, 34 + r() * 20, 9 + r() * 5, `rgb(${v},${Math.min(255, v + 6)},${v - 14})`);
+      }
+      ((g.fillStyle = "#ffffff"), g.fillRect(0, W - 20, 20, 20));
+    });
+  // 王棕的一片羽狀葉：中肋和兩排細長小葉
+  var rsFrondTex = () =>
+    rsTex("rsFrond", 128, 512, (g, W, H) => {
+      g.clearRect(0, 0, W, H);
+      let r = Qi(523);
+      for (let i = 0; i < 58; i++) {
+        let t = i / 57,
+          y = H - 14 - t * (H - 40),
+          L = 60 * Math.pow(Math.sin(Math.PI * (0.1 + 0.84 * t)), 0.6);
+        for (let s of [-1, 1]) {
+          let v = 178 + Math.floor(r() * 70),
+            up = 20 + 16 * t + r() * 8;
+          ((g.strokeStyle = `rgb(${v - 10},${v},${v - 26})`), (g.lineWidth = 5.4 - 1.6 * t), (g.lineCap = "round"), g.beginPath(), g.moveTo(W / 2, y), g.quadraticCurveTo(W / 2 + s * L * 0.55, y - up * 0.35, W / 2 + s * L, y - up + 10 * r()), g.stroke());
+        }
+      }
+      ((g.strokeStyle = "rgb(226,232,190)"), (g.lineWidth = 5), g.beginPath(), g.moveTo(W / 2, H), g.lineTo(W / 2, 14), g.stroke());
+    });
+  function rsLeafMesh(pos, nor, col, sway, idx, uv, kind) {
     let g = new it();
-    (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("color", new ve(col, 3)), g.setAttribute("sway", new ve(sway, 1)));
-    idx && g.setIndex(idx);
-    nor ? g.setAttribute("normal", new ve(nor, 3)) : g.computeVertexNormals();
-    let m = new ne(g, rsLeafMat());
+    (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("color", new ve(col, 3)), g.setAttribute("sway", new ve(sway, 1)), g.setAttribute("uv", new ve(uv, 2)));
+    g.setIndex(idx);
+    g.setAttribute("normal", new ve(nor, 3));
+    let m = new ne(g, rsLeafMat(kind));
     ((m.castShadow = !0), (m.receiveShadow = !1), (m.userData.noOutline = !0), (m.userData.noMerge = !0), (m.userData.noRecv = !0));
     return m;
   }
-  // 樹冠：幾團有起伏的圓球併成一個網格；下面深、上面亮，團與團顏色略有不同
+  // 樹冠（v3.12.0）：幾團裡面是深色的底，外面插滿一簇一簇的葉子；上面亮、下面深，邊緣有葉子的輪廓
   function rsCrown(rand, e) {
     let pos = [],
       nor = [],
       col = [],
       sw = [],
       idx = [],
-      pal = [0x55a23f, 0x61ad45, 0x4a973b, 0x6cb54a],
+      uv = [],
+      pal = [0x6f9242, 0x7d9f4a, 0x5f8439, 0x89a852].map((c) => new Se(c)),
       lumps = [],
-      add = (x, y, z, R, c) => lumps.push({ x, y, z, R, sy: 0.84 + rand() * 0.14, c: new Se(pal[c % pal.length]), ph: rand() * 6.28 });
-    // 中間一大團、外圍一圈中團、上面幾小團：輪廓才會像一朵一朵的樹冠，而不是一顆球
-    add(0, 4.0 * e, 0, 1.75 * e, 0);
+      add = (x, y, z, R, c) => lumps.push({ x, y, z, R, sy: 0.84 + rand() * 0.14, c: pal[c % 4] });
+    add(0, 4.0 * e, 0, 1.6 * e, 0);
     let ring = 5 + Math.floor(rand() * 2);
     for (let c = 0; c < ring; c++) {
       let a = (c / ring) * Math.PI * 2 + rand() * 0.5,
-        u = (1.15 + rand() * 0.35) * e;
-      add(Math.cos(a) * u, (3.45 + rand() * 0.7) * e, Math.sin(a) * u * 0.9, (1.0 + rand() * 0.35) * e, c + 1);
+        u = (1.15 + rand() * 0.4) * e;
+      add(Math.cos(a) * u, (3.35 + rand() * 0.75) * e, Math.sin(a) * u * 0.92, (0.95 + rand() * 0.35) * e, c + 1);
     }
     for (let c = 0; c < 3; c++) {
       let a = rand() * Math.PI * 2,
-        u = (0.5 + rand() * 0.5) * e;
-      add(Math.cos(a) * u, (4.9 + rand() * 0.5) * e, Math.sin(a) * u, (0.8 + rand() * 0.3) * e, c);
+        u = (0.45 + rand() * 0.55) * e;
+      add(Math.cos(a) * u, (4.85 + rand() * 0.45) * e, Math.sin(a) * u, (0.78 + rand() * 0.28) * e, c);
     }
     let y0 = Math.min(...lumps.map((l) => l.y - l.R * l.sy)),
       y1 = Math.max(...lumps.map((l) => l.y + l.R * l.sy)),
-      base = new dt(1, 20, 14),
+      base = new dt(1, 9, 7),
       bp = base.attributes.position,
       bi = base.index.array,
-      v = new E();
+      v = new E(),
+      n = new E(),
+      a1 = new E(),
+      a2 = new E(),
+      C = new E(0, (y0 + y1) / 2 - 0.4 * e, 0);
     for (let l of lumps) {
       let off = pos.length / 3;
+      // 裡面的底：深綠
       for (let i = 0; i < bp.count; i++) {
         v.fromBufferAttribute(bp, i).normalize();
-        let k = 1 + 0.07 * Math.sin(v.x * 5.3 + l.ph) * Math.sin(v.y * 4.7 + l.ph * 1.7) + 0.05 * Math.sin(v.z * 7.1 + l.ph * 0.6),
-          px = l.x + v.x * l.R * k,
-          py = l.y + v.y * l.R * k * l.sy,
-          pz = l.z + v.z * l.R * k,
+        let py = l.y + v.y * l.R * 0.82 * l.sy,
           h = (py - y0) / (y1 - y0),
-          sh = 0.5 + 0.72 * h + 0.14 * v.y + 0.05 * Math.sin(v.x * 9 + v.z * 7 + l.ph);
-        (pos.push(px, py, pz), nor.push(v.x, v.y / l.sy, v.z));
-        col.push(Math.min(1, l.c.r * sh), Math.min(1, l.c.g * sh), Math.min(1, l.c.b * sh * 0.92));
-        sw.push(0.45 + 1.1 * h);
+          sh = 0.3 + 0.32 * h;
+        (pos.push(l.x + v.x * l.R * 0.82, py, l.z + v.z * l.R * 0.82), nor.push(v.x, v.y, v.z), uv.push(0.03, 0.03), sw.push(0.3 + 0.9 * h));
+        col.push(l.c.r * sh, l.c.g * sh, l.c.b * sh);
       }
       for (let i = 0; i < bi.length; i++) idx.push(bi[i] + off);
+      // 外面的葉子
+      let N = Math.round(40 * (l.R / e) ** 2 + 16);
+      for (let i = 0; i < N; i++) {
+        let yy = 1 - (2 * (i + 0.5)) / N,
+          rr = Math.sqrt(1 - yy * yy),
+          ph = i * 2.39996 + rand() * 0.6;
+        v.set(Math.cos(ph) * rr, yy, Math.sin(ph) * rr);
+        let px = l.x + v.x * l.R * 0.93,
+          py = l.y + v.y * l.R * 0.93 * l.sy,
+          pz = l.z + v.z * l.R * 0.93;
+        // 埋在別團裡面的不用畫
+        if (lumps.some((q) => q !== l && Math.hypot(px - q.x, (py - q.y) / q.sy, pz - q.z) < q.R * 0.74)) continue;
+        n.set(v.x + (rand() - 0.5) * 1.1, v.y + (rand() - 0.5) * 1.1 + 0.15, v.z + (rand() - 0.5) * 1.1).normalize();
+        a1.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(n).normalize();
+        a2.copy(n).cross(a1);
+        let s = (0.44 + rand() * 0.2) * Math.sqrt(e),
+          b = pos.length / 3,
+          h = (py - y0) / (y1 - y0),
+          sh = (0.5 + 0.6 * h + 0.16 * v.y) * (0.86 + rand() * 0.28),
+          c = l.c.clone().lerp(pal[Math.floor(rand() * 4)], rand() * 0.6);
+        // 法線：看整棵樹的外形，明暗才會是一大團
+        let nn = new E(px, py, pz).sub(C).normalize().multiplyScalar(0.7).add(v.clone().multiplyScalar(0.5)).normalize();
+        for (let [q, w] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+          (pos.push(px + (a1.x * q + a2.x * w) * s, py + (a1.y * q + a2.y * w) * s, pz + (a1.z * q + a2.z * w) * s), nor.push(nn.x, nn.y, nn.z), uv.push(q * 0.46 + 0.52, w * 0.46 + 0.52));
+          (col.push(Math.min(1.2, c.r * sh * 1.2), Math.min(1.2, c.g * sh * 1.2), Math.min(1, c.b * sh * 1.1)), sw.push(0.5 + 1.2 * h + (w > 0 ? 0.25 : 0)));
+        }
+        idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+      }
     }
     base.dispose();
-    return rsLeafMesh(pos, nor, col, sw, idx);
+    return rsLeafMesh(pos, nor, col, sw, idx, uv, "leaf");
   }
-  // 王棕的葉子：十幾片往外拱、尾端下垂的羽狀葉；每片葉子左右兩排小葉，邊緣一長一短
+  // 王棕的葉子（v3.12.0）：十幾片往外拱、尾端下垂的羽狀葉，葉子邊緣是一根一根的小葉
   function rsPalmCrown(rand, top) {
     let pos = [],
+      nor = [],
       col = [],
       sw = [],
       idx = [],
-      N = 13,
-      S = 12,
-      cA = new Se(0x7fbf4a),
-      cB = new Se(0x2f7d34);
+      uv = [],
+      N = 15,
+      S = 8,
+      cA = new Se(0x86a552),
+      cB = new Se(0x5d8640);
     for (let f = 0; f < N; f++) {
       let az = (f / N) * Math.PI * 2 + (rand() - 0.5) * 0.35,
         tier = f % 3, // 0＝上層較直、2＝下層較垂
-        el = [1.15, 0.75, 0.38][tier] + (rand() - 0.5) * 0.18,
-        L = [3.3, 3.9, 3.7][tier] * (0.92 + rand() * 0.16),
-        droop = [0.75, 1.0, 1.25][tier] * (0.9 + rand() * 0.25),
+        el = [1.12, 0.72, 0.32][tier] + (rand() - 0.5) * 0.18,
+        L = [3.2, 3.9, 3.7][tier] * (0.92 + rand() * 0.16),
+        droop = [0.8, 1.05, 1.3][tier] * (0.9 + rand() * 0.25),
         dx = Math.sin(az),
         dz = Math.cos(az),
-        sxx = Math.cos(az),
-        szz = -Math.sin(az),
-        tint = 0.88 + rand() * 0.2,
-        b0 = pos.length / 3;
+        c = cA.clone().lerp(cB, 0.25 + 0.3 * tier + rand() * 0.2),
+        b0 = pos.length / 3,
+        tw = (rand() - 0.5) * 0.5;
       for (let i = 0; i <= S; i++) {
         let t = i / S,
           r = L * Math.cos(el) * (t - 0.12 * t * t) + 0.12,
           y = top + L * (Math.sin(el) * t - droop * 0.5 * t * t),
-          w = 0.62 * Math.pow(Math.sin(Math.PI * (0.06 + 0.9 * t)), 0.7) * (i % 2 ? 0.62 : 1),
-          sag = w * (0.38 + 0.25 * t),
-          cx = dx * r,
-          cz = dz * r;
-        // 中肋（稍微隆起）、左緣、右緣
-        (pos.push(cx, y + 0.03, cz), pos.push(cx - sxx * w, y - sag, cz - szz * w), pos.push(cx + sxx * w, y - sag, cz + szz * w));
-        let k = (0.8 + 0.25 * t) * tint;
-        (col.push(cA.r * k, cA.g * k, cA.b * k), col.push(cB.r * tint, cB.g * tint, cB.b * tint), col.push(cB.r * tint, cB.g * tint, cB.b * tint));
-        (sw.push(t * 1.3), sw.push(t * 1.6 + 0.15), sw.push(t * 1.6 + 0.15));
+          w = 0.66,
+          sag = w * (0.3 + 0.4 * t);
+        for (let q of [-1, 0, 1]) {
+          (pos.push(dx * r + Math.cos(az) * w * q, y - (q ? sag + tw * q * 0.3 : -0.02), dz * r - Math.sin(az) * w * q), uv.push(0.5 + q * 0.5, t));
+          (nor.push(dx * 0.35 + Math.cos(az) * 0.3 * q, 0.85, dz * 0.35 - Math.sin(az) * 0.3 * q), sw.push(t * 1.4 + (q ? 0.12 : 0)));
+          let k = (0.72 + 0.4 * t) * (0.94 + rand() * 0.1);
+          col.push(c.r * k * 1.15, c.g * k * 1.15, c.b * k);
+        }
         if (i < S) {
-          let a = b0 + i * 3,
-            b = a + 3;
-          (idx.push(a, a + 1, b, b, a + 1, b + 1), idx.push(a, b, a + 2, b, b + 2, a + 2));
+          let a = b0 + i * 3;
+          for (let q of [0, 1]) idx.push(a + q, a + q + 1, a + q + 3, a + q + 1, a + q + 4, a + q + 3);
         }
       }
     }
-    return rsLeafMesh(pos, null, col, sw, idx);
+    return rsLeafMesh(pos, nor, col, sw, idx, uv, "frond");
   }
   // 草坪上的小花：一次畫完（不擋路、不能互動），花色用白、黃、粉、淡紫
   function rsFlowers(lawns, palms) {
@@ -40300,8 +43669,34 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     return out;
   }
   // 半透明的「影子」（用自己的造型，照最佳紀錄的速度跑）
+  // 站立式起跑：左腳在前、右手在前；q：0＝各就各位、1＝預備
+  function rsStartPose(ch, q) {
+    let rig = ch.userData.rig,
+      k = rig.H / 1.55,
+      g = rig.gaitGeo;
+    ch.updateMatrixWorld(!0);
+    let ank = (i) => ({ w: ch.localToWorld(new E((i ? 1 : -1) * 0.085 * k, g.ankleH + (i ? 0 : 0.05), (i ? 0.17 : -0.25) * k)), p: i ? 0 : 0.6, pole: [(i ? 1 : -1) * 0.06, 0.1, 1] });
+    return {
+      hip: [0, g.hipY - 0.06 - 0.06 * q, -0.03 + 0.05 * q],
+      rot: [0.16 + 0.22 * q, 0, 0],
+      spine: [0.08 + 0.08 * q, -0.1, 0],
+      head: [-0.16 - 0.2 * q, 0.08, 0],
+      legs: [ank(0), ank(1)],
+      arms: [
+        { t: [-0.15 * k, rig.shY - 0.2 * k, 0.25 * k], p: [-0.6, -1, -0.4], f: [0.15, 0.6, 0.8], n: [0.95, -0.1, -0.1], curl: 0.75 },
+        { t: [0.235 * k, rig.waistY + 0.045 * k, -0.06 * k], p: [0.45, 0.1, -1], f: [-0.05, -0.35, 0.95], n: [-0.95, 0, 0], curl: 0.75 },
+      ],
+      eye: q > 0.5 ? "focus" : null,
+      mouth: "flat",
+    };
+  }
+  // v3.12.0：跑步時手上的東西先收起來，兩手才好擺動
+  function rsRaceHands(ch) {
+    let k = ch.userData.rig && ch.userData.rig.kit;
+    return (k && k.stow && k.stow(!0), ch);
+  }
   function rsRaceGhost(kit) {
-    let g = ic({ kit }),
+    let g = rsRaceHands(ic({ kit })),
       mats = [];
     g.traverse((o) => {
       if (!o.isMesh) return;
@@ -40409,9 +43804,9 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         me = app.session && app.session.attempt && app.session.attempt.avatar,
         pid = (Ai.find((x) => x.id === me) || Ai[0]).kit,
         pool = rsFpShuffle(CHAR_ORDER.filter((id) => id !== pid));
-      ((this.best = best || 0), (this.kit = pid));
+      ((this.best = best || 0), (this.pid = pid));
       this.riv = RS_FP_RIVALS.map((name, i) => {
-        let ch = Nh(ic({ kit: pool[i % pool.length] })),
+        let ch = rsRaceHands(Nh(ic({ kit: pool[i % pool.length] }))),
           T = Math.max(is4 ? 58 : 12.5, T0[i] + (Math.random() - 0.5) * (is4 ? 2 : 0.5)),
           react = 0.18 + Math.random() * 0.2;
         w.scene.add(ch);
@@ -40643,7 +44038,18 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       let p = rsFpTrackPt(this.s0 + s, r),
         q = rsFpTrackPt(this.s0 + s + 0.6, r),
         yaw = Math.atan2(q.x - p.x, q.z - p.z);
-      (ch.position.set(p.x, y, p.z), ch.rotation.set(0, yaw, 0), sc(ch, e, v > 0.3, 1, { speed: v }));
+      (ch.position.set(p.x, y, p.z), ch.rotation.set(0, yaw, 0));
+      let kit = ch.userData.rig.kit,
+        wait = v < 0.02 && s < 0.5 && (this.phase === "mark" || this.phase === "set" || this.phase === "gun" || (this.phase === "run" && ch !== this.pl));
+      // v3.12.0：起跑前擺好站立式起跑的姿勢（「預備」時身體再往前壓低一點）
+      if (kit && kit.play && wait) (ch.userData.startPose || ((ch.userData.startPose = !0), kit.fade(0.3)), kit.play(e || 0.016, rsStartPose(ch, (ch.userData.setK = Math.min(1, Math.max(0, (ch.userData.setK || 0) + (this.phase === "mark" ? -1 : 1) * (e || 0) * 4))))));
+      else {
+        // 起跑：從預備姿勢直接蹬出去，不會先站直再開始跑
+        ch.userData.startPose && ((ch.userData.startPose = !1), (ch.userData.burst = 1.3), kit.fade(0.2), (kit.w = 1), (kit.g = 1), (kit.phase = 0.42));
+        ch.userData.burst > 0 && (v > 0.02 || ch === this.pl) && (ch.userData.burst -= e || 0);
+        let go = (this.phase === "run" || this.phase === "gun") && s < this.len && (v > 0.02 || ch === this.pl) && ch.userData.burst > 0;
+        sc(ch, e, v > 0.3 || go, 1, { speed: go ? Math.max(v, 4.4) : v });
+      }
       return { p, d: { x: Math.sin(yaw), z: Math.cos(yaw) } };
     }
     // 終點：從終點線前面、跑道外側往回看（慢動作和衝線照片都用這個角度）
@@ -41107,6 +44513,380 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   }
   window.__fpHoop = rsFpHoopEnd; // 測試用
   window.__rsFp = { round: rsFpRoundGet, roundLeft: rsFpRoundLeft, roundSave: rsFpRoundSave, get: rsFpGet, save: rsFpSave, items: RS_FP_ITEMS, cats: RS_FP_CATS, stickers: RS_FP_STICKERS, spots: RS_FP_SPOTS, cos: rsFpCos, ab: rsFpAb, merge: rsFpMerge, raceAt: RS_FP_RACE_AT, trackPt: rsFpTrackPt, laneR: rsFpLaneR, start: rsFpStart, end: rsFpEnd, taskCoin: rsFpTaskCoin, on: rsFpOn, collect: rsFpCollect, hint: rsFpHintText }; // 測試用
+  // ===================== v3.12.0：互動動作——跳、動作選單、坐下、靠欄杆、喝水、跟老師問好 =====================
+  // 都不影響題目、紀錄和代幣；老師關閉「開放遊樂設施」時一起隱藏。推搖桿或按方向鍵就會停下動作繼續走。
+  var RS_EMOTE_LIST = [
+    ["wave", "揮手", '<circle cx="11" cy="6" r="3"/><path d="M11 9v7M11 16l-3 6M11 16l3 6M11 11l-5 4M11 11l5-4 1-5"/><path d="M19.5 2.5c1 .8 1.4 2 1.2 3.2"/>'],
+    ["cheer", "歡呼", '<circle cx="12" cy="7" r="3"/><path d="M12 10v6M12 16l-4 6M12 16l4 6M12 12L6 8 5 2M12 12l6-4 1-6"/>'],
+    ["thumb", "比讚", '<path d="M7 11v9H4v-9zM7 12l4-8c1.6 0 2.6 1.1 2.3 2.8L12.8 10H18c1.3 0 2.2 1.1 1.9 2.4l-1.4 6c-.2 1-1 1.6-2 1.6H7"/>'],
+    ["praise", "鼓掌", '<path d="M8.5 20.5l-4-5.4c-.7-1-.4-1.8.2-2.2.7-.5 1.5-.2 2 .5l1.3 1.6L6.6 8.2c-.2-.8.2-1.5.9-1.7.7-.2 1.4.2 1.6 1l1.5 4.6 4.6 4.4-1.6 4z"/><path d="M15.4 16.6l3.9-1.2c1-.3 1.6-1.2 1.5-2.2l-.7-6.4c-.1-.8-.7-1.3-1.4-1.2-.7.1-1.2.7-1.1 1.5l.2 2.4-5-3.6"/><path d="M12 2v2M15.5 2.6l-1 1.7M8.6 2.6l.9 1.7"/>'],
+    ["dance", "跳舞", '<circle cx="10" cy="5.5" r="2.8"/><path d="M10 8.5l1 7M11 15.5l-4 6M11 15.5l5 3-1 4M10.4 11L5 9 3 12M10.4 11l5.4-1.6 1.4-4"/><path d="M20.5 10V4.6l-2 .6"/><circle cx="19.4" cy="10.4" r="1.2"/>'],
+    ["stretch", "伸展", '<circle cx="12" cy="8" r="2.8"/><path d="M12 11v6M12 17l-2.6 5M12 17l2.6 5M12 12.5L8 8l2.6-5.4M12 12.5L16 8l-2.6-5.4"/>'],
+    ["sit", "坐下", '<circle cx="12" cy="5" r="3"/><path d="M12 8v7M12 15c-4 0-7 1.6-8 4l5 1.6M12 15c4 0 7 1.6 8 4l-5 1.6M12 10.5L7.5 16M12 10.5l4.5 5.5"/>'],
+    ["lie", "躺著看雲", '<path d="M8.6 9.5a3.2 3.2 0 01.4-6.3 4 4 0 017.4 1 2.7 2.7 0 01.3 5.3z"/><circle cx="4.6" cy="16.6" r="2.2"/><path d="M7 18h8l3-3.6 2.6 5M2.4 21h19"/>'],
+  ];
+  function rsMoveOn(app) {
+    return rsPlayOn() && app.mode === "explore" && app.session && (!app.session.done || app.free) && !(app.free && app.free.dash) && !Mi();
+  }
+  // ---------- 可以互動的地點 ----------
+  var RS_SPOTS = (() => {
+    let A = gt.stage,
+      D = rsStageDims(A),
+      t = gt.bigtree,
+      S = RS_SCH,
+      L = [];
+    for (let x of [A.x - 3.4, A.x, A.x + 3.4]) L.push({ id: "stage" + x, kind: "edge", x, z: D.zf - 0.16, y: A.h, face: 0, verb: "坐在臺邊", r: 1.7 });
+    for (let [dx, dz, f] of [[-1.1, -1, Math.PI], [1.1, -1, Math.PI], [1, 0, Math.PI / 2], [-1, 0, -Math.PI / 2]]) {
+      let hx = t.w / 2 - 0.8,
+        hz = t.d / 2 - 0.8,
+        side = dz === 0;
+      L.push({ id: "tree" + dx + dz, kind: "deck", x: t.x + (side ? dx * (hx - 0.16) : dx), z: t.z + (side ? 0.4 : dz * (hz - 0.16)), y: 0.5, foot: 0.25, face: f, verb: "坐在樹下", r: 1.5 });
+    }
+    for (let f of [1, 2]) L.push({ id: "drink" + f, kind: "drink", x: RS_FOUNTAIN.x, z: S.rc.z0 + 0.86, y: f * 3, face: Math.PI, verb: "喝水", r: 1.1 });
+    for (let s of [-1, 1]) L.push({ id: "board" + s, kind: "look", x: s < 0 ? S.ps.x0 + 0.95 : S.ps.x1 - 0.95, z: (S.wall + S.ps.z0) / 2 + 0.6, y: 0, face: (s * Math.PI) / 2, verb: "看公布欄", r: 1.5 });
+    let pg = gt.playground;
+    // 地上 1～4 號圓圈：站在頭尾兩個圓圈上就可以跳過去（這兩處比遊樂設施的按鈕優先）
+    L.push({ id: "hop", kind: "hop", x: gt.swings.x + 6, z: pg.z0 + 1.9, y: 0, face: -Math.PI / 2, verb: "跳格子", r: 0.85, first: !0 });
+    L.push({ id: "hop2", kind: "hop", x: gt.swings.x - 3.6, z: pg.z0 + 1.9, y: 0, face: Math.PI / 2, verb: "跳格子", r: 0.85, first: !0 });
+    return L;
+  })();
+  // 走廊欄杆：整條都可以靠（柱子旁邊除外）
+  function rsRailSpot(p) {
+    let S = RS_SCH,
+      y = p.y || 0,
+      f = Math.round(y / 3);
+    if (f < 1 || Math.abs(y - f * 3) > 0.05 || p.z < S.front - 1.15) return null;
+    let q = S.st;
+    if (p.x > q.bx0 - 0.5 && p.x < q.bx1 + 0.6) return null;
+    let i = Math.round((p.x - S.x0) / S.bay),
+      cx = S.col(i),
+      x = Math.abs(p.x - cx) < 0.75 ? cx + (p.x < cx ? -0.75 : 0.75) : p.x;
+    return { id: "rail", kind: "rail", x, z: S.front - 0.62, y: f * 3, face: 0, verb: "靠著欄杆看操場", r: 1.4 };
+  }
+  // 附近的老師（不是現在出題的那一位正在等接任務時）：可以問好
+  function rsGreetSpot(w) {
+    let list = (w.rsTeachers || []).map((a) => ({ ch: a.ch, id: a.id }));
+    w.npcs && w.npcs.teacher && list.push({ ch: w.npcs.teacher.ch, id: "pe_male_01" });
+    let best = null;
+    for (let a of list) {
+      if (!a.ch.visible) continue;
+      let d = Math.hypot(w.pos.x - a.ch.position.x, w.pos.z - a.ch.position.z, w.footY());
+      d < 2.6 && (!best || d < best.d) && (best = { d, ch: a.ch, tid: a.id });
+    }
+    return best ? { id: "greet-" + best.tid, kind: "greet", ch: best.ch, tid: best.tid, verb: "跟老師問好" } : null;
+  }
+  // 站在「跳格子」的起點：這時不顯示遊樂設施的按鈕
+  function rsSpotFirst(w) {
+    return RS_SPOTS.some((s) => s.first && Math.hypot(s.x - w.pos.x, s.z - w.pos.z) < s.r);
+  }
+  function rsSpotNear(w) {
+    let p = w.pos,
+      y = w.footY(),
+      best = null,
+      bd = 1 / 0;
+    for (let s of RS_SPOTS) {
+      if (Math.abs(s.y - y) > 0.3) continue;
+      let d = Math.hypot(s.x - p.x, s.z - p.z);
+      d < s.r && d < bd && ((bd = d), (best = s));
+    }
+    return best || rsRailSpot(p) || rsGreetSpot(w);
+  }
+  // ---------- 動作的姿勢（交給人物的 kit.play） ----------
+  function rsSeatY(rig, seat, floor) {
+    let k = rig.H / 1.55;
+    return seat - floor + 0.082 * k - 0.02 - (rig.crotchY + 0.02);
+  }
+  var RS_POSE = {
+    // 坐在臺邊，兩腳輕輕晃
+    edge(rig, t, s) {
+      let k = rig.H / 1.55,
+        by = rsSeatY(rig, 0, 0),
+        hy = rig.crotchY + by,
+        leg = (i) => ({ h: 1.5, o: 0.07, k: 1.32 + 0.24 * Math.sin(t * 1.9 + i * 2.3), f: 0.35 }),
+        arm = (i) => ({ t: [(i ? 1 : -1) * 0.235 * k, rig.crotchY + 0.055 * k, -0.02 * k], p: [i ? 1 : -1, 0.1, -0.7], f: [(i ? 1 : -1) * 0.25, -0.18, 0.95], n: [0, -1, -0.15], curl: [0.35, 0.45, 0.2] });
+      return { body: [0, by, 0], rot: [-0.05, 0, 0], spine: [0.04 + 0.02 * Math.sin(t * 0.8), 0, 0.02 * Math.sin(t * 0.7)], head: [-0.02, 0.35 * Math.sin(t * 0.33), 0.03 * Math.sin(t * 0.7)], legs: [leg(0), leg(1)], arms: [arm(0), arm(1)], mouth: "smile" };
+    },
+    // 坐在樹下的木平台：腳踩在下面一層
+    deck(rig, t, s, w) {
+      let k = rig.H / 1.55,
+        by = rsSeatY(rig, 0, 0),
+        fx = Math.sin(s.face),
+        fz = Math.cos(s.face),
+        ank = (i) => {
+          let sd = (i ? 1 : -1) * 0.1 * k,
+            fw = (i ? 0.4 : 0.46) * k;
+          return new E(s.x + fx * fw + fz * sd, s.foot + rig.gaitGeo.ankleH, s.z + fz * fw - fx * sd);
+        },
+        arm = (i) => ({ t: [(i ? 1 : -1) * 0.13 * k, rig.crotchY + 0.2 * k, 0.24 * k], p: [i ? 1 : -1, -0.35, -0.2], f: [(i ? -1 : 1) * 0.35, -0.35, 0.86], n: [(i ? -1 : 1) * 0.15, -1, -0.3], curl: [0.3, 0.35, 0.2] });
+      return { body: [0, by, 0], rot: [0.1, 0, 0], spine: [0.1, 0, 0], head: [-0.08 + 0.04 * Math.sin(t * 0.5), 0.4 * Math.sin(t * 0.37), 0], legs: [{ w: ank(0), p: 0.02 }, { w: ank(1), p: 0.02 }], arms: [arm(0), arm(1)], mouth: "smile" };
+    },
+    // 手肘靠在欄杆上，看著操場
+    rail(rig, t, s) {
+      let k = rig.H / 1.55,
+        ry = 1.225,
+        dz = RS_SCH.front - 0.14 - s.z,
+        arm = (i) => {
+          let q = i ? 1 : -1;
+          return { t: [-q * 0.035, ry + 0.03 + (i ? 0.045 : 0), dz - 0.02], p: [q, 0.12, -0.12], f: [-q, 0, 0.12], n: [0, -1, 0.1], curl: [0.25, 0.3, 0.2] };
+        };
+      return { body: [0, -0.012, -0.02], rot: [0.05, 0, 0.02 * Math.sin(t * 0.4)], spine: [0.1, 0, 0], head: [-0.06 + 0.03 * Math.sin(t * 0.5), 0.5 * Math.sin(t * 0.28), 0.05 * Math.sin(t * 0.28)], legs: [{ h: 0.04, k: 0.1, o: 0.05, f: -0.12 }, { h: -0.12, k: 0.32, o: 0.05, f: 0.16 }], arms: [arm(0), arm(1)], mouth: "smile" };
+    },
+    // 彎腰喝水
+    drink(rig, t) {
+      let k = rig.H / 1.55,
+        u = Math.min(1, t / 0.5) * (t > 2.3 ? Math.max(0, 1 - (t - 2.3) / 0.4) : 1);
+      return {
+        body: [0, -0.01, -0.03 * u],
+        rot: [0.12 * u, 0, 0],
+        spine: [0.62 * u, 0, 0],
+        head: [0.28 * u, 0, 0.1 * u],
+        legs: [{ h: 0.1 * u, k: 0.1, o: 0.06, f: -0.14 * u }, { h: 0.1 * u, k: 0.1, o: 0.06, f: -0.14 * u }],
+        arms: [{ t: [-0.2 * k, rig.waistY + 0.1 * k, 0.33 * k], p: [-1, -0.2, -0.4], f: [0.2, -0.1, 0.95], n: [0.1, -1, 0], curl: 0.3 }, { t: [0.2 * k, rig.waistY + 0.1 * k, 0.33 * k], p: [1, -0.2, -0.4], f: [-0.2, -0.1, 0.95], n: [-0.1, -1, 0], curl: 0.3 }],
+        eye: u > 0.6 ? "closed" : null,
+        mouth: u > 0.6 ? "o" : "smile",
+      };
+    },
+    // 躺在草地上，手枕在頭後面，一腳彎起來
+    lie(rig, t) {
+      let k = rig.H / 1.55,
+        arm = (i) => {
+          let q = i ? 1 : -1;
+          return { t: [q * 0.12 * k, rig.chinY + 0.1 * k, -0.085 * k], p: [q, 0.55, 0.1], f: [-q * 0.95, 0.25, 0.05], n: [0, 0.1, 1], curl: [0.2, 0.25, 0.1] };
+        };
+      return { body: [0, 0.1 * k, 0.72 * k], rot: [-Math.PI / 2, 0, 0], spine: [0.06, 0, 0], head: [0.16, 0.18 * Math.sin(t * 0.3), 0], legs: [{ h: 1.0, k: 1.72 + 0.05 * Math.sin(t * 1.1), o: 0.05, f: -0.2 }, { h: 0.62 + 0.03 * Math.sin(t * 1.4), k: 0.55, o: 0.02, f: 0.3 }], arms: [arm(0), arm(1)], eye: Math.sin(t * 0.5) > 0.72 ? "closed" : null, mouth: "smile", force: !1 };
+    },
+  };
+  // ---------- 動作執行 ----------
+  function rsActStart(w, s) {
+    let rig = w.player && w.player.userData.rig,
+      kit = rig && rig.kit;
+    if (!kit || w.act || w.mode !== "explore") return !1;
+    (w.stop(), w.vel && ((w.vel.x = 0), (w.vel.z = 0)), (w.actualSpeed = 0));
+    let from = { x: w.pos.x, z: w.pos.z, h: w.heading, y: w.footY() },
+      wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+    if (s.kind === "hop") return ((w.act = rsHopAct(w, s, from, kit)), !0);
+    let pose = RS_POSE[s.kind],
+      dur = s.kind === "drink" ? 2.9 : 1 / 0;
+    kit.emote(null);
+    kit.fade(w.reduced ? 0.01 : 0.45);
+    w.act = {
+      kind: s.kind,
+      t: 0,
+      update(W, dt, tt) {
+        this.t += dt;
+        let u = Math.min(1, this.t / 0.42),
+          e = W.reduced ? 1 : u * u * (3 - 2 * u);
+        ((W.pos = { x: from.x + (s.x - from.x) * e, z: from.z + (s.z - from.z) * e, y: s.y }), (W.heading = from.h + wrap(s.face - from.h) * e));
+        ((W.feetY = s.y), (W.camY += (s.y - W.camY) * Math.min(1, dt * 6)));
+        (W.player.position.set(W.pos.x, s.y, W.pos.z), (W.player.rotation.y = W.heading), W.player.updateMatrixWorld(!0));
+        kit.play(dt, pose(rig, W.reduced ? 0 : this.t, s, W));
+        W.camTick(dt);
+        this.t > dur && this.end(W);
+      },
+      end(W) {
+        if (W.act !== this) return;
+        W.act = null;
+        kit.fade(W.reduced ? 0.01 : 0.35);
+        // 站起來的位置：回到走得到的地方
+        let o = s.kind === "edge" ? { x: s.x, z: s.z - 0.35 } : s.kind === "deck" ? { x: s.x - Math.sin(s.face) * 0.3, z: s.z - Math.cos(s.face) * 0.3 } : { x: s.x, z: s.z };
+        if (s.kind === "lie") o = { x: from.x, z: from.z };
+        W.pos = { x: o.x, z: o.z, y: s.y };
+        if (W.nav.surf(o.x, o.z, s.y) === null) W.pos = { x: from.x, z: from.z, y: from.y };
+        W.snapY();
+      },
+    };
+    // 鏡頭：靠欄杆時從背後往外看；坐著時從側前方看得到臉；躺著時從上面看
+    if (!w.reduced && !w.viewLocked) {
+      let V = w.viewTarget,
+        to = (yaw, pitch, dist) => ((V.yaw += wrap(yaw - V.yaw)), pitch !== void 0 && (V.pitch = pitch), dist && (V.dist = dist));
+      if (s.kind === "rail") to(s.face + Math.PI, 8, 3.4);
+      else if (s.kind === "edge") to(s.face + 0.55, 6, 4.2);
+      else if (s.kind === "deck") to(s.face + 0.6, 10, 4);
+      else if (s.kind === "lie") to(s.face + 0.9, 34, 4.4);
+      else if (s.kind === "drink") to(0.75, 8, 3.2);
+    }
+    return !0;
+  }
+  // 跳格子：一步一跳跳過四個圓圈
+  function rsHopAct(w, s, from, kit) {
+    let dir = Math.sign(Math.sin(s.face)),
+      N = 9,
+      L = 9.6,
+      wrap = (x) => Math.atan2(Math.sin(x), Math.cos(x));
+    return {
+      kind: "hop",
+      t: 0,
+      n: -1,
+      update(W, dt) {
+        this.t += dt;
+        let T0 = 0.35,
+          Tj = 0.42,
+          x = s.x,
+          air = 0,
+          sq = 0;
+        if (this.t < T0) {
+          let u = this.t / T0;
+          ((W.pos = { x: from.x + (s.x - from.x) * u, z: from.z + (s.z - from.z) * u, y: 0 }), (W.heading = from.h + wrap(s.face - from.h) * u));
+        } else {
+          let q = (this.t - T0) / Tj,
+            i = Math.floor(q),
+            f = q - i;
+          if (i >= N) return this.end(W);
+          i !== this.n && ((this.n = i), W.emit({ type: "step" }));
+          let g = Math.min(1, Math.max(0, (f - 0.12) / 0.76));
+          ((air = 1.1 * g * (1 - g)), (sq = f < 0.12 ? 0.05 : f > 0.9 ? 0.04 : 0));
+          ((x = s.x + (dir * L * (i + g)) / N), (W.pos = { x, z: s.z, y: 0 }), (W.heading = s.face));
+        }
+        (W.player.position.set(W.pos.x, 0, W.pos.z), (W.player.rotation.y = W.heading), (W.feetY = 0), (W.camY = 0), (W.air = 0));
+        kit.walk(dt, !1, 1, { air, squat: sq });
+        kit.mouth = "open";
+        W.camTick(dt);
+      },
+      end(W) {
+        if (W.act !== this) return;
+        ((W.act = null), (kit.mouth = null));
+        let a = W.nav.nearestFree(W.pos.x, W.pos.z);
+        ((W.pos = { x: a.x, z: a.z }), W.snapY());
+        this.n >= N - 1 && kit.emote("cheer");
+      },
+    };
+  }
+  // 做動作（選單、數字鍵）：附近的老師會回應
+  function rsDoEmote(app, name) {
+    let w = app.world,
+      rig = w.player && w.player.userData.rig,
+      kit = rig && rig.kit;
+    if (!kit || w.mode !== "explore") return;
+    app.progressed();
+    w.act && w.act.end(w);
+    w.stop();
+    if (name === "lie") {
+      if (!Hf(w.pos.x, w.pos.z) || w.footY() > 0.05) return void app.toast("走到草地上，就可以躺下來看雲。", 2600);
+      rsActStart(w, { kind: "lie", x: w.pos.x, z: w.pos.z, y: 0, face: w.heading });
+      return;
+    }
+    if (name === "sit" && kit._em && kit._em.name === "sit" && !kit._em.out) return void kit.emote(null);
+    kit.emote(name);
+    // 鏡頭轉到人物正面一點，才看得到表情（減少動態效果、老師關閉調整視角時不轉）
+    if (!w.reduced && !w.viewLocked && !w.roofed) {
+      let V = w.viewTarget,
+        d = Math.atan2(Math.sin(w.heading + 0.5 - V.yaw), Math.cos(w.heading + 0.5 - V.yaw));
+      Math.abs(d) > 0.9 && ((V.yaw += d), (w.camHand = 3));
+    }
+    rsReact(w, name);
+  }
+  function rsReact(w, name) {
+    let map = { wave: "wave", cheer: "praise", dance: "praise", thumb: "thumb", praise: "nod", stretch: "stretch", bow: "nod" }[name];
+    if (!map || w.reduced) return;
+    let list = (w.rsTeachers || []).map((a) => a.ch);
+    w.npcs.teacher && list.push(w.npcs.teacher.ch);
+    for (let ch of list) {
+      if (!ch.visible) continue;
+      let d = Math.hypot(ch.position.x - w.pos.x, ch.position.z - w.pos.z);
+      if (d > 8) continue;
+      let k = ch.userData.rig && ch.userData.rig.kit;
+      k && rsCamLater(w, 0.5 + d * 0.06, () => k.emote(map));
+    }
+  }
+  var RS_GREET = {
+    pe_male_01: "你好！今天也要加油喔。",
+    pe_female_01: "你好！有禮貌，很棒。",
+    pe_male_02: "你好！等一下來投幾球吧。",
+    pe_female_02: "你好！記得多喝水。",
+  };
+  function rsGreet(app, s) {
+    let w = app.world,
+      kit = w.player.userData.rig.kit,
+      tk = s.ch.userData.rig.kit;
+    (w.stop(), (w.heading = Math.atan2(s.ch.position.x - w.pos.x, s.ch.position.z - w.pos.z)), (w.player.rotation.y = w.heading));
+    (kit.emote("bow"), (w._greeted = { id: s.id, t: 6 }));
+    rsCamLater(w, 0.9, () => (tk.emote("wave"), tk.say(1.8)));
+    setTimeout(() => app.mode === "explore" && app.toast(`${TEACHER_DEFS[s.tid].name.replace(/\\d$/, "")}：${RS_GREET[s.tid]}`, 3000), w.reduced ? 0 : 900);
+  }
+  // ---------- 畫面上的按鈕 ----------
+  function rsMoveCss() {
+    if (document.getElementById("rs-move-css")) return;
+    let st = document.createElement("style");
+    ((st.id = "rs-move-css"),
+      (st.textContent =
+        ".rs-emos{position:absolute;right:calc(14px + env(safe-area-inset-right,0px));bottom:calc(72px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(4,78px);gap:8px;padding:12px;border-radius:18px;background:rgba(255,255,255,.96);box-shadow:0 8px 28px rgba(20,40,30,.28);z-index:6}" +
+        ".rs-emos button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:74px;border:2px solid transparent;border-radius:14px;background:#f1f6ee;color:#234a35;font:700 15px/1.2 'Noto Sans TC',sans-serif;cursor:pointer;touch-action:manipulation}" +
+        ".rs-emos button:hover,.rs-emos button:focus-visible{border-color:#2f7a4f;background:#e4f1e2;outline:none}.rs-emos button:active{transform:scale(.95)}" +
+        ".rs-emos svg{width:30px;height:30px}.rs-emos .kb{font-size:11px;font-weight:600;color:#6b7f72}" +
+        "@media (max-width:480px),(max-height:430px){.rs-emos{grid-template-columns:repeat(4,64px);gap:6px;padding:8px}.rs-emos button{min-height:60px;font-size:13px}.rs-emos svg{width:24px;height:24px}}" +
+        ".rs-camctl .rs-emo-btn[aria-expanded=true]{background:#dff0dc;border-color:#2f7a4f}"),
+      document.head.append(st));
+  }
+  function rsMoveBtns(app) {
+    if (!rsPlayOn()) return [];
+    rsMoveCss();
+    let touch = matchMedia("(pointer: coarse)").matches;
+    return [
+      T("button", { type: "button", class: "iconbtn sm rs-emo-btn camctl-part", id: "emo-toggle", "aria-label": "動作", title: "動作（揮手、坐下、跳舞…）", "aria-expanded": "false", "aria-haspopup": "true", html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8.2 14c.8 1.6 2.2 2.4 3.8 2.4s3-.8 3.8-2.4"/><path d="M8.8 9.4v.4M15.2 9.4v.4"/></svg>', onclick: () => rsEmoPanel(app) }),
+      T("button", { type: "button", class: "iconbtn sm rs-run rs-jump", id: "jump-btn", "aria-label": "跳", title: touch ? "跳" : "跳（空白鍵）", onclick: () => rsJump(app) }, "跳"),
+    ];
+  }
+  function rsJump(app) {
+    let w = app.world;
+    if (!rsMoveOn(app)) return;
+    w.act && w.act.end(w);
+    w.jump() && (app.progressed(), Ri.step());
+  }
+  function rsEmoPanel(app, close) {
+    let old = app.overlay.querySelector(".rs-emos"),
+      btn = app.overlay.querySelector("#emo-toggle");
+    if (old || close) {
+      (old && old.remove(), btn && btn.setAttribute("aria-expanded", "false"));
+      return;
+    }
+    if (!rsMoveOn(app)) return;
+    let kb = !matchMedia("(pointer: coarse)").matches,
+      p = T(
+        "div",
+        { class: "rs-emos", role: "menu", "aria-label": "動作" },
+        ...RS_EMOTE_LIST.map(([n, name, ic], i) =>
+          T("button", { type: "button", role: "menuitem", "data-emo": n, onclick: () => (rsEmoPanel(app, !0), rsDoEmote(app, n)) }, T("span", { html: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ic}</svg>`, style: { display: "inline-flex" } }), T("span", {}, name), kb ? T("span", { class: "kb" }, String(i + 1)) : null),
+        ),
+      );
+    (app.overlay.append(p), btn && btn.setAttribute("aria-expanded", "true"));
+  }
+  // 每一格：附近有可以互動的地方就出現按鈕（遊樂設施的按鈕優先）
+  function rsSpotTick(app) {
+    let w = app.world,
+      el = app.overlay.querySelector(".rs-spot"),
+      gone = () => el && el.remove();
+    w._greeted && (w._greeted.t -= 1 / 60) <= 0 && (w._greeted = null);
+    if (!rsMoveOn(app) || w.act || app.bubble || app.pendingPlay || app.overlay.querySelector(".play-near:not(.rs-spot)")) return gone();
+    let s = rsSpotNear(w);
+    if (s && w._greeted && w._greeted.id === s.id) s = null;
+    if (!s) return gone();
+    if (el && el.dataset.id === s.id) return void (el._spot = s);
+    (gone(), plStyle());
+    let b = T("button", { type: "button", class: "btn play-near rs-spot", "data-id": s.id, onclick: qt(() => { let q = b._spot; (b.remove(), app.progressed(), q.kind === "greet" ? rsGreet(app, q) : q.kind === "look" ? rsLook(app, q) : rsActStart(w, q)); }) }, s.verb, matchMedia("(pointer: coarse)").matches ? null : T("kbd", { class: "play-key" }, "E"));
+    ((b._spot = s), app.overlay.append(b));
+  }
+  function rsLook(app, s) {
+    let w = app.world,
+      kit = w.player.userData.rig.kit;
+    (w.stop(), (w.heading = s.face), kit.emote("think"));
+  }
+  // 鍵盤：空白鍵跳、1～8 做動作、Esc 關選單
+  function rsMoveKeys(app) {
+    window.addEventListener("keydown", (e) => {
+      let c = e.target;
+      if (c && /^(INPUT|SELECT|TEXTAREA)$/.test(c.tagName)) return;
+      if (e.key === "Escape" && app.overlay.querySelector(".rs-emos")) return void rsEmoPanel(app, !0);
+      if (!rsMoveOn(app) || app.play) return;
+      if (e.code === "Space" && !e.repeat && !(c && c.tagName === "BUTTON") && !app.bubble) return void (e.preventDefault(), rsJump(app));
+      let i = /^Digit([1-8])$/.exec(e.code);
+      i && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && (rsEmoPanel(app, !0), rsDoEmote(app, RS_EMOTE_LIST[i[1] - 1][0]));
+    });
+    // 點選單外面就關起來
+    document.addEventListener("pointerdown", (e) => {
+      let p = app.overlay && app.overlay.querySelector(".rs-emos");
+      p && !p.contains(e.target) && !(e.target.closest && e.target.closest("#emo-toggle")) && rsEmoPanel(app, !0);
+    }, !0);
+  }
   // v3.4.0：平板畫面放大後縮不回來
   // 原因：連點兩下按鈕會讓 iPad 放大；而轉視角時擋掉了兩指縮放，學生就縮不回來。
   // 做法：1. 全頁不接受「點兩下放大」；2. 畫面已經放大時，不擋兩指縮放；3. 放大停住超過 1 秒，自動縮回原本大小。
@@ -41228,6 +45008,9 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       ".rs-al .rs-alc-l .rs-fig{border:0;background:none;box-shadow:none;padding:0}",
       ".rs-al .rs-alc-l .rs-fig svg{max-width:360px!important;max-height:34vh}",
       ".rs-al .rs-alc-l .rs-figcap{font-size:18px}",
+      // v3.12.0：提示、答錯說明都打開時，圖縮小一點、固定在左欄最上面，往下捲也看得到圖
+      ".rs-al .rs-alc-l>.rs-fig.keep{position:sticky;top:-2px;z-index:2;background:var(--panel);box-shadow:0 -8px 0 var(--panel);margin:0 -4px!important;padding:0 4px 4px!important;flex:none}",
+      ".rs-al .rs-alc-l>.rs-fig.keep svg{max-height:25vh}",
       ".rs-al .rs-alc-l .rs-op{border:0;background:none;padding:0;margin:0}",
       ".rs-al .rs-alc-l .rs-op-head{font-size:17px}",
       ".rs-al .rs-alc-l .rs-say{font-size:18px;line-height:1.5}",
@@ -41471,6 +45254,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     // 其他沒分到的東西（保險）放右欄
     for (let el of kids) el.parentNode === d && R.append(el);
     let two = hasLook || !!wrong;
+    fig && (hn >= 2 || wrong) && fig.classList.add("keep");
     let cols = T("div", { class: "rs-al-cols" + (two ? "" : " one") }, L, R);
     Xt(d);
     d.classList.add("rs-al-body");
@@ -42320,7 +46104,9 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       case "personQueue":
       case "personNeutral": {
         let t = s === "personRed" ? 13780015 : s === "personWhite" ? 16250866 : s === "personPlay" ? 15905586 : s === "personQueue" ? 4886745 : 15911244,
-          n = new Re(),
+          kid = rsKidTok(t);
+        if (kid) return { mesh: kid, w: 0.48, d: 0.5 }; // v3.12.0：題目裡的人改成同學的樣子（穿號碼衣）
+        let n = new Re(),
           i = new ne(
             ct("pbody", () => new On(0.14, 0.32, 4, 8)),
             ht(t),
@@ -42496,6 +46282,143 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         let t = Xs("？", 0.9, { size: 96, bg: "#fff6d8", color: "#a9402e", border: "#f5b82e", radius: 40, padX: 34 });
         return ((t.position.y = 0.6), { mesh: t, w: 0.9, d: 0.6 });
       }
+    }
+  }
+  // v3.12.0：題目裡的「人」：用已經做好的同學模型縮小、簡化成一個網格，校服外面套上隊伍顏色的號碼衣
+  var RS_KIDTOK = { base: new Map(), geo: new Map(), mat: null, n: 0 };
+  // 做一位同學的簡化網格（每人只做一次；顏色分衣服、皮膚、深色……分開併點，邊界才清楚）
+  function rsKidBase(id) {
+    if (RS_KIDTOK.base.has(id)) return RS_KIDTOK.base.get(id);
+    let ch = rsKitChar(id),
+      rig = ch.userData.rig,
+      kit = rig.kit;
+    (kit.stow(!0), kit.reset(), ch.updateMatrixWorld(!0));
+    RS_KIDTOK.mat || ((RS_KIDTOK.mat = rig.skinned.material.clone()), (RS_KIDTOK.mat.vertexColors = !0));
+    let sk = rig.skinned.skeleton,
+      g0 = rig.lodG[1],
+      BM = sk.bones.map((b, i) => new we().multiplyMatrices(b.matrixWorld, sk.boneInverses[i])),
+      JI = g0.attributes.skinIndex,
+      JW = g0.attributes.skinWeight,
+      P = g0.attributes.position,
+      C = g0.attributes.color,
+      I = g0.index,
+      H = rig.H,
+      sc = 0.98 / H,
+      nV = P.count,
+      v = new E(),
+      tv = new E(),
+      t2 = new E(),
+      cells = new Map(),
+      verts = new Map(),
+      cp = [],
+      cn = [],
+      vc = [],
+      col = [],
+      cnt = [],
+      cat = [],
+      to = new Int32Array(nV),
+      // 0 上衣米色 1 綠色 2 皮膚 3 深色 4 白色 5 其他
+      kind = (r, g, b, y) => {
+        let m = Math.max(r, g, b);
+        if (m < 0.1) return 3;
+        if (g > r * 1.35 && g > b) return 1;
+        if (r > b * 1.18 && r < b * 2.4 && g > r * 0.8 && y > H * 0.42 && y < H * 0.83) return 0;
+        if (r > b * 1.25 && r > g * 1.12) return 2;
+        return Math.abs(r - b) < m * 0.16 ? 4 : 5;
+      },
+      mask = [];
+    for (let i = 0; i < nV; i++) {
+      // 照骨架現在的姿勢算出每一點的位置
+      (tv.fromBufferAttribute(P, i), v.set(0, 0, 0));
+      for (let j = 0; j < 4; j++) {
+        let wj = JW.getComponent(i, j);
+        wj && v.addScaledVector(t2.copy(tv).applyMatrix4(BM[JI.getComponent(i, j)]), wj);
+      }
+      let r = C.getX(i),
+        g = C.getY(i),
+        b = C.getZ(i),
+        q = kind(r, g, b, v.y),
+        c = v.y > H * 0.8 ? 0.03 : 0.044;
+      // 細小的白線、名牌在這個大小只會變成雜點：併到旁邊的顏色
+      if (q === 2 && v.y > H * 0.45 && v.y < H * 0.815 && Math.abs(v.x) < 0.115) q = 5; // 書包背帶的粉紅色不是皮膚
+      if (q === 4 && v.y > H * 0.1 && v.y < H * 0.36) ((q = 3), (r = g = b = 0.025));
+      else if (q === 4 && v.y >= H * 0.36 && v.y < H * 0.8) Math.abs(v.x) < H * 0.085 && v.z > 0 ? ((q = 0), (r = 0.9), (g = 0.86), (b = 0.57)) : ((q = 1), (r = 0.017), (g = 0.25), (b = 0.07));
+      let
+        key = ((Math.round(v.x / c) + 64) * 256 + Math.round(v.y / c) + 32) * 128 + Math.round(v.z / c) + 64 + (c < 0.04 ? 8388608 : 0),
+        k = cells.get(key);
+      k === void 0 && (cells.set(key, (k = cn.length)), cn.push(0), cp.push(0, 0, 0), mask.push(0));
+      (cn[k]++, (cp[k * 3] += v.x), (cp[k * 3 + 1] += v.y), (cp[k * 3 + 2] += v.z), (mask[k] |= 1 << q));
+      let k2 = verts.get(key * 8 + q);
+      k2 === void 0 && (verts.set(key * 8 + q, (k2 = cnt.length)), cnt.push(0), vc.push(k), cat.push(q), col.push(0, 0, 0));
+      (cnt[k2]++, (col[k2 * 3] += r), (col[k2 * 3 + 1] += g), (col[k2 * 3 + 2] += b), (to[i] = k2));
+    }
+    let pos = [];
+    for (let k = 0; k < cnt.length; k++) for (let j = 0; j < 3; j++) (pos.push((cp[vc[k] * 3 + j] / cn[vc[k]]) * sc), (col[k * 3 + j] /= cnt[k]));
+    let idx = [],
+      seen = new Set();
+    for (let i = 0; i < I.count; i += 3) {
+      let a = to[I.getX(i)],
+        b = to[I.getX(i + 1)],
+        c = to[I.getX(i + 2)],
+        A = vc[a],
+        B = vc[b],
+        D = vc[c];
+      if (A === B || B === D || A === D) continue;
+      // 一個三角形只用一種顏色（多數決），邊界才不會暈開
+      let m = cat[a] === cat[b] || cat[a] === cat[c] ? cat[a] : cat[b] === cat[c] ? cat[b] : cat[a];
+      // 皮膚被衣服、襪子、頭髮蓋住的地方不畫
+      if (m === 2 && mask[A] & 11 && mask[B] & 11 && mask[D] & 11) continue;
+      let fix = (x) => {
+          if (cat[x] === m) return x;
+          let o = cat[a] === m ? a : cat[b] === m ? b : c,
+            key = vc[x] * 8 + m + 4e9,
+            y = verts.get(key);
+          y === void 0 && (verts.set(key, (y = vc.length)), vc.push(vc[x]), cat.push(m), pos.push(pos[x * 3], pos[x * 3 + 1], pos[x * 3 + 2]), col.push(col[o * 3], col[o * 3 + 1], col[o * 3 + 2]));
+          return y;
+        };
+      let q = [A, B, D].sort((x, y) => x - y),
+        qk = (q[0] * 8192 + q[1]) * 8192 + q[2];
+      seen.has(qk) || (seen.add(qk), idx.push(fix(a), fix(b), fix(c)));
+    }
+    // 兩隻眼睛
+    let ey = (rig.chinY + (H - rig.chinY) * 0.47) * sc;
+    for (let s of [-1, 1]) {
+      let ex = s * 0.041 * sc,
+        zf = 0;
+      for (let k = 0; k < pos.length; k += 3) Math.abs(pos[k] - ex) < 0.022 && Math.abs(pos[k + 1] - ey) < 0.022 && (zf = Math.max(zf, pos[k + 2]));
+      let b0 = pos.length / 3;
+      for (let k = 0; k < 8; k++) (pos.push(ex + Math.cos((k * Math.PI) / 4) * 0.0085, ey + Math.sin((k * Math.PI) / 4) * 0.0125, zf + 0.004), col.push(0.018, 0.012, 0.01), cat.push(3), vc.push(-1));
+      for (let k = 1; k < 7; k++) idx.push(b0, b0 + k, b0 + k + 1);
+    }
+    let base = { pos, col, cat, idx };
+    return (RS_KIDTOK.base.set(id, base), base);
+  }
+  function rsKidGeo(id, tint) {
+    let key = id + "|" + tint,
+      G = RS_KIDTOK.geo;
+    if (G.has(key)) return G.get(key);
+    let B = rsKidBase(id),
+      vest = new Se(tint),
+      col = B.col.slice(),
+      out = new it();
+    for (let k = 0; k < B.cat.length; k++)
+      if (B.cat[k] === 0) {
+        let s = Math.min(1.04, col[k * 3] / 0.86);
+        ((col[k * 3] = vest.r * s), (col[k * 3 + 1] = vest.g * s), (col[k * 3 + 2] = vest.b * s));
+      }
+    (out.setAttribute("position", new ve(B.pos, 3)), out.setAttribute("color", new ve(col, 3)), out.setIndex(B.idx), out.computeVertexNormals(), out.computeBoundingSphere());
+    return (G.set(key, out), out);
+  }
+  // 六位同學輪流出現；人物還沒做好（例如省電模式剛開）就回傳 null，用原本的小人偶
+  function rsKidTok(tint) {
+    try {
+      let id = CHAR_ORDER[RS_KIDTOK.n++ % CHAR_ORDER.length],
+        m = new ne(rsKidGeo(id, tint), RS_KIDTOK.mat),
+        n = new Re();
+      ((m.castShadow = !0), n.add(m), (n.rotation.y = 0));
+      return n;
+    } catch (e) {
+      return null;
     }
   }
   function _h(s, e) {
@@ -42758,6 +46681,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         (this.block = new Uint8Array(this.cols * this.rows)),
         (this.obstacles = []));
       for (let r of t) this.addObstacle(r);
+      for (let r = 0; r < this.rows; r++) for (let a = 0; a < this.cols; a++) { let o = this.center(a, r); this.inBounds(o.x, o.z) || (this.block[r * this.cols + a] = 1); }
       ((this.staticBlock = this.block.slice()), (this.staticObstacles = this.obstacles.slice()));
     }
     setDynamic(e) {
@@ -42775,9 +46699,22 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       for (let c = a; c <= o; c++) for (let l = i; l <= r; l++) this.block[c * this.cols + l] = 1;
     }
     inBounds(e, t) {
-      return e >= this.b.minX && e <= this.b.maxX && t >= this.b.minZ && t <= this.b.maxZ;
+      return e >= this.b.minX && e <= this.b.maxX && t >= this.b.minZ && t <= this.b.maxZ && (t >= -47.7 || rsSouthOk(e, t));
+    }
+    // v3.12.0：從高度 y 走到 (x, z)，會站在多高的地方；走不過去回傳 null（樓上不會掉下去，邊緣會擋住）
+    surf(x, z, y = 0) {
+      let b = rsDeckAt(x, z, y),
+        g = null;
+      if (this.groundFree(x, z)) {
+        let h = rsGroundY(x, z);
+        Math.abs(h - y) <= 0.5 && (g = h);
+      }
+      return b && (g === null || b.h >= g) ? b.h : g;
     }
     free(e, t) {
+      return this.groundFree(e, t);
+    }
+    groundFree(e, t) {
       if (!this.inBounds(e, t)) return !1;
       for (let n of this.obstacles) if (e > n.minX && e < n.maxX && t > n.minZ && t < n.maxZ) return !1;
       return !0;
@@ -42824,6 +46761,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       return !0;
     }
     findPath(e, t, retry) {
+      let hi = rsUpPath(this, e, t); // v3.12.0：起點或終點在樓上
+      if (hi) return hi;
       if (((t = this.nearestFree(t.x, t.z)), this.clearLine(e, t))) return [e, t];
       let [n, i] = this.cellOf(e.x, e.z),
         [r, a] = this.cellOf(t.x, t.z),
@@ -42937,15 +46876,12 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       return a;
     }
     moveStep(e, t, n) {
-      let i = e.x + t,
-        r = e.z + n;
-      return this.free(i, r)
-        ? { x: i, z: r }
-        : this.free(i, e.z)
-          ? { x: i, z: e.z }
-          : this.free(e.x, r)
-            ? { x: e.x, z: r }
-            : { x: e.x, z: e.z };
+      let y = e.y === void 0 ? rsGroundY(e.x, e.z) : e.y,
+        T = (x, z) => {
+          let h = this.surf(x, z, y);
+          return h === null ? null : { x, z, y: h };
+        };
+      return T(e.x + t, e.z + n) || T(e.x + t, e.z) || T(e.x, e.z + n) || { x: e.x, z: e.z, y };
     }
   };
   var Nh = (s) => Zn(s, { width: 0.9, important: !0 }),
@@ -43051,6 +46987,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
       // v2.12.0：畫一格（有後製就走後製）。測試與錄影也呼叫這個，畫面才和實際一樣
       draw(t) {
+        rsSchoolSee(this.camera);
         rsLookDraw(this, t);
       }
       checkFps(e) {
@@ -43100,6 +47037,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
             ? ((n = this.answerFit.center.x), (i = this.answerFit.center.z), (r = 16))
             : ((n = this.pos.x), (i = this.pos.z), (r = 30)),
           this.rig.focus(n, i, r),
+          this.grass.show(this.mode !== "home"), // v3.12.0：首頁從高處看，立體草只長在一小圈裡會像一塊補丁，先不畫
           this.grass.update(t, n, i),
           this.fx.update(e, this.camera));
       }
@@ -43142,18 +47080,33 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         let n = this.h > this.w ? vn.homePortrait : vn.home;
         this.tweenCamera(new E(...n.pos), new E(...n.target), e);
       }
+      // v3.12.0：人物腳下的高度（樓梯、二三樓走廊、司令臺、涼亭、木平台）
+      footY() {
+        let p = this.pos;
+        return p.y === void 0 ? (p.y = rsGroundY(p.x, p.z)) : p.y;
+      }
+      // 放開的高度重新對齊（換場景、傳送之後用）
+      snapY() {
+        ((this.feetY = this.camY = this.footY()), (this.air = 0), (this.vy = 0));
+        this.roofed = rsRoofed(this.pos);
+      }
+      jump() {
+        if (this.mode !== "explore" || this.air > 0 || this.vy > 0 || this.act) return !1;
+        return ((this.vy = 3.35), (this.air = 0.001), !0);
+      }
       // v1.4.0：鏡頭繞著「人物身上的看向點」轉；看向點高度依目前人物的身高算（換人物不會用錯高度）
       followTarget() {
         let p = this.h > this.w * 1.1 ? RS_CAM.portraitDist : 1,
           rig = this.player && this.player.userData.rig,
           H = Math.min(2.1, Math.max(1.1, (rig && rig.headY) || 1.5)),
-          gy = rsGroundY(this.pos.x, this.pos.z),
+          gy = this.camY === void 0 ? this.footY() : this.camY,
           ty = gy + H * RS_CAM.lookH,
           pit = Fs.degToRad(this.view.pitch),
           d = this.view.dist * p * (this.rsZoom || 1),
           r = d * Math.cos(pit),
           y = Math.max(gy + RS_CAM.ground, ty + d * Math.sin(pit)),
           look = new E(this.pos.x, ty + RS_CAM.lookUp, this.pos.z);
+        this.roofed && (y = Math.min(y, gy + 2.5)); // 走廊、樓梯：鏡頭不穿過天花板
         return { pos: new E(this.pos.x + Math.sin(this.view.yaw) * r, y, this.pos.z + Math.cos(this.view.yaw) * r), look, pivot: new E(this.pos.x, ty, this.pos.z) };
       }
       occlusionT(e, t) {
@@ -43227,11 +47180,12 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         return this.mode === "explore" && !this.viewLocked;
       }
       rotateView(e) {
-        this.canAdjustView() && (this.viewTarget.yaw += e);
+        this.canAdjustView() && ((this.viewTarget.yaw += e), (this.camHand = 1.6));
       }
       tiltView(e) {
         if (!this.canAdjustView()) return;
         let t = vn.view;
+        this.camHand = 1.6;
         this.viewTarget.pitch = Math.min(t.pitchMax, Math.max(t.pitchMin, this.viewTarget.pitch + e));
       }
       zoomView(e) {
@@ -43274,13 +47228,15 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         this.tweenCamera(d, h, e);
       }
       setMode(e) {
+        this.endAct();
         let prev = this.mode;
         this._camQ = null;
         if (((this.mode = e), e === "home"))
           (this.clearProps(), this.guide.hide(), this.player && (this.player.visible = !1), this.setHomeCamera(!1));
         else if (e === "explore") {
           (this.clearProps(), this.player && (this.player.visible = !0));
-          this.player && this.player.position.set(this.pos.x, rsGroundY(this.pos.x, this.pos.z), this.pos.z);
+          this.snapY();
+          this.player && this.player.position.set(this.pos.x, this.feetY, this.pos.z);
           let t = this.followTarget();
           // v2.14.0：從首頁進操場時，鏡頭從空中慢慢飛到人物身後（約 2 秒）；其他時候維持原本的 0.8 秒
           ((this.occDist = null), this.avoidOcclusion(t, 1), this.tweenCamera(t.pos, t.look, !1, prev === "home" ? 2.1 : 0.8));
@@ -43292,7 +47248,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         (this.player && this.scene.remove(this.player),
           (this.player = Nh(ic(t, { cos }))),
           this.scene.add(this.player),
-          this.player.position.set(this.pos.x, rsGroundY(this.pos.x, this.pos.z), this.pos.z),
+          this.player.position.set(this.pos.x, this.footY(), this.pos.z),
           (this.player.rotation.y = this.heading));
       }
       resetPlayer() {
@@ -43302,7 +47258,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           (this.occDist = null),
           (this.view.yaw = 0),
           this.resetView(!0),
-          this.player && (this.player.position.set(this.pos.x, rsGroundY(this.pos.x, this.pos.z), this.pos.z), (this.player.rotation.y = this.heading)));
+          this.snapY(),
+          this.player && (this.player.position.set(this.pos.x, this.feetY, this.pos.z), (this.player.rotation.y = this.heading)));
         let e = this.followTarget();
         // v2.14.0：在首頁時不要先把鏡頭跳到人物身後，留給 setMode("explore") 從空中飛過去
         ((this.occDist = null), this.avoidOcclusion(e, 1), (this.mode === "home" && !this.reduced) || this.tweenCamera(e.pos, e.look, !0));
@@ -43331,7 +47288,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       distToStation() {
         if (!this.activeStation) return 1 / 0;
         let e = $e[this.activeStation].stand;
-        return Math.hypot(this.pos.x - e.x, this.pos.z - e.z);
+        return Math.hypot(this.pos.x - e.x, this.pos.z - e.z, this.footY() > 1.4 ? 6 : 0);
       }
       npcHeadScreen() {
         if (!this.activeStation) return null;
@@ -43359,12 +47316,19 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         i.setFromCamera(n, this.camera);
         let r = new E(),
           A = gt.stage;
+        // v3.12.0：先看有沒有點到二、三樓的走廊、通道（鏡頭要比那層樓高才點得到地板）
+        for (let y of [6, 3]) {
+          if (this.camera.position.y < y + 0.3 || Math.abs(this.footY() - y) > 3.2) continue;
+          if (!i.ray.intersectPlane(new fn(new E(0, 1, 0), -y), r)) continue;
+          let D = RS_DECKS.find((d) => d.y === y && r.x > d.minX - 0.4 && r.x < d.maxX + 0.4 && r.z > d.minZ - 0.4 && r.z < d.maxZ + 0.6);
+          if (D) return { x: Math.min(D.maxX - 0.02, Math.max(D.minX + 0.02, r.x)), z: Math.min(D.maxZ - 0.02, Math.max(D.minZ + 0.02, r.z)), y };
+        }
         // v3.10.0：先看有沒有點到司令臺臺上（高 A.h 的平面）
         if (i.ray.intersectPlane(new fn(new E(0, 1, 0), -A.h), r) && Math.abs(r.x - A.x) < A.w / 2 && Math.abs(r.z - A.z) < A.d / 2) return { x: r.x, z: r.z };
         return i.ray.intersectPlane(new fn(new E(0, 1, 0), 0), r) ? { x: r.x, z: r.z } : null;
       }
       walkTo(e) {
-        ((this.path = this.nav.findPath({ ...this.pos }, e)), this.path.shift(), (this.guideDirty = !0));
+        (this.footY(), (this.path = this.nav.findPath({ ...this.pos }, e)), this.path.shift(), (this.guideDirty = !0));
       }
       walkToStation() {
         this.activeStation && this.walkTo($e[this.activeStation].stand);
@@ -43377,6 +47341,11 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
       stop() {
         ((this.path = null), (this.joy = null), (this.keyVec = null));
+      }
+      // 停下互動動作（接任務、進設施、回首頁時）
+      endAct() {
+        this.act && this.act.end(this);
+        this.act = null;
       }
       update(e, t) {
         rsCamTick(this, e);
@@ -43413,6 +47382,12 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           r = ut.walkSpeed * (runOn ? RS_MOVE.run : 1) * (this.speedMul || 1), // v3.3.0：自由活動穿鞋子的加成（練習時 speedMul 是 1）
           a = this.joy || this.keyVec,
           manual = !1;
+        if (this.act) {
+          // v3.12.0：坐下、喝水、靠欄杆…等互動動作；推搖桿或按方向鍵就站起來
+          if (a && Math.hypot(a.x, a.y) > RS_MOVE.dead) this.act.end(this);
+          if (this.act) return void this.act.update(this, e, t);
+        }
+        this.footY();
         if (a) {
           let l = Math.hypot(a.x, a.y);
           if (l > RS_MOVE.dead) {
@@ -43463,14 +47438,25 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         }
         this.actualSpeed += (spd - this.actualSpeed) * Math.min(1, dtc * 12);
         let mv = this.actualSpeed > 0.25;
-        ((this.moving = mv),
-          this.nav.free(this.pos.x, this.pos.z) || this.debug.violations++,
-          this.player.position.set(this.pos.x, rsGroundY(this.pos.x, this.pos.z), this.pos.z),
+        ((this.moving = mv), this.nav.surf(this.pos.x, this.pos.z, this.footY()) === null && this.debug.violations++);
+        let climb = rsHeightTick(this, dtc, moved);
+        (this.player.position.set(this.pos.x, this.feetY, this.pos.z),
           (this.player.rotation.y = this.heading),
           // v2.5.0：走路動作依「實際移動的距離」推進（撞牆沒動就不踏步），並告訴它轉身的快慢
-          sc(this.player, dtc, mv, rsStepRate(this.actualSpeed), { dist: moved, speed: this.actualSpeed, turn: Math.atan2(Math.sin(this.heading - h0), Math.cos(this.heading - h0)) / Math.max(dtc, 1e-4) }),
+          sc(this.player, dtc, mv, rsStepRate(this.actualSpeed), { dist: moved, speed: this.actualSpeed, turn: Math.atan2(Math.sin(this.heading - h0), Math.cos(this.heading - h0)) / Math.max(dtc, 1e-4), ...climb }),
           this.rotateInput && (this.viewTarget.yaw += Fs.degToRad(vn.view.keyRotateDegPerSec) * this.rotateInput * e));
-        let c = this.reduced ? 1 : Math.min(1, e * 9);
+        rsAutoCam(this, dtc, t, mv, manual, manual && (n || i) ? Math.atan2(n, i) : this.heading);
+        this.camTick(e);
+        if (((this.guideClock = (this.guideClock || 0) + e), this.activeStation && this.guideDirty && this.guideClock > 0.3)) {
+          ((this.guideClock = 0), (this.guideDirty = !1));
+          let l = $e[this.activeStation].stand;
+          this.distToStation() < 2.2 ? this.guide.hide() : this.guide.show(this.nav.findPath({ ...this.pos }, l));
+        }
+      }
+      // 跟隨鏡頭：角度、距離慢慢靠過去（走路、坐著、靠欄杆都用）
+      camTick(e) {
+        this.roofed = rsRoofed(this.pos);
+        let c = this.reduced ? 1 : Math.min(1, e * (this.act ? 3.2 : 9));
         if (
           ((this.view.yaw += (this.viewTarget.yaw - this.view.yaw) * c),
           (this.view.pitch += (this.viewTarget.pitch - this.view.pitch) * c),
@@ -43481,11 +47467,6 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           this.avoidOcclusion(l, e);
           let h = Math.min(1, Math.min(e, 0.1) * (this.cameraPulled ? RS_CAM.pullIn : RS_CAM.follow));
           (this.camera.position.lerp(l.pos, h), this.camLook.lerp(l.look, Math.min(1, Math.min(e, 0.1) * RS_CAM.follow * 1.4)), this.clampCamera(), this.camera.lookAt(this.camLook));
-        }
-        if (((this.guideClock = (this.guideClock || 0) + e), this.activeStation && this.guideDirty && this.guideClock > 0.3)) {
-          ((this.guideClock = 0), (this.guideDirty = !1));
-          let l = $e[this.activeStation].stand;
-          this.distToStation() < 2.2 ? this.guide.hide() : this.guide.show(this.nav.findPath({ ...this.pos }, l));
         }
       }
       emit(e) {
@@ -43531,13 +47512,13 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       clearProps() {
         this.intro && (this.intro.tl.finish(), (this.intro = null));
         for (let e of this.labels) e.visible = !0;
-        (this.player && this.player.position.set(this.pos.x, rsGroundY(this.pos.x, this.pos.z), this.pos.z),
+        (this.player && this.player.position.set(this.pos.x, this.footY(), this.pos.z),
           this.props && hc(this.props),
           (this.props = null),
           (this.answerFit = null));
       }
       enterAnswer() {
-        ((this.mode = "answer"), this.stop(), this.player && sc(this.player, 1, !1));
+        (this.endAct(), (this.mode = "answer"), this.stop(), this.player && (this.player.userData.rig.kit && this.player.userData.rig.kit.reset(), sc(this.player, 0.016, !1)));
       }
       setWaving(e) {
         (this.wavingNpc && Bf(this.wavingNpc.ch), (this.wavingNpc = e ? this.npcFor(e) : null));
