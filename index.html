@@ -358,11 +358,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .iconbtn.sm { min-height: 48px; min-width: 48px; padding: 0; }
 .minimap {
   position: absolute; right: 12px; bottom: calc(68px + env(safe-area-inset-bottom, 0px));
-  width: 168px; height: 168px; border-radius: 50%; box-shadow: var(--shadow); background: #d9d4c5; cursor: pointer;
+  width: 244px; padding: 6px; border-radius: 16px; box-shadow: var(--shadow); background: rgba(255,255,255,0.94); cursor: pointer;
 }
-.minimap canvas { width: 100%; height: 100%; display: block; border-radius: 50%; touch-action: none; }
+.minimap canvas { width: 100%; height: auto; display: block; border-radius: 10px; touch-action: none; }
 @media (max-width: 599px), (max-height: 500px) {
-  .minimap { width: 124px; height: 124px; }
+  .minimap { width: 176px; padding: 4px; }
   .camctl { max-width: calc(100% - 76px); gap: 4px; }
   .minimap { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
   .iconbtn.sm { min-height: 44px; min-width: 44px; }
@@ -599,7 +599,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
   .say { width: 40px; height: 40px; }
 }
 </style>
-<link rel="stylesheet" href="pwa.css?v=3.12.0-93442fd6">
+<link rel="stylesheet" href="pwa.css?v=3.13.0-213582c1">
 </head>
 <body>
 <div id="app" class="mode-home">
@@ -611,7 +611,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 </div>
 <noscript>這個練習器需要開啟 JavaScript。</noscript>
 <script>window.__pgmLoadFail=function(){var d=document.createElement('div');d.className='pwa-loadfail';d.innerHTML='<div class="modal"><h2>練習器沒有載入</h2><p>可能是網路中斷。請連上網路後按「重新載入」。</p><button type="button" class="btn primary" onclick="location.reload()">重新載入</button></div>';document.body.appendChild(d);};</script>
-<script src="app.js?v=3.12.0-93442fd6" defer onerror="window.__pgmLoadFail()"></script>
-<script src="pwa.js?v=3.12.0-93442fd6" defer></script>
+<script src="app.js?v=3.13.0-213582c1" defer onerror="window.__pgmLoadFail()"></script>
+<script src="pwa.js?v=3.13.0-213582c1" defer></script>
 </body>
 </html>

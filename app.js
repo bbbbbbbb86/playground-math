@@ -19,7 +19,7 @@
   var RS_MOVE = { walk: 5, run: 1.7, accel: 10, decel: 14, turn: 12, maxTurn: 14, dead: 0.12, minJoy: 0.35, stride: 1.3 };
   var ut = {
     name: "操場中的數學",
-    appVersion: "3.12.0",
+    appVersion: "3.13.0",
     teacherPassword: "8642",
     questionsPerSession: 9,
     questionsPerSessionOptions: [8, 9, 10],
@@ -126,37 +126,19 @@
       walls: [
         { x: -92.06, z: 44.75, w: 5.28, d: 0.5, h: 2.8 },
         { x: -12.19, z: 44.75, w: 140.78, d: 0.5, h: 2.8 },
-        { x: 58.45, z: -51.15, w: 0.5, d: 17.7, h: 2.8 },
-        { x: 58.45, z: 4.525, w: 0.5, d: 80.45, h: 2.8 },
-        { x: -94.95, z: -7.875, w: 0.5, d: 104.25, h: 2.8 },
-        { x: -18.25, z: -60.25, w: 153.9, d: 0.5, h: 2.8 },
+        { x: 58.45, z: -45.38, w: 0.5, d: 6.15, h: 2.8 },
+        { x: 58.45, z: 4.65, w: 0.5, d: 80.7, h: 2.8 },
+        { x: -94.95, z: -1.725, w: 0.5, d: 93.45, h: 2.8 },
+        { x: 53.35, z: -48.2, w: 10.7, d: 0.5, h: 2.8 }, // 3.13.0：校舍兩端、大樓後面用圍牆封起來
+        { x: -58, z: -48.2, w: 16, d: 0.5, h: 2.8 },
+        { x: -92.45, z: -48.2, w: 4.9, d: 0.5, h: 2.8 },
       ],
       gate2: { x: -86, z: 44.75, w: 6.8, d: 0.5 },
-      houses: [
-        { x: -70, z: 55.5, w: 16, d: 9, h: 10 },
-        { x: -52, z: 55.5, w: 16, d: 9, h: 13 },
-        { x: -34, z: 55.5, w: 16, d: 9, h: 9 },
-        { x: -16, z: 55.5, w: 16, d: 9, h: 15 },
-        { x: 2, z: 55.5, w: 16, d: 9, h: 11 },
-        { x: 20, z: 55.5, w: 16, d: 9, h: 12 },
-        { x: 38, z: 55.5, w: 16, d: 9, h: 9 },
-        { x: 56, z: 55.5, w: 16, d: 9, h: 14 },
-        { x: -88, z: 55.5, w: 16, d: 9, h: 12 },
-        { x: 66, z: -30, w: 10, d: 18, h: 12 },
-        { x: 66, z: -10, w: 10, d: 18, h: 9 },
-        { x: 66, z: 10, w: 10, d: 18, h: 13 },
-        { x: 66, z: 30, w: 10, d: 18, h: 10 },
-        { x: -104, z: -32, w: 12, d: 20, h: 11 },
-        { x: -104, z: -10, w: 12, d: 20, h: 14 },
-        { x: -104, z: 12, w: 12, d: 20, h: 10 },
-        { x: -104, z: 34, w: 12, d: 20, h: 13 },
-        { x: -82, z: -70, w: 18, d: 12, h: 12 },
-        { x: -60, z: -70, w: 18, d: 12, h: 9 },
-        { x: -38, z: -70, w: 18, d: 12, h: 14 },
-        { x: -16, z: -70, w: 18, d: 12, h: 10 },
-        { x: 6, z: -70, w: 18, d: 12, h: 13 },
-        { x: 28, z: -70, w: 18, d: 12, h: 9 },
-        { x: 50, z: -70, w: 18, d: 12, h: 12 },
+      // 3.13.0：校園的外形（圍牆線）；外面不畫地面和房子，走不到的地方就看不到
+      campus: [
+        [-95.2, 58.7, -48.45, 45],
+        [-50.4, 48.4, -58.4, -48.45], // 主校舍
+        [-90.2, -65.8, -50.3, -48.45], // 白磁磚大樓
       ],
     },
     $e = {
@@ -213,7 +195,7 @@
         label: "涼亭",
         stand: { x: -60, z: -25.2 },
         npc: { x: -56.4, z: -24.6, face: -1.74 },
-        zone: { x: -62, z: -20.6, w: 13, d: 4.2 },
+        zone: { x: -62, z: -20.6, w: 12, d: 4.2 },
         watch: { x: -60.6, z: -24.6 },
       },
       playground: {
@@ -6092,7 +6074,7 @@ body.rs-nohl .chip{background:none!important;border-color:transparent!important;
 body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{display:none!important}
 .rs-pick2{display:flex;gap:14px;align-items:stretch;margin-top:8px}.rs-pick2 .avatars{flex:1;margin-top:0;grid-template-columns:repeat(3,minmax(0,1fr))!important;align-content:start}
 .rs-stage{flex:0 0 32%;max-width:300px;min-width:170px;position:relative;border-radius:20px;background:radial-gradient(120% 90% at 50% 100%,#dff0d0 0%,#f4faee 55%,#ffffff 100%);border:3px solid #cfe3bd;display:flex;flex-direction:column;overflow:hidden}
-.rs-stage-cv{width:100%;flex:1;min-height:230px;display:block;cursor:grab}.rs-stage-name{text-align:center;font-weight:800;font-size:20px;color:#2f5419;padding:2px 6px 0}.rs-stage-hint{text-align:center;font-size:13px;color:#6b7a5e;padding:0 6px 8px}
+.rs-stage-cv{width:100%;flex:1 1 0px;min-height:230px;display:block;cursor:grab}.rs-stage-name{text-align:center;font-weight:800;font-size:20px;color:#2f5419;padding:2px 6px 0}.rs-stage-hint{text-align:center;font-size:13px;color:#6b7a5e;padding:0 6px 8px}
 .rs-stage-empty .rs-stage-cv{visibility:hidden}.rs-stage-empty .rs-stage-name:after{content:"先選一個人物"}
 .rs-pick2 .avatar-card img{aspect-ratio:1;object-fit:cover;object-position:50% 8%;border-radius:12px;background:#eef6e6}.rs-pick2 .avatar-card{transition:transform .12s,box-shadow .12s}.rs-pick2 .avatar-card:active{transform:scale(.96)}
 .rs-pick2 .avatar-card[aria-checked='true']{box-shadow:0 0 0 3px #7fb24a55;transform:translateY(-2px)}
@@ -6485,6 +6467,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
   // 回到首頁：老師回到原本的位置
   function rsTeachersHome(w) {
     for (let a of (w && w.rsTeachers) || []) ((a.at = null), a.ch.position.set(a.x, 0, a.z), (a.yaw = a.face), (a.ch.rotation.y = a.face));
+    w && w.nav && w.updateDynamic();
   }
 
   // ===================== v1.3.0：加分板（司令臺西側空地） =====================
@@ -6496,11 +6479,11 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     { id: "speed", title: "七、速率", secs: ["7-1", "7-2", "7-3", "7-4", "7-5"] },
   ];
   var RS_BOARD_SLOTS = [
-    [-0.7, 0.1],
-    [0, 0.1],
-    [0.7, 0.1],
-    [-0.35, -0.5],
-    [0.35, -0.5],
+    [-0.7, 0.16],
+    [0, 0.16],
+    [0.7, 0.16],
+    [-0.35, -0.42],
+    [0.35, -0.42],
   ];
   var RS_FONT = '"Noto Sans TC","PingFang TC","Heiti TC","Microsoft JhengHei",sans-serif';
   function rsStarPath(g, cx, cy, R, r) {
@@ -6565,8 +6548,11 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     });
   // 紙：標題＋五個虛線星星位置＋小節編號＋上方兩顆圖釘
   function rsBoardPaperTex(u) {
-    return rsTex("rsBoardPaper-" + u.id, 600, 460, (g, W, H) => {
-      let k = W / 2.35;
+    return rsTex("rsBoardPaper-" + u.id, 1200, 920, (g, W0, H0) => {
+      let W = 600,
+        H = 460,
+        k = W / 2.35;
+      g.scale(W0 / W, H0 / H);
       g.fillStyle = "#f8f0dc";
       g.fillRect(0, 0, W, H);
       let gr = g.createRadialGradient(W / 2, H / 2, H * 0.2, W / 2, H / 2, W * 0.75);
@@ -6588,8 +6574,8 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
           cy = H / 2 - sy * k;
         (rsStarPath(g, cx, cy, 0.27 * k, 0.12 * k), g.setLineDash([9, 7]), (g.lineWidth = 4), (g.strokeStyle = "rgba(160,120,60,0.75)"), g.stroke(), g.setLineDash([]));
         g.fillStyle = "rgba(110,80,40,0.85)";
-        g.font = `700 26px ${RS_FONT}`;
-        g.fillText(sec, cx, cy + 0.36 * k);
+        g.font = `800 34px ${RS_FONT}`; // 3.13.0：小節編號放大；下面那一排原本被紙的邊緣切掉
+        g.fillText(sec, cx, cy + 0.33 * k);
       });
     });
   }
@@ -6652,7 +6638,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     (S.add(Fe(_e(B.w, 2.3, 0.14, wood, 0, 1.95, 0), 1, !0)), S.add(Fe(_e(B.w + 0.3, 0.32, 0.32, wood, 0, 3.24, 0), 1, !0)), S.add(Fe(_e(B.w + 0.3, 0.3, 0.3, wood, 0, 0.66, 0), 1, !0)));
     for (let x of [-1.33, 1.33]) S.add(_e(0.12, 2.3, 0.05, woodS, x * 0.995, 1.95, 0.09));
     // 招牌
-    (S.add(Fe(_e(2.7, 0.8, 0.12, Te(8015394), 0, 3.66, 0.06), 0.8)));
+    (S.add(_e(2.3, 0.7, 0.12, Te(8015394), 0, 3.66, 0.06)));
     let sign = new ne(new Qe(2.8, 0.875), new nt({ map: rsBoardSignTex(), transparent: !0, alphaTest: 0.5 }));
     (sign.position.set(0, 3.66, 0.13), G.add(sign));
     // 三張紙＋星星＋印章
@@ -6754,6 +6740,45 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     }
     return t;
   }
+  /* 3.13.0：人物在校舍裡（走廊、樓梯口後面的通道、穿堂）時，鏡頭只能待在這些空間或走廊外面，
+     不會鑽進教室（以前牆會突然不見，看得到教室的空殼）。回傳從 a 往 b 最多走到幾分之幾 */
+  function rsRoomRay(w, a, b) {
+    let S = RS_SCH,
+      m = 0.27,
+      q = S.st,
+      lv = Math.round((w.camY || 0) / S.fl),
+      onSt = rsOnStair(w.pos),
+      // 走廊：一樓兩端是牆；中間被樓梯隔開，鏡頭不能鑽進樓梯和樓梯旁的牆
+      x0 = a.x > q.xs - 0.3 && lv < 2 ? q.xs + 0.12 : S.x0 + 0.16 + m,
+      x1 = a.x < q.bx0 ? q.bx0 - 0.17 - m : S.x1 - 0.16 - m,
+      ok = (x, z) => {
+        if (z > S.front + 0.05) return !0;
+        if (z > S.wall + m) return onSt || (x > Math.min(x0, a.x - 0.05) && x < Math.max(x1, a.x + 0.05));
+        if (lv < 1) return x > S.ps.x0 + m && x < S.ps.x1 - m && z > S.ps.z0 + 0.12;
+        return x > S.rc.x0 + m && x < S.rc.x1 - m && z > S.rc.z0 + m;
+      },
+      n = 40;
+    if (!ok(a.x, a.z)) return 1;
+    for (let i = 1; i <= n; i++) {
+      let k = i / n;
+      if (!ok(a.x + (b.x - a.x) * k, a.z + (b.z - a.z) * k)) return (i - 1) / n;
+    }
+    return 1;
+  }
+  /* 3.13.0：走廊的柱子、王棕的樹幹剛好在人和鏡頭中間時，人會整個被擋住。
+     轉視角時一閃而過的不管，擋住 0.35 秒以上才把鏡頭拉到柱子前面。回傳從 a 往 b 走到幾分之幾會碰到 */
+  function rsThinRay(w, a, b) {
+    let t = 1,
+      hit = (x, z, r) => {
+        let o = cx(a, b, { minX: x - r, maxX: x + r, minY: 0, maxY: 9.2, minZ: z - r, maxZ: z + r });
+        o !== null && o < t && (t = o);
+      };
+    if (Math.min(a.z, b.z) > -40) return 1;
+    for (let [x, z] of gt.palms) hit(x, z, 0.3);
+    let S = RS_SCH;
+    for (let i = Math.max(0, Math.floor((Math.min(a.x, b.x) - S.x0) / S.bay)); i <= 12 && S.col(i) < Math.max(a.x, b.x) + 1; i++) hit(S.col(i), S.front - 0.3, 0.27);
+    return t;
+  }
   var RS_TMP = { a: null, b: null };
   // 理想鏡頭位置被擋住：從人物往鏡頭打 5 條射線（中心＋上下左右各偏移鏡頭半徑），取最近的遮擋；
   // 拉近要快、恢復要慢，最近只到 RS_CAM.minDist，不會跳到屋頂或高空
@@ -6791,6 +6816,13 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     }
     let want = t < 1 ? Math.max(RS_CAM.minDist, t * len - 0.2) : len;
     want = Math.min(want, len);
+    if (w.roofed) {
+      let q = rsRoomRay(w, a, b);
+      q < 1 && (want = Math.min(want, Math.max(0.35, q * len)));
+    }
+    let th = rsThinRay(w, a, b);
+    w.thinT = th < 1 && th * len < want ? (w.thinT || 0) + dt : 0;
+    w.thinT > 0.35 && (want = Math.min(want, Math.max(0.8, th * len - 0.3)));
     w.occDist === null || w.occDist === void 0 || dt >= 1
       ? (w.occDist = want)
       : (w.occDist += (want - w.occDist) * Math.min(1, dt * (want < w.occDist ? RS_CAM.pullIn : RS_CAM.pushOut)));
@@ -6800,6 +6832,15 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     let k = w.occDist / len,
       gy = (w.camY === void 0 ? rsGroundY(a.x, a.z) : w.camY) + RS_CAM.ground;
     e.pos.set(a.x + dx * k, Math.max(gy, a.y + dy * k), a.z + dz * k);
+    // 3.13.0：靠牆、鏡頭被推近時，改成「肩後視角」：鏡頭抬高一點、看人物前方，畫面才不會只剩後腦勺
+    let near = len > 2.6 ? Math.max(0, Math.min(1, (2.7 - w.occDist) / 1.7)) : 0;
+    w.camShort = (w.camShort || 0) + (near - (w.camShort || 0)) * (dt >= 1 ? 1 : Math.min(1, dt * 7));
+    if (w.camShort > 0.01) {
+      let s = w.camShort,
+        hy = a.y + 0.62;
+      e.pos.y += Math.max(0, hy - e.pos.y) * s;
+      (e.look.x -= (dx / len) * 2.6 * s, e.look.z -= (dz / len) * 2.6 * s, (e.look.y += (a.y + 0.16 - e.look.y) * s));
+    }
   }
   // 每一格最後檢查：人物和鏡頭之間不能隔著建物；鏡頭不低於地面
   function rsClampCam(w) {
@@ -6814,11 +6855,25 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
     let gy = (w.camY > 0.9 ? w.camY : rsGroundY(c.x, c.z)) + 0.3;
     c.y < gy && (c.y = gy);
     w.roofed && c.y > w.camY + 2.6 && (c.y = w.camY + 2.6);
+    // 鏡頭貼到人物身上時先不畫人物（不然會看到身體裡面）
+    let d = Math.hypot(c.x - p.x, c.z - p.z),
+      hid = d < 0.36 && c.y < (p.y || 0) + H + 0.25;
+    w.player && hid !== !!w.camHid && ((w.camHid = hid), (w.player.visible = !hid));
+  }
+  // 3.13.0：近裁切面。固定 0.8 公尺時，鏡頭靠近牆、欄杆、人物會被切掉一塊（看起來像穿過去）；
+  // 平常用 0.15，從高空往下看的時候放大，遠處的標線才不會閃
+  function rsNear(w) {
+    let c = w.camera;
+    w.camHid && w.mode !== "explore" && ((w.camHid = !1), w.player && w.mode !== "home" && (w.player.visible = !0));
+    if (w.nearHold) return;
+    let y = c.position.y - (w.camY || 0),
+      n = w.mode === "home" ? 6 : Math.max(0.15, Math.min(4, (y - 9) * 0.12));
+    Math.abs(c.near - n) > n * 0.12 && ((c.near = n), c.updateProjectionMatrix());
   }
   // 探索時視野較寬，其他畫面（首頁、作答、遊樂設施）維持原本的 vn.fov
   function rsFov(w, dt) {
     let cam = w.camera,
-      want = w.mode === "explore" ? RS_CAM.fov : vn.fov;
+      want = w.mode === "explore" ? RS_CAM.fov + 11 * (w.camShort || 0) : vn.fov;
     if (Math.abs(cam.fov - want) < 0.05) return;
     w.mode !== "explore" || w.reduced ? (cam.fov = want) : (cam.fov += (want - cam.fov) * Math.min(1, dt * 6));
     cam.updateProjectionMatrix();
@@ -9726,8 +9781,7 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       window.speechSynthesis && window.speechSynthesis.cancel();
     } catch {}
   }
-  var xm = 58,
-    ba = class {
+  var ba = class {
       constructor(e, { onTapWorld: t, getState: n }) {
         ((this.getState = n),
           (this.onTapWorld = t),
@@ -9756,126 +9810,63 @@ body.rs-noread .say,body.rs-noread #btn-read,body.rs-noread .intro-cap .say{disp
       remove() {
         this.wrap.remove();
       }
-      scale(e) {
-        return e / 2 / xm;
+      // 3.13.0：固定方向（校舍在上面），畫面剛好是一整座校園，不會露出走不到的空白
+      view() {
+        let [a, b] = [gt.campus[0], gt.campus[1]],
+          p = 1.5;
+        return { x0: a[0] - p, z0: b[2] - p, w: a[1] - a[0] + p * 2, d: a[3] - b[2] + p * 2 };
       }
       toWorld(e, t, n) {
-        let i = this.getState(),
-          r = this.scale(n),
-          a = (e - n / 2) / r,
-          o = (t - n / 2) / r,
-          c = Math.cos(i.yaw),
-          l = Math.sin(i.yaw);
-        return { x: i.pos.x + a * c + o * l, z: i.pos.z - a * l + o * c };
+        let v = this.view(),
+          k = v.w / n;
+        return { x: v.x0 + e * k, z: v.z0 + t * k };
       }
       draw(e) {
         if (!this.visible) return;
         let t = performance.now();
         if (!e && t - this.last < 90) return;
         this.last = t;
-        let n = this.wrap.clientWidth || 150,
-          i = Math.min(window.devicePixelRatio || 1, 2);
-        this.canvas.width !== Math.round(n * i) && (this.canvas.width = this.canvas.height = Math.round(n * i));
+        let V = this.view(),
+          n = this.canvas.clientWidth || 200,
+          nh = (n * V.d) / V.w,
+          i = Math.min(window.devicePixelRatio || 1, 2),
+          pw = Math.round(n * i),
+          ph = Math.round(nh * i);
+        (this.canvas.width !== pw || this.canvas.height !== ph) && ((this.canvas.width = pw), (this.canvas.height = ph));
         let r = this.ctx,
-          a = n,
           o = this.getState(),
-          c = this.scale(a);
-        (r.setTransform(i, 0, 0, i, 0, 0),
-          r.clearRect(0, 0, a, a),
-          r.save(),
-          r.beginPath(),
-          r.arc(a / 2, a / 2, a / 2 - 1, 0, Math.PI * 2),
-          r.clip(),
-          (r.fillStyle = "#d9d4c5"),
-          r.fillRect(0, 0, a, a),
-          r.translate(a / 2, a / 2),
-          r.scale(c, c),
-          r.rotate(o.yaw),
-          r.translate(-o.pos.x, -o.pos.z));
-        rsMinimap(r);
-        let { innerRadius: l, straightLength: h, lanes: d, laneWidth: u } = ln,
-          p = l + d * u,
-          f = (y) => {
-            let x = h / 2;
-            (r.beginPath(),
-              r.moveTo(-x, -y),
-              r.lineTo(x, -y),
-              r.arc(x, 0, y, -Math.PI / 2, Math.PI / 2),
-              r.lineTo(-x, y),
-              r.arc(-x, 0, y, Math.PI / 2, (3 * Math.PI) / 2),
-              r.closePath());
-          };
-        ((r.fillStyle = "#a9402e"), f(p), r.fill(), (r.fillStyle = "#79ad48"), f(l), r.fill());
-        let g = gt.court;
-        ((r.fillStyle = "#3f7f6c"), r.fillRect(g.x - g.w / 2, g.z - g.d / 2, g.w, g.d), (r.fillStyle = "#8a8f96"));
-        for (let y of ["stage", "school", "annex"]) {
-          let x = gt[y];
-          r.fillRect(x.x - x.w / 2, x.z - x.d / 2, x.w, x.d);
+          c = n / V.w;
+        // 底圖只畫一次（大小改變才重畫）
+        if (!this.base || this.base.width !== pw || this.base.height !== ph) {
+          let b = (this.base = document.createElement("canvas"));
+          ((b.width = pw), (b.height = ph));
+          let q = b.getContext("2d");
+          (q.scale(i * c, i * c), q.translate(-V.x0, -V.z0), rsMinimap(q));
         }
-        r.restore();
-        let m = (y, x) => {
-          let M = y - o.pos.x,
-            k = x - o.pos.z,
-            v = Math.cos(o.yaw),
-            S = Math.sin(o.yaw);
-          return { x: a / 2 + (M * v - k * S) * c, y: a / 2 + (M * S + k * v) * c };
-        };
-        (r.save(),
-          r.beginPath(),
-          r.arc(a / 2, a / 2, a / 2 - 1, 0, Math.PI * 2),
-          r.clip(),
-          (r.font = `700 ${Math.max(10, Math.round(a / 13))}px 'Noto Sans TC', 'PingFang TC', sans-serif`),
-          (r.textAlign = "center"),
-          (r.textBaseline = "middle"));
-        // v3.0.0：地點名稱不互相重疊。目前任務的地點先畫，再由近到遠；和已畫的字重疊時改畫在點的下方，還是重疊就不畫
-        let fs = Math.max(10, Math.round(a / 13)),
-          placed = [],
-          items = Object.entries($e)
-            .filter(([y]) => y !== "track")
-            .map(([y, x]) => ({ y, x, M: m(x.npc.x, x.npc.z) }))
-            .sort((p, q) => (p.y === o.active ? -1 : q.y === o.active ? 1 : Math.hypot(p.M.x - a / 2, p.M.y - a / 2) - Math.hypot(q.M.x - a / 2, q.M.y - a / 2)));
+        (r.setTransform(1, 0, 0, 1, 0, 0), r.clearRect(0, 0, pw, ph), r.drawImage(this.base, 0, 0), r.setTransform(i, 0, 0, i, 0, 0));
+        let m = (x, z) => ({ x: (x - V.x0) * c, y: (z - V.z0) * c }),
+          fs = Math.max(10, Math.round(n / 19)),
+          me = m(o.pos.x, o.pos.z),
+          star = o.active ? m($e[o.active].stand.x, $e[o.active].stand.z) : null,
+          placed = star ? [{ x: star.x, y: star.y, w: 14 }] : [];
+        (r.save(), (r.font = `700 ${fs}px 'Noto Sans TC', 'PingFang TC', sans-serif`), (r.textAlign = "center"), (r.textBaseline = "middle"), (r.lineJoin = "round"));
+        // 地點名稱：目前任務的地點先畫；重疊時改畫在點的下方，還是重疊就不畫
+        let items = Object.entries($e)
+          .filter(([y]) => y !== "track")
+          .map(([y, x]) => ({ y, x, M: m(x.npc.x, x.npc.z) }))
+          .sort((p, q) => (p.y === o.active ? -1 : q.y === o.active ? 1 : 0));
         for (let it of items) {
           let tw = r.measureText(it.x.label).width + 4,
-            hit = (cx, cy) => placed.some((b) => Math.abs(b.x - cx) < (b.w + tw) / 2 && Math.abs(b.y - cy) < fs + 1),
-            cy = [it.M.y - 9, it.M.y + fs + 1].find((yy) => !hit(it.M.x, yy));
+            cx = Math.max(tw / 2 + 1, Math.min(n - tw / 2 - 1, it.M.x)),
+            hit = (cy) => cy < fs / 2 || cy > nh - fs / 2 || placed.some((b) => Math.abs(b.x - cx) < (b.w + tw) / 2 && Math.abs(b.y - cy) < fs + 1),
+            cy = [it.M.y - 8, it.M.y + fs + 1, it.M.y - fs - 9, it.M.y + fs * 2 + 2].find((yy) => !hit(yy));
           if (cy === undefined) continue;
-          placed.push({ x: it.M.x, y: cy, w: tw });
-          ((r.lineWidth = 3),
-            (r.strokeStyle = "rgba(255,255,255,0.9)"),
-            r.strokeText(it.x.label, it.M.x, cy),
-            (r.fillStyle = "#2b2a26"),
-            r.fillText(it.x.label, it.M.x, cy));
+          (placed.push({ x: cx, y: cy, w: tw }), (r.lineWidth = 3), (r.strokeStyle = "rgba(255,255,255,0.92)"), r.strokeText(it.x.label, cx, cy), (r.fillStyle = it.y === o.active ? "#9a3412" : "#2b2a26"), r.fillText(it.x.label, cx, cy));
         }
-        if ((r.restore(), o.active)) {
-          let y = $e[o.active],
-            x = m(y.stand.x, y.stand.z),
-            M = x.x - a / 2,
-            k = x.y - a / 2,
-            v = Math.hypot(M, k),
-            S = a / 2 - 10;
-          (v > S && (x = { x: a / 2 + (M / v) * S, y: a / 2 + (k / v) * S }), ym(r, x.x, x.y, 8, "#f5b82e"));
-        }
-        let A = o.heading - o.yaw;
-        (r.save(),
-          r.translate(a / 2, a / 2),
-          r.rotate(-A + Math.PI),
-          r.beginPath(),
-          r.moveTo(0, -8),
-          r.lineTo(6, 6),
-          r.lineTo(0, 3),
-          r.lineTo(-6, 6),
-          r.closePath(),
-          (r.fillStyle = "#1f6fd1"),
-          (r.strokeStyle = "#fff"),
-          (r.lineWidth = 2),
-          r.fill(),
-          r.stroke(),
-          r.restore(),
-          r.beginPath(),
-          r.arc(a / 2, a / 2, a / 2 - 1.5, 0, Math.PI * 2),
-          (r.lineWidth = 3),
-          (r.strokeStyle = "#ffffff"),
-          r.stroke());
+        (r.restore(), star && ym(r, star.x, star.y, 8, "#f5b82e"));
+        // 自己：藍色箭頭（面向哪裡就指哪裡）
+        (r.save(), r.translate(me.x, me.y), r.rotate(Math.PI - o.heading), r.beginPath(), r.moveTo(0, -9), r.lineTo(6.5, 6.5), r.lineTo(0, 3), r.lineTo(-6.5, 6.5), r.closePath());
+        ((r.fillStyle = "#1f6fd1"), (r.strokeStyle = "#fff"), (r.lineWidth = 2.5), r.stroke(), r.fill(), r.restore());
       }
     };
   function ym(s, e, t, n, i) {
@@ -32991,21 +32982,15 @@ vObjN = normalize(position);`,
     s.userData.net = l;
     return (l.position.copy(a.position), s.add(l), s.add(Dn(2.4, 3, 0.9)), s);
   }
-  function xf(s = 1, e = 1) {
+  function xf(s = 1, e = 1, shade = !0) {
     let t = (() => {
         let c = s * 9301 + 49297;
         return () => (c = (c * 9301 + 49297) % 233280) / 233280;
       })(),
-      n = new Re(),
-      i = Te(8018492),
-      r = Qs(0.2 * e, 0.32 * e, 2.6 * e, i, 8);
-    ((r.position.y = 1.3 * e), n.add(Fe(r, 0.8)));
-    for (let c = 0; c < 2; c++) {
-      let l = Qs(0.06 * e, 0.1 * e, 1.2 * e, i, 6);
-      (l.position.set((c ? 0.4 : -0.35) * e, 2.4 * e, (c ? -0.1 : 0.2) * e), (l.rotation.z = c ? -0.7 : 0.75), n.add(l));
-    }
+      n = new Re();
+    n.add(Fe(rsTrunk(s, e), 0.8)); // 3.13.0：樹幹有樹皮、根部張開、分枝接到樹冠裡
     n.add(rsCrown(t, e)); // v2.13.0：樹冠改成一個有起伏、有深淺的網格，會隨風輕輕擺動
-    return (n.add(Dn(3.6 * e, 3.6 * e, 0.7)), n);
+    return (shade && n.add(Dn(3.6 * e, 3.6 * e, 0.7)), n);
   }
   function yf({ w: s = 60, h: e = 11, d: t = 9 } = {}) {
     let n = new Re(),
@@ -33251,29 +33236,37 @@ normal = normalize( vNormal );`,
     // 涼亭面向東：北、南、西三面有欄杆（北南兩側有長椅），東側整面是階梯
     (e.push(At("gazebo-n", "pole", g.x, g.z + hs - 0.3, g.w, 0.6, { h: 1.1 })),
       e.push(At("gazebo-s", "pole", g.x, g.z - hs + 0.3, g.w, 0.6, { h: 1.1 })),
+      e.push(At("gazebo-rail1", "pole", g.x - hs - 0.48, g.z + hs - 0.09, 1.0, 0.16, { h: 1.1, pad: 0.24 })), // 3.13.0：階梯兩邊的扶手
+      e.push(At("gazebo-rail2", "pole", g.x - hs - 0.48, g.z - hs + 0.09, 1.0, 0.16, { h: 1.1, pad: 0.24 })),
       e.push(At("gazebo-w", "pole", g.x + hs - 0.15, g.z, 0.3, g.w - 1.2, { h: 1.1 })));
     for (let b of rsComboBoxes(s)) e.push(At(b.id, "structure", b.x, b.z, b.w, b.d, { h: b.h }));
-    for (let k of ["swings", "spinnet"]) e.push(At(k, "pole", s[k].x, s[k].z, s[k].w, s[k].d, { h: 3 }));
+    // 3.13.0：只擋真的有東西的地方。鞦韆＝三組腳架＋四個座位；旋轉塔＝圓形（用三塊拼）
+    let sw = s.swings;
+    for (let k of [-1, 0, 1]) e.push(At("swings-leg" + k, "pole", sw.x + k * (sw.w / 2 - 0.15), sw.z, 0.3, 1.9, { h: 3, pad: 0.3 }));
+    RS_SWING_X.forEach((x, i) => e.push(At("swings-seat" + i, "pole", x, sw.z, 0.62, 0.3, { h: 1, pad: 0.26 })));
+    let sn = s.spinnet;
+    for (let [i, w, d] of [[0, 4.4, 1.9], [1, 1.9, 4.4], [2, 3.3, 3.3]]) e.push(At("spinnet" + i, "pole", sn.x, sn.z, w, d, { h: 3, pad: 0.34 }));
     e.push(At("bigtree", "tree", s.bigtree.x, s.bigtree.z, 1.9, 1.9, { h: 7.5, crown: 3.4, pad: 0.4 })); // v3.12.0：兩層木平台可以站上去，只有樹幹的花臺擋路
-    s.volleys.forEach((v, j) => rsVolleyPosts(v).forEach(([x, z], i) => e.push(At(`volley${j + 1}-post${i}`, "pole", x, z, 0.5, 0.5, { h: 2.5 }))));
+    s.volleys.forEach((v, j) => rsVolleyPosts(v).forEach(([x, z], i) => e.push(At(`volley${j + 1}-post${i}`, "pole", x, z, 0.3, 0.3, { h: 2.5, pad: 0.34 }))));
+    // 3.13.0：排球網從頭的高度橫過去，不能直接穿過，要從柱子旁邊繞
+    for (let v of s.volleys) e.push(v.d > v.w ? At("volley-net", "pole", v.x, v.z, v.w + 1.2, 0.08, { h: 2.4, pad: 0.26 }) : At("volley-net", "pole", v.x, v.z, 0.08, v.d + 1.2, { h: 2.4, pad: 0.26 }));
     e.push(At("gate", "pole", s.gate.x, s.gate.z, s.gate.w, s.gate.d, { h: 3 }));
     e.push(At("gate2", "pole", s.gate2.x, s.gate2.z, s.gate2.w, s.gate2.d, { h: 3 }));
     for (let i of [0, 1, 3, 4]) e.push(At(`annex-col${i}`, "pole", s.annex.x + s.annex.w / 2 + 1.2, s.annex.z + s.annex.d / 2 - (i * s.annex.d) / 4, 0.6, 0.6, { h: 3 }));
     let p = s.practice;
     e.push(At("practice", "structure", p.x, p.z, p.w, p.d, { h: p.h }));
-    let r = s.recycle;
-    e.push(At("recycle", "structure", r.x, r.z, r.w, r.d, { h: 2.8 }));
+    // 3.13.0：資源回收室可以走進去（後牆、西牆、前面的半面木板牆、回收桶擋住）
+    for (let b of rsRecycleBoxes(s.recycle)) e.push(b);
     (s.walls.forEach((w, i) => e.push(At(`wall${i}`, "structure", w.x, w.z, w.w, w.d, { h: w.h }))),
-      s.houses.forEach((h, i) => e.push(At(`house${i}`, "structure", h.x, h.z, h.w, h.d, { h: h.h }))),
       s.palms.forEach(([x, z], i) => e.push(At(`palm${i}`, "pole", x, z, 0.9, 0.9, { h: 2 }))));
     return (
-      ca.forEach(([i, r], a) => e.push(At(`tree${a}`, "tree", i, r, 1.2, 1.2, { h: 5.4, crown: 1.9 }))),
+      ca.forEach(([i, r], a) => e.push(At(`tree${a}`, "tree", i, r, 0.86, 0.86, { h: 5.4, crown: 1.9, pad: 0.34 }))),
       oa.forEach(([i, r], a) => e.push(At(`cone${a}`, "cone", i, r, 0.6, 0.6, { h: 0.7 }))),
       e
     );
   }
   function Zo(s, e, t) {
-    return At(`npc-${s}`, "npc", e, t, 0.9, 0.9, { h: 2.6 });
+    return At(`npc-${s}`, "npc", e, t, 0.56, 0.56, { h: 2.6 });
   }
   function Qo(s) {
     return ts
@@ -33474,8 +33467,8 @@ normal = normalize( vNormal );`,
     bare: "#8f8a7c",
     courtKey: 10180434,
   };
-  var RS_EMBLEM = "data:image/png;base64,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",
-    RS_EMBLEM_GROUND = "data:image/png;base64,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";
+  var RS_EMBLEM = "data:image/png;base64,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",
+    RS_EMBLEM_GROUND = "data:image/png;base64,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";
   function rsTex(key, w, h, draw) {
     return Cn(key, () => {
       let c = document.createElement("canvas");
@@ -33579,11 +33572,31 @@ normal = normalize( vNormal );`,
           for (let i = 0; i < 3; i++) (g.beginPath(), g.moveTo(x + 6 + i * 9, y + 4), g.lineTo(x + 5 + i * 9 + r() * 3, y + 60), g.stroke());
         }
     });
+  // 3.13.0：木地板重畫（原本是一排色塊加白點）：每片木板有深淺、順著板子的木紋、接縫和螺絲
   var rsDeckTex = () =>
-    rsTex("rsDeck", 256, 256, (g, W) => {
-      let r = Qi(92);
-      for (let y = 0; y < W; y += 16) ((g.fillStyle = Yr(RS.woodDark, (r() - 0.5) * 0.18)), g.fillRect(0, y, W, 15));
-      Kr(g, W, r, 2e3, "rgba(255,230,200,1)", "rgba(40,20,10,1)", 0.15);
+    rsTex("rsDeck", 512, 512, (g, W) => {
+      let r = Qi(92),
+        n = 16,
+        h = W / n;
+      for (let i = 0; i < n; i++) {
+        let y = i * h,
+          t = (r() - 0.5) * 0.2;
+        ((g.fillStyle = Yr(RS.woodDark, 0.05 + t)), g.fillRect(0, y, W, h));
+        for (let k = 0; k < 26; k++) {
+          let yy = y + 3 + r() * (h - 6),
+            x0 = r() * W,
+            L = 60 + r() * 240;
+          ((g.strokeStyle = r() < 0.62 ? `rgba(46,22,10,${0.05 + r() * 0.1})` : `rgba(255,214,176,${0.04 + r() * 0.07})`), (g.lineWidth = 0.7 + r() * 1.1), g.beginPath());
+          for (let q = 0; q <= 1; q++) (g.moveTo(x0 - q * W, yy), g.bezierCurveTo(x0 + L * 0.3 - q * W, yy + (r() - 0.5) * 4, x0 + L * 0.7 - q * W, yy + (r() - 0.5) * 4, x0 + L - q * W, yy));
+          g.stroke();
+        }
+        // 上緣受光、下緣接縫
+        ((g.fillStyle = "rgba(255,226,196,0.16)"), g.fillRect(0, y, W, 2), (g.fillStyle = "rgba(24,10,4,0.72)"), g.fillRect(0, y + h - 2.6, W, 2.6));
+        // 板子的接頭（左右錯開）和兩邊的螺絲
+        let jx = ((i % 3) * 0.33 + 0.12) * W;
+        ((g.fillStyle = "rgba(24,10,4,0.6)"), g.fillRect(jx, y, 2.2, h - 2));
+        for (let sx of [jx - 9, jx + 11]) for (let sy of [y + 8, y + h - 11]) ((g.fillStyle = "rgba(30,16,8,0.55)"), g.beginPath(), g.arc(sx, sy, 1.9, 0, 7), g.fill(), (g.fillStyle = "rgba(235,214,190,0.45)"), g.beginPath(), g.arc(sx - 0.5, sy - 0.6, 0.8, 0, 7), g.fill());
+      }
     });
   // 司令臺背板：原創的簡化插畫（不使用學校布條原圖）。v3.12.0 重畫：太陽、彩虹、校舍剪影、六個穿校服的小朋友
   var rsBannerTex = () =>
@@ -33631,48 +33644,136 @@ normal = normalize( vNormal );`,
       }
     });
   // 圍牆彩繪：藍天白雲、遠山、草地和小樹（v3.12.0；原本只有兩色漸層）
+  /* 圍牆彩繪。v3.13.0 重畫：解析度加倍、28 公尺才重複一次；藍天、白雲、遠山、各種樹、小花、蝴蝶、風箏，
+     下緣是水泥牆腳；拿掉原本一條一條的汙痕 */
   var rsMuralTex = () =>
-    rsTex("rsMural", 1024, 192, (g, W, H) => {
+    rsTex("rsMural", 4096, 400, (g, W0, H0) => {
       let r = Qi(94),
-        sky = g.createLinearGradient(0, 0, 0, H * 0.62),
-        wrap = (x, f) => [-W, 0, W].forEach((o) => f(x + o));
-      (sky.addColorStop(0, "#94c6e8"), sky.addColorStop(1, "#cfe6f0"), (g.fillStyle = sky), g.fillRect(0, 0, W, H));
-      // 白雲
-      for (let i = 0; i < 7; i++) {
-        let x = (i + 0.2 + r() * 0.6) * (W / 7),
-          y = 24 + r() * 34,
-          s = 13 + r() * 9;
-        ((g.fillStyle = "rgba(255,255,255,0.92)"), wrap(x, (q) => { for (let [dx, dy, k] of [[0, 0, 1], [1.1, 0.22, 0.8], [-1.1, 0.25, 0.74], [2, 0.46, 0.5], [-1.9, 0.48, 0.46], [0.5, -0.42, 0.7]]) (g.beginPath(), g.arc(q + dx * s, y + dy * s, s * k, 0, 7), g.fill()); }));
+        H = 192,
+        k0 = H0 / H,
+        W = W0 / k0;
+      g.scale(k0, k0);
+      let wrap = (f) => {
+          for (let o of [-W, 0, W]) (g.save(), g.translate(o, 0), f(), g.restore());
+        },
+        sky = g.createLinearGradient(0, 0, 0, H * 0.66);
+      (sky.addColorStop(0, "#7fbfe8"), sky.addColorStop(0.55, "#b5dcf0"), sky.addColorStop(1, "#e4f1ee"), (g.fillStyle = sky), g.fillRect(0, 0, W, H));
+      // 太陽和光暈
+      wrap(() => {
+        let q = g.createRadialGradient(330, 40, 4, 330, 40, 62);
+        (q.addColorStop(0, "rgba(255,240,180,0.95)"), q.addColorStop(0.35, "rgba(255,232,160,0.45)"), q.addColorStop(1, "rgba(255,232,160,0)"), (g.fillStyle = q), g.fillRect(260, 0, 140, 110), (g.fillStyle = "#ffd766"), g.beginPath(), g.arc(330, 40, 17, 0, 7), g.fill());
+      });
+      // 彩虹（很淡）
+      wrap(() => {
+        ["#e98a80", "#f2b46b", "#f4dc7c", "#9ccf95", "#86b9e0", "#b49bd4"].forEach((c, i) => ((g.globalAlpha = 0.42), (g.strokeStyle = c), (g.lineWidth = 5.4), g.beginPath(), g.arc(1190, 176, 158 - i * 5.2, Math.PI, 0), g.stroke()));
+        g.globalAlpha = 1;
+      });
+      // 白雲：底下帶一點藍灰，有厚度
+      let puff = [[0, 0, 1], [1.05, 0.2, 0.8], [-1.05, 0.24, 0.76], [1.95, 0.44, 0.52], [-1.9, 0.46, 0.48], [0.5, -0.46, 0.74], [-0.5, -0.3, 0.6]];
+      for (let i = 0; i < 12; i++) {
+        let x = (i + 0.2 + r() * 0.6) * (W / 12),
+          y = 26 + r() * 32,
+          s = 10 + r() * 9;
+        wrap(() => {
+          for (let [c, dy, m] of [["#cfe3ee", 0.24, 1], ["#ffffff", 0, 0.97]]) {
+            g.fillStyle = c;
+            g.beginPath();
+            for (let [a, b, k] of puff) (g.moveTo(x + a * s + s * k, y + (b + dy) * s), g.arc(x + a * s, y + (b + dy) * s, s * k * m, 0, 7));
+            g.fill();
+          }
+        });
+      }
+      // 小鳥
+      ((g.strokeStyle = "#5b7f95"), (g.lineWidth = 1.5), (g.lineCap = "round"));
+      for (let i = 0; i < 10; i++) {
+        let x = 560 + (i % 5) * 26 + (i > 4 ? 900 : 0) + r() * 12,
+          y = 24 + r() * 26,
+          s = 4 + r() * 2.4;
+        (g.beginPath(), g.moveTo(x - s, y - s * 0.4), g.quadraticCurveTo(x - s * 0.4, y - s * 0.9, x, y), g.quadraticCurveTo(x + s * 0.4, y - s * 0.9, x + s, y - s * 0.4), g.stroke());
       }
       // 遠山、草坡
-      let hill = (y0, a, n, c) => {
-        ((g.fillStyle = c), g.beginPath(), g.moveTo(0, H));
-        for (let x = 0; x <= W; x += 8) g.lineTo(x, y0 - a * (0.5 + 0.5 * Math.sin((x / W) * Math.PI * 2 * n + n)) - a * 0.35 * Math.sin((x / W) * Math.PI * 4 * n));
+      let hill = (y0, a, n, c0, c1) => {
+        let q = g.createLinearGradient(0, y0 - a * 1.4, 0, H);
+        (q.addColorStop(0, c0), q.addColorStop(0.5, c1), (g.fillStyle = q), g.beginPath(), g.moveTo(0, H));
+        for (let i = 0; i <= 330; i++) {
+          let x = (i / 330) * W,
+            t = (x / W) * Math.PI * 2;
+          g.lineTo(x, y0 - a * (0.5 + 0.5 * Math.sin(t * n + n)) - a * 0.35 * Math.sin(t * 2 * n) - a * 0.2 * Math.sin(t * 5 * n + 1));
+        }
         (g.lineTo(W, H), g.fill());
       };
-      (hill(H * 0.56, 24, 2, "#9fc6bb"), hill(H * 0.63, 18, 3, "#86b98d"), hill(H * 0.72, 12, 2, "#6fac78"));
-      // 小樹
-      for (let i = 0; i < 11; i++) {
-        let x = (i + r() * 0.8) * (W / 11),
-          y = H * (0.66 + r() * 0.08),
-          s = 10 + r() * 9;
-        wrap(x, (q) => ((g.fillStyle = "#7a5b40"), g.fillRect(q - 1.6, y, 3.2, s * 1.1), (g.fillStyle = i % 3 ? "#4f9163" : "#7cab4f"), g.beginPath(), g.arc(q, y - s * 0.4, s, 0, 7), g.arc(q + s * 0.7, y, s * 0.7, 0, 7), g.arc(q - s * 0.7, y, s * 0.66, 0, 7), g.fill()));
+      (hill(H * 0.55, 26, 3, "#a9cfd0", "#98c6b6"), hill(H * 0.62, 20, 4, "#93c49e", "#84ba86"), hill(H * 0.7, 13, 3, "#7fb877", "#6aaa6e"));
+      // 樹：圓的、尖的、高瘦的
+      let tree = (x, y, s, kind, c) => {
+        ((g.fillStyle = "#80604a"), g.fillRect(x - s * 0.13, y - s * 0.1, s * 0.26, s * 1.2));
+        let blob = (L, col) => {
+          ((g.fillStyle = col), g.beginPath());
+          for (let [a, b, k] of L) (g.moveTo(x + a * s + k * s, y + b * s), g.arc(x + a * s, y + b * s, k * s, 0, 7));
+          g.fill();
+        };
+        if (kind === 1) {
+          for (let q = 0; q < 3; q++) ((g.fillStyle = q % 2 ? c[0] : c[1]), g.beginPath(), g.moveTo(x, y - s * (2.2 - q * 0.62)), g.lineTo(x + s * (0.55 + q * 0.2), y - s * (1.1 - q * 0.62)), g.lineTo(x - s * (0.55 + q * 0.2), y - s * (1.1 - q * 0.62)), g.fill());
+        } else if (kind === 2) (blob([[0, -0.6, 0.62], [0, -1.2, 0.5], [0, -0.1, 0.5]], c[0]), blob([[-0.16, -0.8, 0.36], [-0.12, -1.3, 0.26]], c[1]));
+        else (blob([[0, -0.55, 0.95], [0.75, -0.15, 0.66], [-0.75, -0.15, 0.64], [0.35, -1.0, 0.6]], c[0]), blob([[-0.25, -0.75, 0.55], [0.3, -1.05, 0.36], [-0.8, -0.3, 0.32]], c[1]));
+      };
+      for (let i = 0; i < 21; i++) {
+        let x = (i + r() * 0.8) * (W / 21),
+          y = H * (0.66 + r() * 0.09),
+          s = 9 + r() * 9,
+          kind = [0, 0, 1, 0, 2, 0, 1][i % 7],
+          c = [["#4f9163", "#6bab74"], ["#6da14c", "#8fbd61"], ["#3f8060", "#58976f"]][Math.floor(r() * 3)];
+        wrap(() => tree(x, y, s, kind, c));
       }
-      let gr = g.createLinearGradient(0, H * 0.72, 0, H);
-      (gr.addColorStop(0, "rgba(99,173,128,0)"), gr.addColorStop(0.4, "#63ad80"), gr.addColorStop(1, "#549a70"), (g.fillStyle = gr), g.fillRect(0, H * 0.72, W, H * 0.28));
-      // 小花
-      let cs = ["#ffffff", "#f7d65c", "#f39ab0", "#e98455", "#c7a5e0"];
-      for (let i = 0; i < 90; i++) {
+      let gr = g.createLinearGradient(0, H * 0.74, 0, H);
+      (gr.addColorStop(0, "rgba(108,178,112,0)"), gr.addColorStop(0.35, "#6cb270"), gr.addColorStop(1, "#4f9a5f"), (g.fillStyle = gr), g.fillRect(0, H * 0.74, W, H * 0.26));
+      // 灌木和草
+      for (let i = 0; i < 26; i++) {
         let x = r() * W,
-          y = H * 0.8 + r() * H * 0.18,
-          s = 1.8 + r() * 1.8;
-        g.fillStyle = cs[i % 5];
-        for (let q = 0; q < 5; q++) (g.beginPath(), g.arc(x + Math.cos(q * 1.257) * s, y + Math.sin(q * 1.257) * s, s * 0.75, 0, 7), g.fill());
-        ((g.fillStyle = "#f2b33d"), g.beginPath(), g.arc(x, y, s * 0.6, 0, 7), g.fill());
+          y = H * (0.86 + r() * 0.05),
+          s = 6 + r() * 6;
+        wrap(() => ((g.fillStyle = i % 2 ? "#5aa365" : "#79b85e"), g.beginPath(), g.arc(x, y, s, 0, 7), g.arc(x + s, y + 1.5, s * 0.8, 0, 7), g.arc(x - s, y + 1.5, s * 0.75, 0, 7), g.fill()));
       }
-      // 牆面的歲月痕跡
-      for (let i = 0; i < 40; i++) ((g.globalAlpha = 0.03 + r() * 0.05), (g.fillStyle = "#4a5a55"), g.fillRect(r() * W, 0, 2 + r() * 4, 20 + r() * 80));
-      g.globalAlpha = 1;
+      g.lineWidth = 1;
+      for (let i = 0; i < 700; i++) {
+        let x = r() * W,
+          y = H * 0.82 + r() * H * 0.13;
+        ((g.strokeStyle = ["rgba(66,138,80,0.55)", "rgba(150,205,120,0.6)"][i % 2]), g.beginPath(), g.moveTo(x, y), g.lineTo(x + (r() - 0.5) * 3, y - 3 - r() * 4), g.stroke());
+      }
+      // 小花（三種）
+      let cs = ["#ffffff", "#f7d65c", "#f39ab0", "#ee7f55", "#c7a5e0", "#7fb6ea"];
+      for (let i = 0; i < 230; i++) {
+        let x = r() * W,
+          y = H * 0.8 + Math.pow(r(), 0.8) * H * 0.14,
+          s = (1.5 + r() * 2) * (0.7 + ((y / H - 0.8) / 0.14) * 0.6),
+          t = i % 7;
+        ((g.strokeStyle = "#3f8f55"), (g.lineWidth = 0.9), g.beginPath(), g.moveTo(x, y), g.lineTo(x + (r() - 0.5) * 1.5, y + s * 2.4), g.stroke(), (g.fillStyle = cs[i % 6]));
+        if (t === 5) (g.beginPath(), g.moveTo(x - s, y - s * 1.2), g.quadraticCurveTo(x - s * 1.1, y + s, x, y + s), g.quadraticCurveTo(x + s * 1.1, y + s, x + s, y - s * 1.2), g.lineTo(x + s * 0.4, y - s * 0.3), g.lineTo(x, y - s * 1.3), g.lineTo(x - s * 0.4, y - s * 0.3), g.fill());
+        else {
+          for (let q = 0; q < 5; q++) (g.beginPath(), g.ellipse(x + Math.cos(q * 1.257) * s, y + Math.sin(q * 1.257) * s, s * 0.85, s * 0.55, q * 1.257, 0, 7), g.fill());
+          ((g.fillStyle = i % 6 === 1 ? "#e07b2e" : "#f2b33d"), g.beginPath(), g.arc(x, y, s * 0.55, 0, 7), g.fill());
+        }
+      }
+      // 蝴蝶
+      for (let i = 0; i < 9; i++) {
+        let x = (i + 0.3 + r() * 0.5) * (W / 9),
+          y = H * (0.6 + r() * 0.16),
+          s = 3.4 + r() * 1.6,
+          a = (r() - 0.5) * 0.9;
+        (g.save(), g.translate(x, y), g.rotate(a), (g.fillStyle = ["#f6b04c", "#f08fa8", "#8f9fe0"][i % 3]));
+        for (let q of [-1, 1]) (g.beginPath(), g.ellipse(q * s * 0.75, -s * 0.35, s * 0.8, s * 0.6, q * 0.6, 0, 7), g.ellipse(q * s * 0.6, s * 0.5, s * 0.55, s * 0.42, -q * 0.5, 0, 7), g.fill());
+        ((g.strokeStyle = "#4a3b33"), (g.lineWidth = 1), g.beginPath(), g.moveTo(0, -s * 0.7), g.lineTo(0, s * 0.8), g.stroke(), g.restore());
+      }
+      // 風箏
+      for (let [x, y, s, c, c2, d] of [[760, 46, 15, "#ee6d5b", "#f7d65c", 1], [1660, 52, 13, "#4f8fd0", "#ffffff", -1]]) {
+        (g.save(), g.translate(x, y), g.rotate(0.4 * d), (g.fillStyle = c), g.beginPath(), g.moveTo(0, -s), g.lineTo(s * 0.72, 0), g.lineTo(0, s * 1.2), g.lineTo(-s * 0.72, 0), g.fill(), (g.fillStyle = c2), g.beginPath(), g.moveTo(0, -s), g.lineTo(s * 0.72, 0), g.lineTo(0, 0), g.fill(), g.beginPath(), g.moveTo(0, s * 1.2), g.lineTo(-s * 0.72, 0), g.lineTo(0, 0), g.fill());
+        ((g.strokeStyle = c), (g.lineWidth = 1.4), g.beginPath(), g.moveTo(0, s * 1.2), g.bezierCurveTo(8, s * 1.9, -8, s * 2.4, 3, s * 3.1), g.stroke(), g.restore());
+      }
+      // 牆腳（水泥）、牆頂的陰影
+      let ft = g.createLinearGradient(0, H * 0.945, 0, H);
+      (ft.addColorStop(0, "#c9c8be"), ft.addColorStop(1, "#a5a59b"), (g.fillStyle = ft), g.fillRect(0, H * 0.945, W, H * 0.055), (g.fillStyle = "rgba(60,80,60,0.35)"), g.fillRect(0, H * 0.941, W, 1));
+      ((g.fillStyle = "rgba(40,70,90,0.12)"), g.fillRect(0, 0, W, 2.5));
+      // 每 4.67 公尺一條很淡的伸縮縫，看得出是一片一片的牆
+      for (let i = 0; i < 6; i++) ((g.fillStyle = "rgba(60,80,90,0.16)"), g.fillRect((i * W) / 6, 0, 0.9, H), (g.fillStyle = "rgba(255,255,255,0.25)"), g.fillRect((i * W) / 6 + 0.9, 0, 0.7, H));
     });
   var rsBareTex = () =>
     rsTex("rsBare", 256, 256, (g, W) => {
@@ -33814,8 +33915,10 @@ normal = normalize( vNormal );`,
     // 屋頂女兒牆
     B.add(Fe(_e(W + 0.4, 0.9, D + 0.4, tileF(W, 1), 0, a.h + 0.45, 0), 1.1, !0));
     // 西側：一樓洗石子牆面
-    let gw = new ne(new Qe(W, fl), gran(W, fl));
-    (gw.position.set(0, fl / 2, front + 0.02), B.add(gw));
+    let gw = new ne(new Qe(CW, fl), gran(CW, fl));
+    (gw.position.set(cx0 + CW / 2, fl / 2, front + 0.02), B.add(gw));
+    // 3.13.0：北側走廊的西端，一樓也有端牆（原本只有一片單面的牆，從球場這邊看是空的）
+    B.add(Fe(_e(CD - 0.02, fl, 0.3, gran(CD, fl), nX + CD / 2 + 0.01, fl / 2, front - 0.15), 0.8));
     // 西側走廊：每層樓板＋洗石子直條鏤空欄杆（和主校舍同款）＋柱
     let gm = Te(16777215, { map: rsRep(rsGraniteTex(), W / 4, 0.3) }),
       railM = Te(16777215, { map: rsRep(rsRailTex(), W / 4, 1) });
@@ -33862,9 +33965,9 @@ normal = normalize( vNormal );`,
     let slabM = tileF(D, 0.3),
       dark = new nt({ color: 9408399 });
     for (let k = 1; k <= a.floors - 1; k++) {
-      B.add(Fe(_e(CD, 0.28, D, slabM, nX + CD / 2, k * fl - 0.14, 0), 0.6));
+      B.add(Fe(_e(CD - 0.03, 0.28, D - 0.04, slabM, nX + CD / 2 + 0.015, k * fl - 0.14, 0), 0.6));
       let un = new ne(new Qe(CD, D), dark);
-      ((un.rotation.x = Math.PI / 2), un.position.set(nX + CD / 2, k * fl - 0.29, 0), B.add(un));
+      ((un.rotation.x = Math.PI / 2), un.position.set(nX + CD / 2, k * fl - 0.3, 0), B.add(un));
       // 欄杆：東段、穿堂上方都是實心磁磚；樓梯間（西段）二、三樓是白色金屬欄杆
       let seg = (z0, z1) => B.add(Fe(_e(0.24, 1.45, z1 - z0, tileF(z1 - z0, 1.45), nX + 0.12, k * fl + 0.43, (z0 + z1) / 2), 0.8));
       if (k <= 2) {
@@ -33882,13 +33985,13 @@ normal = normalize( vNormal );`,
       ((st.rotation.x = Math.atan2(h, L)), B.add(Fe(st, 0.6)));
     }
     // 方柱（東段、西角）與穿堂兩側通高圓柱，柱子都在大樓範圍內
-    for (let z of [-D / 2 + 0.35, -8.9, -6.2, D / 2 - 0.35]) B.add(Fe(_e(0.7, a.h, 0.7, tileF(2.8, a.h), nX + 0.35, a.h / 2, z), 0.9, !0));
+    for (let z of [-D / 2 + 0.35, -8.9, -6.2, D / 2 - 0.35]) B.add(Fe(_e(0.7, a.h, 0.7, tileF(2.8, a.h), nX + 0.31, a.h / 2, z + (z > 10 ? 0.03 : z < -10 ? -0.03 : 0)), 0.9, !0));
     for (let z of [zs0, zs1]) {
       let col = Qs(0.42, 0.42, a.h, tileF(2.6, a.h), 18);
       (col.position.set(nX + 0.45, a.h / 2, z), B.add(Fe(col, 0.9, !0)));
     }
     // 走廊兩端的端牆
-    for (let s of [-1, 1]) B.add(Fe(_e(CD, a.h - fl, 0.3, tileF(CD, a.h), nX + CD / 2, fl + (a.h - fl) / 2, s * (D / 2 - 0.15)), 0.8));
+    for (let s of [-1, 1]) B.add(Fe(_e(CD - 0.04, a.h - fl, 0.3, tileF(CD, a.h), nX + CD / 2 + 0.02, fl + (a.h - fl) / 2, s * (D / 2 - 0.15)), 0.8));
     // 一樓樓梯間牆上的三個小框
     for (let z of [6.6, 8.1, 9.6]) {
       let fr2 = new ne(new Qe(0.5, 0.32), new nt({ color: 9067338 }));
@@ -33925,7 +34028,13 @@ normal = normalize( vNormal );`,
       topM = Te(16777215, { map: rsRep(rsDeckTex(), A.w / 3, A.d / 3) }),
       plat = new ne(new Ze(A.w, A.h, A.d), [tileS, tileS, topM, tileM, tileM, tileM]);
     (plat.position.set(A.x, A.h / 2, A.z), (plat.castShadow = plat.receiveShadow = !0), G.add(Fe(plat, 1.1, !0)));
-    G.add(_e(A.w + 0.08, 0.06, A.d + 0.08, Te(RS.steel), A.x, A.h + 0.01, A.z));
+    // 3.13.0：臺面看得到木地板（原本整片被一塊深咖啡色的板子蓋住，腳還陷進去），四邊收一圈鋼邊
+    {
+      let dk = new ne(new Qe(A.w - 0.16, A.d - 0.16), Te(0xd9c6b2, { map: rsRep(rsDeckTex(), (A.w - 0.16) / 3, (A.d - 0.16) / 3) }));
+      ((dk.rotation.x = -Math.PI / 2), dk.position.set(A.x, A.h + 0.004, A.z), (dk.receiveShadow = !0), (dk.userData.noOutline = !0), G.add(dk));
+      let st = Te(RS.steel);
+      for (let q of [-1, 1]) (G.add(_e(A.w + 0.08, 0.075, 0.12, st, A.x, A.h - 0.03, A.z + q * (A.d / 2 - 0.02))), G.add(_e(0.12, 0.075, A.d + 0.08, st, A.x + q * (A.w / 2 - 0.02), A.h - 0.031, A.z)));
+    }
     // 兩側樓梯（v1.3.0 依老師截圖）：東西兩側都貼在臺座側牆外、放在後半段；從北往南爬，最上面一階接到臺座後側。
     // 踏面淺灰磁磚＋深灰止滑條；兩側都沒有牆壁、扶手（v2.1.1）。
     let D = rsStageDims(A),
@@ -33992,18 +34101,49 @@ normal = normalize( vNormal );`,
     // 背板與校徽
     let ban = new ne(new Qe(A.w - 1.6, 3), Te(16777215, { map: rsBannerTex() }));
     (ban.position.set(A.x, A.h + 1.75, zb - 0.02), G.add(ban), G.add(_e(A.w - 1.4, 0.1, 0.1, sm, A.x, A.h + 3.3, zb - 0.05)));
+    // 3.13.0：背板的背面（原本從後面看是空的）：木板＋鋼架
+    G.add(_e(A.w - 1.56, 3.04, 0.05, Te(16777215, { map: rsRep(rsPlankTex(), 3, 4) }), A.x, A.h + 1.75, zb - 0.056));
+    for (let yy of [A.h + 0.4, A.h + 1.75, A.h + 3.1]) G.add(_e(A.w - 1.5, 0.09, 0.07, sm, A.x, yy, zb - 0.115));
+    for (let k = 0; k <= 4; k++) G.add(_e(0.09, 3.1, 0.07, sm, A.x + (k / 4 - 0.5) * (A.w - 1.7), A.h + 1.75, zb - 0.13));
     let em = new ne(new Qe(2.3, 2.3), new nt({ map: rsImg(RS_EMBLEM), transparent: !0, alphaTest: 0.4, side: _t }));
     (em.position.set(A.x, ch + 1.25, zf + 0.42), G.add(em));
     return (G.add(Dn(A.w + 3.5, A.d + 3, 0.7)), G);
   }
   // ---------- 王棕 ----------
+  var rsPalmTrunkTex = () =>
+    rsTex("rsPalmTrunk", 256, 512, (g, W, H) => {
+      let r = Qi(611);
+      ((g.fillStyle = "#c9c4b6"), g.fillRect(0, 0, W, H), Kr(g, W, r, 5e3, "rgba(245,242,232,1)", "rgba(96,90,78,1)", 0.16, H));
+      // 直的細裂紋
+      for (let i = 0; i < 150; i++) {
+        let x = r() * W,
+          y = r() * H;
+        ((g.strokeStyle = `rgba(${r() < 0.6 ? "110,102,88" : "236,232,220"},${0.1 + r() * 0.16})`), (g.lineWidth = 0.8 + r() * 1.4), g.beginPath(), g.moveTo(x, y), g.lineTo(x + (r() - 0.5) * 8, y + 14 + r() * 46), g.stroke());
+      }
+      // 葉痕：一圈深、下面一圈亮
+      for (let y = 10; y < H; y += 26 + r() * 10) {
+        let a = (r() - 0.5) * 3;
+        ((g.lineWidth = 3), (g.strokeStyle = "rgba(118,110,94,0.42)"), g.beginPath(), g.moveTo(0, y), g.quadraticCurveTo(W / 2, y + a * 2, W, y), g.stroke());
+        ((g.lineWidth = 2), (g.strokeStyle = "rgba(244,240,228,0.5)"), g.beginPath(), g.moveTo(0, y + 3.5), g.quadraticCurveTo(W / 2, y + a * 2 + 3.5, W, y + 3.5), g.stroke());
+      }
+    });
   function rsPalm(h, seed) {
     let G = new Re(),
       r = Qi(seed),
-      tr = Qs(0.24, 0.32, h, Te(RS.palmTrunk), 10);
+      tr = Qs(0.24, 0.24, h, Te(16777215, { map: rsRep(rsPalmTrunkTex(), 1, h / 3) }), 14),
+      P = tr.geometry.dispose() || (tr.geometry = new Le(0.24, 0.24, h, 16, 14)).attributes.position;
+    // 3.13.0：樹幹有一圈一圈的葉痕，底部張開、中段微微鼓起（大王椰子的樣子）
+    for (let i = 0; i < P.count; i++) {
+      let y = P.getY(i) + h / 2,
+        k = (0.235 + 0.075 * Math.sin(Math.min(1, y / (h * 0.62)) * Math.PI) + 0.11 * Math.exp(-y / 0.24)) / 0.24;
+      (P.setX(i, P.getX(i) * k), P.setZ(i, P.getZ(i) * k));
+    }
+    tr.geometry.computeVertexNormals();
     ((tr.position.y = h / 2), G.add(Fe(tr, 0.8)));
-    let cs = Qs(0.26, 0.24, 1.3, Te(6136900), 10);
-    ((cs.position.y = h + 0.6), G.add(cs));
+    let cs = Qs(0.17, 0.25, 1.5, Te(0x6f9a4c), 14);
+    ((cs.position.y = h + 0.7), G.add(cs));
+    let ring = Qs(0.27, 0.25, 0.07, Te(0x8b8f6a), 14);
+    ((ring.position.y = h - 0.02), G.add(ring));
     G.add(rsPalmCrown(r, h + 1.15)); // v2.13.0：羽狀葉（原本是 9 根尖錐）
     return (G.add(Dn(3, 3, 0.5)), G);
   }
@@ -34119,6 +34259,7 @@ normal = normalize( vNormal );`,
     return [
       ...rsSchoolOcc(),
       { id: "annex-balcony", kind: "structure", minX: a.x + a.w / 2, maxX: a.x + a.w / 2 + 2.3, minZ: a.z - a.d / 2, maxZ: a.z + a.d / 2, y0: 2.7, h: a.h + 0.7 },
+      { id: "recycle-roof", kind: "structure", minX: gt.recycle.x - gt.recycle.w / 2 - 0.4, maxX: gt.recycle.x + gt.recycle.w / 2 + 0.4, minZ: gt.recycle.z - gt.recycle.d / 2 - 0.5, maxZ: gt.recycle.z + gt.recycle.d / 2 + 0.5, y0: 2.5, h: 2.95 },
       { id: "gazebo-roof", kind: "structure", minX: g.x - gh, maxX: g.x + gh, minZ: g.z - gh, maxZ: g.z + gh, y0: g.deckH + g.postH - 0.3, h: g.deckH + g.postH + g.roofH + 0.4 },
       { id: "stage-roof", kind: "structure", minX: A.x - A.w / 2 - 0.6, maxX: A.x + A.w / 2 + 0.6, minZ: A.z - A.d / 2 - 0.6, maxZ: A.z + A.d / 2 + 0.6, y0: A.roofH - 0.4, h: A.roofH + 1.9 },
       // v3.10.0：司令臺走得上去以後，鏡頭不能鑽進臺座（1.1 公尺以下）、不能跑到背板後面
@@ -34144,6 +34285,10 @@ normal = normalize( vNormal );`,
     if (sy >= 0) return sy;
     let g = gt.gazebo,
       h = g.w / 2;
+    // 3.13.0：草坪的路緣石、回收室的地坪：踩得上去，腳不會穿進去
+    for (let [x0, x1, z0, z1] of gt.lawns) if (x > x0 && x < x1 && (Math.abs(z - z0) < 0.12 || Math.abs(z - z1) < 0.12)) return 0.16;
+    let rc = gt.recycle;
+    if (Math.abs(x - rc.x) < rc.w / 2 + 0.28 && Math.abs(z - rc.z) < rc.d / 2 + 0.28) return 0.037;
     if (Math.abs(z - g.z) >= h) return 0;
     if (Math.abs(x - g.x) < h) return g.deckH;
     let ex = g.x - h; // 東側階梯
@@ -34487,6 +34632,22 @@ normal = normalize( vNormal );`,
       ((g.strokeStyle = "#1b1b22"), (g.lineWidth = 5), g.beginPath(), g.moveTo(128, 70), g.lineTo(128, 112), g.lineTo(138, 116), g.stroke());
     });
   }
+  // 機器人身體的入口：黃色邊框的拱門，裡面是暗的木板房間
+  function cbGateTex() {
+    return rsTex("cbGate", 256, 334, (g, W, H) => {
+      let arch = (x, y, w, h) => (g.beginPath(), g.moveTo(x, y + h), g.lineTo(x, y + w / 2), g.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0), g.lineTo(x + w, y + h), g.closePath());
+      g.clearRect(0, 0, W, H);
+      (arch(6, 6, W - 12, H), (g.fillStyle = "#f2c21c"), g.fill(), (g.lineWidth = 5), (g.strokeStyle = "#c9960f"), g.stroke());
+      arch(34, 34, W - 68, H);
+      let q = g.createLinearGradient(0, 30, 0, H);
+      (q.addColorStop(0, "#141a33"), q.addColorStop(0.7, "#222c58"), q.addColorStop(1, "#3a3f63"), (g.fillStyle = q), g.fill(), g.save(), g.clip());
+      // 裡面的地板和側牆
+      ((g.fillStyle = "#5a4032"), g.beginPath(), g.moveTo(34, H), g.lineTo(74, H - 46), g.lineTo(W - 74, H - 46), g.lineTo(W - 34, H), g.fill());
+      ((g.strokeStyle = "rgba(120,140,220,0.22)"), (g.lineWidth = 3));
+      for (let y = 60; y < H - 50; y += 26) (g.beginPath(), g.moveTo(74, y), g.lineTo(W - 74, y), g.stroke());
+      ((g.fillStyle = "rgba(8,10,22,0.45)"), g.fillRect(34, 0, 40, H), g.fillRect(W - 74, 0, 40, H), g.restore());
+    });
+  }
   // 北面中段平台：黃色波浪板（照片：紅色長頸恐龍板的東邊）
   function cbYellowWaveTex() {
     return rsTex("cbYellowWave", 128, 256, (g, W, H) => {
@@ -34649,6 +34810,9 @@ normal = normalize( vNormal );`,
     // 身體：紅色，南面是齒輪門板（中間開門）；北面、東面是藍色木板（背面照片）
     let body = new ne(new Ze(2.1, 1.7, 2.0), [redP, plank, Te(CB.red), Te(CB.red), plank, Te(16777215, { map: cbGearTex() })]);
     (body.position.set(rx, RF + 0.85, rz), L.add(Fe(body, 1, !0)));
+    // 3.13.0：北面樓梯上面的入口（拱門），人物從這裡走進機器人身體
+    let gateP = new ne(new Qe(1.15, 1.5), Te(16777215, { map: cbGateTex(), transparent: !0, alphaTest: 0.5 }));
+    (gateP.position.set(rx, RF + 0.75, rz + 1.012), (gateP.userData.entry = !0), L.add(gateP)); // entry：人物本來就從這裡走進去（穿模測試不算）
     // 黃色牙齒帶＋扁扁的頭（大眼睛），頭頂斜角
     let teeth = new ne(new Ze(1.8, 0.4, 1.8), [plank, plank, plank, plank, plank, Te(16777215, { map: cbTeethTex() })]);
     (teeth.position.set(rx, RF + 1.7 + 0.2, rz), L.add(Fe(teeth, 0.9)));
@@ -34705,11 +34869,11 @@ normal = normalize( vNormal );`,
       (bt.position.copy(ta.clone().add(tb2).multiplyScalar(0.5)), bt.lookAt(tb2), bt.rotateX(Math.PI / 2), L.add(Fe(bt, 0.8)));
     }
     // 小平台：四根柱子、地板、北面與東面紅色木板（背面照片：機器人塔東邊的紅色區塊）
-    for (let ox of [-0.6, 0.6]) for (let oz of [-0.5, 0.5]) cbPost(L, hx + ox, cz + oz, th + 2.15);
+    for (let ox of [-0.6, 0.6]) for (let oz of [-0.5, 0.5]) cbPost(L, hx + ox, cz + oz, th + 2.5);
     L.add(Fe(_e(1.3, 0.1, 1.1, Te(9067596), hx, th, cz), 0.6));
     L.add(Fe(_e(1.3, th + 1.0, 0.06, redP, hx, (th + 1.0) / 2, cz + 0.55), 0.6));
     L.add(Fe(_e(0.06, th + 1.0, 1.1, redP, hx - 0.65, (th + 1.0) / 2, cz), 0.6));
-    L.add(Fe(_e(1.3, 0.08, 1.15, Te(CB.red), hx, th + 2.15, cz), 0.6));
+    L.add(Fe(_e(1.3, 0.08, 1.15, Te(CB.red), hx, th + 2.5, cz), 0.6)); // 3.13.0：屋頂加高，個子高的學生頭才不會頂到
     cbPanel(L, cbHandTex(), 2.0, 3.0, hx, th + 0.6, cz - 0.56, Math.PI);
     let curve = new Zl([new E(hx, th + 0.47, cz - 0.6), new E(hx, th + 0.3, cz - 1.3), new E(hx - 0.15, 1.05, rz - 2.0), new E(hx - 0.3, 0.6, rz - 2.85), new E(hx - 0.35, 0.5, rz - 3.5)]),
       tubeR = 0.45,
@@ -34749,7 +34913,7 @@ normal = normalize( vNormal );`,
         // 雙道滑梯：從恐龍塔南面樓梯上去 → 往東走一階下到中段平台 → 拱門下的滑梯口
         dbl: [[sx, 0, dz - 1.25 - run - 0.9, "w"], [sx, 0, dz - 1.25 - run - 0.15, "w"], [sx, ph, dz - 1.25, "w"], stTop.concat("w"), [mx + 0.88, ph + 0.06, mz - 0.4, "w"], [mx + 0.74, (ph + mh) / 2 + 0.06, mz - 0.4, "w"], [mx + 0.3, mh + 0.06, mz - 0.4, "w"], [mx - 0.5, mh + 0.06, mz - 0.62, "w"]],
         // 爬上機器人北面樓梯 → 走進機器人身體（看不到人）→ 在藍色管子裡爬到小平台（看不到人）→ 從管口出來
-        tube: [[rx, 0, rsZ + rRun + 0.9, "w"], [rx, 0, rsZ + rRun + 0.15, "w"], [rx, rH, rsZ + 0.35, "w"], [rx, rH, rsZ - 0.3, "h"], [rx - 0.95, rH, cz, "h"], [hx + 0.62, th + 0.05, cz, "h"], [hx + 0.15, th + 0.05, cz, "w"], [hx, th + 0.05, cz - 0.1, "w"]],
+        tube: [[rx, 0, rsZ + rRun + 0.9, "w"], [rx, 0, rsZ + rRun + 0.15, "w"], [rx, rH, rsZ + 0.35, "w"], [rx, rH, rsZ - 0.3, "h"], [rx - 0.95, rH, cz, "h"], [hx + 0.3, th + 0.05, cz, "h"], [hx + 0.12, th + 0.05, cz, "w"], [hx, th + 0.05, cz - 0.1, "w"]],
       },
     };
     return (G.add(L), G.add(Object.assign(Dn(p.w, p.d, 0.6), {})), (G.children[1].position.x = p.x + p.cx), (G.children[1].position.z = p.z + p.cz), G);
@@ -34758,6 +34922,7 @@ normal = normalize( vNormal );`,
   window.__rsDyn = () => RS_DYN;
   // 可以動的設施（不合併）：鞦韆座椅、旋轉塔、溜滑梯路線
   var RS_DYN = { swings: [], spin: null, combo: null };
+  var RS_SWING_X = [-3.3, -1.5, 1.5, 3.3].map((o) => gt.swings.x + o);
   function rsSwings() {
     let s = gt.swings,
       G = new Re(),
@@ -34847,9 +35012,47 @@ normal = normalize( vNormal );`,
       G = new Re(),
       dk = Te(16777215, { map: rsRep(rsDeckTex(), 2, 2) });
     (G.add(Fe(_e(t.w, 0.25, t.d, dk, t.x, 0.125, t.z), 0.8)), G.add(Fe(_e(t.w - 1.6, 0.25, t.d - 1.6, dk, t.x, 0.375, t.z), 0.8)));
-    G.add(Fe(_e(1.9, 1.0, 1.9, Te(11043938), t.x, 0.95, t.z), 0.9, !0));
-    let tree = xf(5, 1.55);
-    return (tree.position.set(t.x, 0.4, t.z), G.add(tree), G);
+    // 3.13.0：花臺——洗石子牆、淺色壓頂、泥土和矮草；木平台邊緣加收邊
+    let stone = Te(16777215, { map: rsRep(rsGraniteTex(), 1.2, 0.6) }),
+      y0 = 0.5;
+    (G.add(Fe(_e(1.86, 0.8, 1.86, stone, t.x, y0 + 0.4, t.z), 0.8, !0)), G.add(Fe(_e(2.02, 0.1, 2.02, Te(0xd8d3c6), t.x, y0 + 0.84, t.z), 0.7)));
+    G.add(_e(1.74, 0.03, 1.74, Te(0x6b4c35), t.x, y0 + 0.885, t.z));
+    let trim = Te(0x6d4a35);
+    for (let [w, y] of [[t.w, 0.25], [t.w - 1.6, 0.5]])
+      for (let q of [-1, 1]) (G.add(_e(w + 0.05, 0.07, 0.07, trim, t.x, y - 0.028, t.z + q * (w / 2))), G.add(_e(0.07, 0.07, w + 0.05, trim, t.x + q * (w / 2), y - 0.028, t.z)));
+    // 第一層平台上，第二層底下的接地陰影
+    let sh = Dn(t.w - 0.7, t.d - 0.7, 0.55);
+    (sh.position.set(t.x, 0.262, t.z), G.add(sh));
+    let tree = xf(5, 1.55, !1),
+      tuft = rsTufts(t.x, y0 + 0.9, t.z, 0.8, 34);
+    return (tree.position.set(t.x, 0.6, t.z), G.add(tree), G.add(tuft), G);
+  }
+  // 花臺裡的矮草（一次畫完）
+  function rsTufts(x, y, z, R, n) {
+    let r = Qi(431),
+      pos = [],
+      col = [],
+      idx = [],
+      c = [new Se(0x5f8a3e), new Se(0x7da552), new Se(0x4d7433)];
+    for (let i = 0; i < n; i++) {
+      let px, pz;
+      do ((px = (r() * 2 - 1) * R), (pz = (r() * 2 - 1) * R));
+      while (Math.hypot(px, pz) < 0.42);
+      let k = c[i % 3];
+      for (let b = 0; b < 6; b++) {
+        let a = r() * 6.28,
+          h = 0.1 + r() * 0.13,
+          l = 0.05 + r() * 0.08,
+          q = pos.length / 3,
+          dx = Math.cos(a),
+          dz = Math.sin(a);
+        (pos.push(x + px - dz * 0.012, y, z + pz + dx * 0.012, x + px + dz * 0.012, y, z + pz - dx * 0.012, x + px + dx * l, y + h, z + pz + dz * l), col.push(k.r * 0.55, k.g * 0.55, k.b * 0.55, k.r * 0.55, k.g * 0.55, k.b * 0.55, k.r, k.g, k.b), idx.push(q, q + 1, q + 2));
+      }
+    }
+    let g = new it();
+    (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("color", new ve(col, 3)), g.setIndex(idx), g.computeVertexNormals());
+    let m = new ne(g, Te(16777215, { vertexColors: !0, side: _t }));
+    return ((m.userData.noOutline = !0), m);
   }
   // ---------- 球場區：籃球場、排球場、投籃練習牆 ----------
   function rsVolley() {
@@ -34950,30 +35153,191 @@ normal = normalize( vNormal );`,
     return G;
   }
   // ---------- 資源回收室 ----------
+  // 3.13.0：資源回收室重做——鋼柱、鐵皮屋頂、一片一片的木板牆、四種分類桶、紙箱和掃具；可以走進去
+  var RS_BINS = [
+    [0x2f6fb3, "紙類"],
+    [0x3b9a55, "塑膠"],
+    [0xd9a11f, "金屬"],
+    [0x7b8794, "玻璃"],
+  ];
+  // 擋路的地方：後牆、西側牆、前面的半面木板牆、兩支柱子、一排桶子、紙箱
+  function rsRecycleBoxes(r) {
+    let x0 = r.x - r.w / 2,
+      x1 = r.x + r.w / 2,
+      z0 = r.z - r.d / 2,
+      z1 = r.z + r.d / 2,
+      B = (id, a, b, c, d, o) => ({ id: "recycle-" + id, kind: "structure", minX: a, maxX: b, minZ: c, maxZ: d, h: 2.4, pad: 0.34, ...o });
+    return [
+      B("back", x0 - 0.1, x1 + 0.1, z0 - 0.08, z0 + 0.08),
+      B("side", x1 - 0.08, x1 + 0.08, z0, z1),
+      B("front", r.x - r.w * 0.08, x1 + 0.1, z1 - 0.1, z1 + 0.08),
+      B("post", x0 - 0.1, x0 + 0.1, z1 - 0.1, z1 + 0.1, { kind: "pole", pad: 0.26 }),
+      B("bins", r.x - 3.0, r.x + 0.85, z0 + 0.1, z0 + 0.98, { kind: "pole", h: 1.1, pad: 0.28 }),
+      B("boxes", x1 - 1.35, x1 - 0.1, z0 + 0.1, z0 + 1.25, { kind: "pole", h: 1.1, pad: 0.28 }),
+    ];
+  }
+  var rsRoofRedTex = () =>
+    rsTex("rsRoofRed", 256, 256, (g, W, H) => {
+      let r = Qi(505);
+      for (let x = 0; x < W; x += 32) {
+        let q = g.createLinearGradient(x, 0, x + 32, 0);
+        (q.addColorStop(0, "#7d2f27"), q.addColorStop(0.22, "#b34d40"), q.addColorStop(0.42, "#c55c4e"), q.addColorStop(0.62, "#a34437"), q.addColorStop(1, "#74291f"), (g.fillStyle = q), g.fillRect(x, 0, 32, H));
+      }
+      for (let i = 0; i < 26; i++) ((g.fillStyle = `rgba(70,34,24,${0.05 + r() * 0.09})`), g.fillRect(Math.floor(r() * 8) * 32 + r() * 26, r() * H * 0.6, 2 + r() * 5, 40 + r() * 120));
+    });
+  var rsPlankTex = () =>
+    rsTex("rsPlankV", 512, 128, (g, W, H) => {
+      let r = Qi(506);
+      for (let k = 0; k < 4; k++) {
+        ((g.fillStyle = Yr("#8a6446", (r() - 0.5) * 0.16)), g.fillRect(0, k * 32, W, 32));
+        for (let i = 0; i < 16; i++) {
+          let y = k * 32 + 3 + r() * 26;
+          ((g.strokeStyle = `rgba(${r() < 0.5 ? "60,36,20" : "190,150,112"},${0.12 + r() * 0.16})`), (g.lineWidth = 0.8 + r()), g.beginPath(), g.moveTo(0, y), g.bezierCurveTo(W * 0.3, y + (r() - 0.5) * 7, W * 0.6, y + (r() - 0.5) * 7, W, y), g.stroke());
+        }
+        let kx = r() * W,
+          ky = k * 32 + 16;
+        ((g.fillStyle = "rgba(66,38,20,0.55)"), g.beginPath(), g.ellipse(kx, ky, 7, 3.4, 0, 0, 7), g.fill());
+        ((g.fillStyle = "rgba(40,22,12,0.7)"), g.fillRect(0, k * 32 + 30.5, W, 1.5));
+      }
+    });
+  // 一片一片的木板（沿 x 或 z），每片取不同的木紋和深淺
+  function rsPlanks(G, x0, x1, z0, z1, y0, n, h, gap) {
+    let alongX = Math.abs(x1 - x0) > Math.abs(z1 - z0),
+      L = alongX ? Math.abs(x1 - x0) : Math.abs(z1 - z0),
+      m = Te(16777215, { map: rsPlankTex() });
+    for (let i = 0; i < n; i++) {
+      let g = alongX ? new Ze(L, h, 0.045) : new Ze(0.045, h, L),
+        U = g.attributes.uv,
+        k = (i * 5 + 3) % 4;
+      for (let q = 0; q < U.count; q++) U.setXY(q, U.getX(q) * (L / 3) + i * 0.37, (k + U.getY(q) * 0.94 + 0.03) / 4);
+      let b = new ne(g, m);
+      (b.position.set((x0 + x1) / 2, y0 + h / 2 + i * (h + gap), (z0 + z1) / 2), (b.castShadow = !0), (b.receiveShadow = !0), G.add(b));
+    }
+  }
+  // 分類回收桶：上寬下窄、有輪子和掀蓋（自由活動找貼紙的桶子也用這個）
+  function rsBinLabelTex(txt, col) {
+    return rsTex("rsBin" + txt + col, 256, 192, (g, W, H) => {
+      ((g.fillStyle = "#fbfaf5"), g.beginPath(), g.roundRect(6, 6, W - 12, H - 12, 22), g.fill());
+      let c = "#" + new Se(col).getHexString();
+      ((g.strokeStyle = c), (g.lineWidth = 7), g.stroke());
+      // 三個箭頭繞成一圈
+      (g.save(), g.translate(txt ? 62 : W / 2, H / 2), g.scale(txt ? 1 : 1.5, txt ? 1 : 1.5));
+      for (let i = 0; i < 3; i++) {
+        (g.rotate((Math.PI * 2) / 3), (g.lineWidth = 10), (g.lineCap = "butt"), g.beginPath(), g.arc(0, 0, 30, -2.35, -0.95), g.stroke());
+        ((g.fillStyle = c), g.beginPath(), g.moveTo(12, -36), g.lineTo(30, -23), g.lineTo(9, -13), g.closePath(), g.fill());
+      }
+      g.restore();
+      txt && ((g.fillStyle = "#2b2f33"), (g.font = "900 64px 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif"), (g.textAlign = "center"), (g.textBaseline = "middle"), g.fillText(txt, 172, H / 2 + 4));
+    });
+  }
+  function rsBinMesh(col, txt = "") {
+    let G = new Re(),
+      m = Te(col),
+      dk = Te(new Se(col).multiplyScalar(0.72).getHex()),
+      taper = (g, k) => {
+        let P = g.attributes.position;
+        for (let i = 0; i < P.count; i++) P.getY(i) < 0 && P.setXYZ(i, P.getX(i) * k, P.getY(i), P.getZ(i) * k);
+        return (g.computeVertexNormals(), g);
+      },
+      add = (g, mt, x, y, z) => {
+        let b = new ne(g, mt);
+        return (b.position.set(x, y, z), (b.castShadow = !0), (b.receiveShadow = !0), G.add(b), b);
+      };
+    Fe(add(taper(new Ze(0.7, 0.86, 0.72), 0.82), m, 0, 0.51, 0), 0.8);
+    (add(new Ze(0.76, 0.07, 0.78), dk, 0, 0.93, 0), add(taper(new Ze(0.62, 0.05, 0.03), 1), dk, 0, 0.72, 0.352));
+    for (let q of [-1, 1]) {
+      let w = add(new Le(0.095, 0.095, 0.07, 14), Te(0x2b2e31), q * 0.27, 0.095, -0.27);
+      w.rotation.z = Math.PI / 2;
+    }
+    add(new Ze(0.5, 0.05, 0.05), Te(0x3a3e42), 0, 0.99, -0.45);
+    let hinge = new Re(),
+      lid = new ne(new Ze(0.78, 0.07, 0.8), m),
+      hd = new ne(new Ze(0.24, 0.035, 0.05), dk);
+    (hinge.position.set(0, 0.97, -0.4), lid.position.set(0, 0.035, 0.4), hd.position.set(0, 0.085, 0.74), (lid.castShadow = !0), hinge.add(lid, hd), G.add(hinge));
+    let lb = new ne(new Qe(0.44, 0.33), new nt({ map: rsBinLabelTex(txt, col), transparent: !0 }));
+    (lb.position.set(0, 0.5, 0.351), (lb.rotation.x = 0.075), G.add(lb));
+    G.userData.hinge = hinge;
+    return G;
+  }
   function rsRecycle() {
     let r = gt.recycle,
       G = new Re(),
-      plank = Te(7031352),
-      post = Te(10461091);
-    for (let i = 0; i < 6; i++) G.add(_e(r.w * 0.55, 0.22, 0.06, plank, r.x + r.w * 0.2, 0.3 + i * 0.36, r.z + r.d / 2));
-    for (let ox of [-r.w / 2, -r.w * 0.08, r.w / 2]) G.add(Fe(_e(0.2, 2.6, 0.2, post, r.x + ox, 1.3, r.z + r.d / 2), 0.6));
-    for (let oz of [-r.d / 2, r.d / 2]) G.add(_e(0.2, 2.6, 0.2, post, r.x - r.w / 2, 1.3, r.z + oz));
-    (G.add(_e(r.w, 2.2, 0.1, plank, r.x, 1.1, r.z - r.d / 2)), G.add(_e(0.1, 2.2, r.d, plank, r.x + r.w / 2, 1.1, r.z)));
-    G.add(Fe(_e(r.w + 0.8, 0.18, r.d + 0.8, Te(9121586), r.x, 2.7, r.z), 1, !0));
-    for (let ox of [-2.2, -0.8]) G.add(Fe(_e(1.2, 1.25, 1.0, Te(5020244), r.x + ox, 0.68, r.z), 0.8));
+      x0 = r.x - r.w / 2,
+      x1 = r.x + r.w / 2,
+      z0 = r.z - r.d / 2,
+      z1 = r.z + r.d / 2,
+      xm = r.x - r.w * 0.08,
+      post = Te(0x8e979b),
+      beam = Te(0x737c81),
+      box = (w, h, d, m, x, y, z, o) => {
+        let b = _e(w, h, d, m, x, y, z);
+        return (o && Fe(b, o, o > 0.9), G.add(b), b);
+      };
+    // 水泥地坪
+    (box(r.w + 0.5, 0.05, r.d + 0.5, Te(16777215, { map: rsRep(rsGraniteTex(), 4, 2) }), r.x, 0.012, r.z), box(r.w + 0.62, 0.03, r.d + 0.62, Te(0x9a9c9c), r.x, 0.008, r.z));
+    for (let [x, z] of [[x0, z0], [x0, z1], [xm, z1], [x1, z1], [x1, z0]]) {
+      (box(0.14, 2.66, 0.14, post, x, 1.33, z, 0.6), box(0.26, 0.04, 0.26, beam, x, 0.05, z));
+    }
+    for (let z of [z0, z1]) box(r.w, 0.12, 0.09, beam, r.x, 2.56, z);
+    for (let x of [x0, xm, x1]) box(0.09, 0.12, r.d, beam, x, 2.56, r.z);
+    // 牆：後面、西側到頂，前面右半邊
+    (rsPlanks(G, x0 + 0.08, x1 - 0.08, z0, z0, 0.12, 11, 0.185, 0.022), rsPlanks(G, x1, x1, z0 + 0.08, z1 - 0.08, 0.12, 11, 0.185, 0.022), rsPlanks(G, xm + 0.08, x1 - 0.08, z1, z1, 0.12, 9, 0.185, 0.022));
+    // 屋頂：稍微斜，前後出簷
+    let rf = new Re(),
+      roofM = Te(16777215, { map: rsRep(rsRoofRedTex(), 5, 1) }),
+      edge = Te(0x8e3a30),
+      top = new ne(new Ze(r.w + 0.9, 0.05, r.d + 1.1), [edge, edge, roofM, Te(0xcfd3d4), edge, edge]);
+    ((top.castShadow = top.receiveShadow = !0), rf.add(Fe(top, 0.9, !0)));
+    let fas = _e(r.w + 0.94, 0.17, 0.05, Te(0xa6463a), 0, -0.05, r.d / 2 + 0.56);
+    (rf.add(Fe(fas, 0.7)), rf.position.set(r.x, 2.72, r.z), (rf.rotation.x = -0.045), G.add(rf));
+    // 四種分類桶
+    RS_BINS.forEach(([c, t], i) => {
+      let b = rsBinMesh(c, t);
+      (b.position.set(r.x - 2.56 + i * 0.98, 0.03, z0 + 0.56), G.add(b));
+    });
+    // 紙箱、舊報紙、掃把和畚箕
+    let kraft = Te(0xb98d5c),
+      tape = Te(0xd9b98a),
+      carton = (w, h, d, x, y, z, ry) => {
+        let g = new Re();
+        (g.add(Fe(_e(w, h, d, kraft, 0, h / 2, 0), 0.6), _e(w * 0.16, 0.006, d + 0.004, tape, 0, h + 0.001, 0), _e(w * 0.16, h * 0.3, d + 0.006, tape, 0, h * 0.86, 0)), g.position.set(x, y, z), (g.rotation.y = ry), G.add(g));
+      };
+    (carton(0.72, 0.46, 0.56, x1 - 0.62, 0.04, z0 + 0.46, 0.06), carton(0.56, 0.38, 0.48, x1 - 0.66, 0.5, z0 + 0.44, -0.14), carton(0.46, 0.34, 0.4, x1 - 0.4, 0.04, z0 + 1.02, 0.3));
+    for (let i = 0; i < 2; i++) (box(0.42, 0.2, 0.32, Te(0xe4e0d3), x1 - 1.18, 0.14 + i * 0.205, z0 + 0.36), box(0.424, 0.012, 0.04, Te(0xd2574a), x1 - 1.18, 0.245 + i * 0.205, z0 + 0.36));
+    let stick = (x, z, rz, h, m) => {
+      let c = Qs(0.016, 0.016, h, m, 8);
+      (c.position.set(x + (Math.sin(rz) * h) / 2, 0.1 + (Math.cos(rz) * h) / 2, z), (c.rotation.z = -rz), G.add(c));
+    };
+    (stick(xm + 0.5, z1 - 0.16, 0.05, 1.25, Te(0xc9a36a)), box(0.3, 0.2, 0.07, Te(0x4d8a4a), xm + 0.5, 0.13, z1 - 0.16));
+    (stick(xm + 0.95, z1 - 0.15, -0.05, 0.8, Te(0x4a6fae)), box(0.28, 0.06, 0.22, Te(0x4a6fae), xm + 0.95, 0.07, z1 - 0.2));
+    // 招牌
     let sign = Bh("資源回收室", 0.36, { size: 56, bg: "#ffffff", color: "#1f4e86", radius: 4 });
-    return (sign.position.set(r.x + r.w * 0.2, 2.25, r.z + r.d / 2 + 0.05), G.add(sign), G);
+    return (sign.position.set(r.x + r.w * 0.2, 2.26, z1 + 0.09), G.add(sign), G);
   }
-  // ---------- 圍牆與牆外房屋 ----------
-  function rsHouseH(h) {
-    return Math.round((3.4 + h.h * 0.42) * 10) / 10;
+  // ---------- 校園的地面和底座（只到圍牆；外面是天空和遠山） ----------
+  function rsCampusGround(e, tex) {
+    let soil = Te(0xb79f7d),
+      edge = Te(0xcfc4ae);
+    for (let [x0, x1, z0, z1] of gt.campus) {
+      let w = x1 - x0,
+        d = z1 - z0,
+        m = $s(tex, w / 8, d / 8);
+      m.color.setRGB(RS_GROUND_TINT[0], RS_GROUND_TINT[1], RS_GROUND_TINT[2]);
+      let n = new ne(new Qe(w, d), m);
+      ((n.rotation.x = -Math.PI / 2), n.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2), (n.receiveShadow = !0), e.add(n));
+      for (let [h, y, k, mt] of [[0.5, -0.27, 0, edge], [1.9, -1.45, -0.25, soil]]) {
+        let b = _e(w + k, h, d + k, mt, (x0 + x1) / 2, y, (z0 + z1) / 2);
+        ((b.castShadow = !1), (b.receiveShadow = !1), (b.userData.noRecv = !0), e.add(b));
+      }
+    }
   }
+  // ---------- 圍牆 ----------
   function rsWalls() {
     let G = new Re(),
       cap = Te(13421772);
     for (let w of gt.walls) {
       let len = Math.max(w.w, w.d),
-        mur = Te(16777215, { map: rsRep(rsMuralTex(), len / 14, 1) }),
+        mur = Te(16777215, { map: rsRep(rsMuralTex(), len / 28, 1) }),
         plain = Te(13421772),
         along = w.w > w.d,
         mats = along ? [plain, plain, cap, cap, mur, mur] : [mur, mur, cap, cap, plain, plain],
@@ -35001,27 +35365,6 @@ normal = normalize( vNormal );`,
     for (let yy of [0.3, 1.2, 2.1]) G.add(_e(g2.w, 0.08, 0.05, rib, g2.x, yy, g2.z - 0.22));
     G.add(_e(g2.w + 4, 0.06, 0.1, Te(6908265), g2.x - 2, 0.03, g2.z - 0.25));
     G.add(rsGroundPlane(null, gx0, gx0 + g2.w, g2.z - 4.2, g2.z - 0.3, 0.026, 1, Te(6127216)));
-    // v3.12.0：牆外房屋降低、顏色調淡（實景的民宅在圍牆後面，不搶眼）
-    let cols = [0xe9e5da, 0xdcd9d0, 0xd2d6d8, 0xe6dccb, 0xcfccc4],
-      fac = rf().clone();
-    ((fac.needsUpdate = !0), fac.repeat.set(2, 1.6));
-    gt.houses.forEach((h0, i) => {
-      let h = { ...h0, h: rsHouseH(h0) };
-      let c = cols[i % cols.length],
-        fm = Te(c, { map: fac }),
-        pm = Te(c),
-        b = new ne(new Ze(h.w, h.h, h.d), [fm, fm, Te(10264204), pm, fm, fm]);
-      (b.position.set(h.x, h.h / 2, h.z), (b.castShadow = b.receiveShadow = !0), G.add(Fe(b, 1)));
-      // v2.13.0：屋頂女兒牆、樓梯間、水塔，牆腳深色腰帶；遠看天際線才不會是一排光禿禿的方塊
-      let sd = i % 2 ? 1 : -1;
-      G.add(_e(h.w + 0.5, 0.5, h.d + 0.5, Te(9737364), h.x, h.h + 0.25, h.z));
-      G.add(_e(h.w + 0.12, 1.1, h.d + 0.12, Te(8024940), h.x, 0.55, h.z));
-      G.add(_e(3.4, 2.5, 3.2, pm, h.x + sd * h.w * 0.26, h.h + 1.25, h.z));
-      G.add(_e(3.8, 0.2, 3.6, Te(9737364), h.x + sd * h.w * 0.26, h.h + 2.6, h.z));
-      let tk = Qs(0.85, 0.85, 1.5, Te(13224393), 12);
-      (tk.position.set(h.x - sd * h.w * 0.22, h.h + 1.45, h.z + (i % 3 ? 1.2 : -1.2)), G.add(tk));
-      for (let q of [-1, 1]) G.add(_e(0.1, 0.7, 0.1, Te(7368816), h.x - sd * h.w * 0.22 + q * 0.6, h.h + 0.35, h.z + (i % 3 ? 1.2 : -1.2)));
-    });
     return G;
   }
   // 靜態物件合併：同材質的小零件併成一個網格，減少繪製次數（舊款 iPad 比較順）
@@ -35144,28 +35487,60 @@ normal = normalize( vNormal );`,
     e.add(S);
   }
   // 小地圖的實景底圖
+  // 3.13.0：整張重畫（跑道、球場、建物、樹都照場景的位置和顏色）；只畫一次，之後直接貼
   function rsMinimap(r) {
-    let box = (o, c) => ((r.fillStyle = c), r.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d));
-    r.fillStyle = "#a9adb2";
-    for (let [x0, x1, z0, z1] of gt.plaza) r.fillRect(x0, z0, x1 - x0, z1 - z0);
-    let pg = gt.playground;
-    ((r.fillStyle = "#5c7a64"), r.fillRect(pg.x0, pg.z0, pg.x1 - pg.x0, pg.z1 - pg.z0));
+    let box = (o, c, w0) => ((r.fillStyle = c), r.fillRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d), w0 && ((r.strokeStyle = w0), (r.lineWidth = 0.5), r.strokeRect(o.x - o.w / 2, o.z - o.d / 2, o.w, o.d))),
+      area = ([x0, x1, z0, z1], c) => ((r.fillStyle = c), r.fillRect(x0, z0, x1 - x0, z1 - z0)),
+      dot = (x, z, R, c) => ((r.fillStyle = c), r.beginPath(), r.arc(x, z, R, 0, Math.PI * 2), r.fill()),
+      tree = (x, z, R) => (dot(x + 0.5, z + 0.7, R, "rgba(60,50,30,0.22)"), dot(x, z, R, "#5f8f45"), dot(x - R * 0.25, z - R * 0.25, R * 0.55, "#7fae5c")),
+      bld = (o, c, roof) => {
+        ((r.fillStyle = "rgba(60,50,30,0.25)"), r.fillRect(o.x - o.w / 2 + 0.9, o.z - o.d / 2 + 1.1, o.w, o.d));
+        (box(o, c), (r.fillStyle = roof), r.fillRect(o.x - o.w / 2 + 0.7, o.z - o.d / 2 + 0.7, o.w - 1.4, o.d - 1.4));
+      };
+    for (let a of gt.campus) area(a, "#e3d5b6");
+    for (let a of gt.plaza) area(a, "#b4b7bd");
+    for (let a of gt.lawns) area(a, "#a9c57f");
     let b = gt.bare;
-    ((r.fillStyle = "#b3ab98"), r.fillRect(b.x0, b.z0, b.x1 - b.x0, b.z1 - b.z0));
+    area([b.x0, b.x1, b.z0, b.z1], "#cbbd9f");
     let ca2 = gt.courtArea;
-    ((r.fillStyle = "#5f8a68"), r.fillRect(ca2.x - ca2.w / 2, ca2.z - ca2.d / 2, ca2.w, ca2.d));
-    let sx = ln.south,
-      zIn = -ln.innerRadius;
-    ((r.fillStyle = "#a9402e"), r.fillRect(sx.xEast, zIn - sx.lanes * ln.laneWidth, sx.xWest - sx.xEast, sx.lanes * ln.laneWidth));
-    ((r.strokeStyle = "#ffffff"), (r.lineWidth = 0.4));
-    for (let c of gt.courts) r.strokeRect(c.x - c.w / 2, c.z - c.d / 2, c.w, c.d);
-    for (let v of gt.volleys) r.strokeRect(v.x - v.w / 2, v.z - v.d / 2, v.w, v.d);
-    for (let k of ["school", "annex", "stage", "recycle", "gazebo", "practice"]) box(gt[k], "#8a8f96");
-    box({ x: RS_BOARD.x, z: RS_BOARD.z, w: RS_BOARD.w, d: 0.8 }, "#b07a3e");
-    for (let k of ["swings", "spinnet", "bigtree"]) box(gt[k], "#c9a24a");
+    box(ca2, "#5f8f78");
+    let pg = gt.playground;
+    (area([pg.x0, pg.x1, pg.z0, pg.z1], "#a5483f"), area([pg.x0 + 0.8, pg.x1 - 0.8, pg.z0 + 0.8, pg.z1 - 0.8], "#5f8271"));
+    r.strokeStyle = "rgba(255,255,255,0.85)";
+    r.lineWidth = 0.45;
+    for (let c of gt.courts) (r.strokeRect(c.x - c.w / 2, c.z - c.d / 2, c.w, c.d), r.beginPath(), r.moveTo(c.x - c.w / 2, c.z), r.lineTo(c.x + c.w / 2, c.z), r.stroke(), r.beginPath(), r.arc(c.x, c.z, 1.8, 0, Math.PI * 2), r.stroke());
+    for (let v of gt.volleys) (r.strokeRect(v.x - v.w / 2, v.z - v.d / 2, v.w, v.d), r.beginPath(), v.w > v.d ? (r.moveTo(v.x, v.z - v.d / 2), r.lineTo(v.x, v.z + v.d / 2)) : (r.moveTo(v.x - v.w / 2, v.z), r.lineTo(v.x + v.w / 2, v.z)), r.stroke());
+    for (let h of gt.hoops) box({ x: h.x, z: h.z, w: 1.9, d: 0.7 }, "#ffffff");
+    // 跑道與草地
+    let { innerRadius: l, straightLength: h, lanes: d, laneWidth: u } = ln,
+      oval = (y) => {
+        let x = h / 2;
+        (r.beginPath(), r.moveTo(-x, -y), r.lineTo(x, -y), r.arc(x, 0, y, -Math.PI / 2, Math.PI / 2), r.lineTo(-x, y), r.arc(-x, 0, y, Math.PI / 2, (3 * Math.PI) / 2), r.closePath());
+      },
+      sx = ln.south;
+    ((r.fillStyle = "#b5523f"), r.fillRect(sx.xEast, -l - sx.lanes * u, sx.xWest - sx.xEast, sx.lanes * u), oval(l + d * u), r.fill());
+    r.strokeStyle = "rgba(255,255,255,0.4)";
+    r.lineWidth = 0.25;
+    for (let k = 2; k < d; k += 2) (oval(l + k * u), r.stroke());
+    (oval(l), (r.fillStyle = "#86b356"), r.fill(), r.save(), r.clip(), (r.fillStyle = "#93bd62"));
+    for (let x = -h / 2 - l; x < h / 2 + l; x += 9) r.fillRect(x, -l, 4.5, l * 2);
+    (r.restore(), (r.strokeStyle = "#ffffff"), (r.lineWidth = 0.5), oval(l), r.stroke());
+    // 建物
+    (bld(gt.school, "#7d828a", "#a3a8af"), bld(gt.annex, "#b9b2a2", "#ebe5d8"));
+    (bld(gt.stage, "#6d5247", "#a98a74"), bld(gt.recycle, "#8d3a34", "#b9554c"), bld(gt.gazebo, "#4b5058", "#686e78"), box(gt.practice, "#2f6b49"));
+    box({ x: RS_BOARD.x, z: RS_BOARD.z, w: RS_BOARD.w, d: 1 }, "#b07a3e");
+    dot(gt.flagpole.x, gt.flagpole.z, 1.1, "#d9342b");
+    // 遊樂設施
+    box({ x: gt.swings.x, z: gt.swings.z, w: gt.swings.w, d: 1.6 }, "#3f62c4");
+    (dot(gt.spinnet.x, gt.spinnet.z, 2, "#e08a35"), dot(gt.spinnet.x, gt.spinnet.z, 0.6, "#7a4a1c"));
     let cb = gt.combo;
-    ((r.fillStyle = "#c9a24a"), r.fillRect(cb.x + cb.cx - cb.w / 2, cb.z + cb.cz - cb.d / 2, cb.w, cb.d));
-    for (let w of gt.walls) box(w, "#7fb3cf");
+    (box({ x: cb.x + cb.cx, z: cb.z + cb.cz, w: cb.w, d: 3.4 }, "#e5b93c"), box({ x: cb.x + cb.cx + 1.5, z: cb.z + cb.cz, w: 4, d: 3.4 }, "#5aa447"));
+    // 樹
+    for (let [x, z] of ca) tree(x, z, 2.1);
+    for (let [x, z] of gt.palms) tree(x, z, 1.3);
+    tree(gt.bigtree.x, gt.bigtree.z, 3.1);
+    for (let w of gt.walls) box(w, "#8fb4c9");
+    (box(gt.gate, "#5a5f66"), box(gt.gate2, "#8b9096"));
   }
 
   // ===================== v2.1.2：旗桿上的中華民國國旗（青天白日滿地紅），隨風飄動 =====================
@@ -35264,7 +35639,7 @@ normal = normalize( vNormal );`,
     let S = RS_SCH,
       q = S.st,
       L = [],
-      zc = [S.wall + 0.42, S.front - 0.62], // 走廊：離牆（鞋櫃）和欄杆的距離
+      zc = [S.wall + 0.58, S.front - 0.62], // 走廊：離牆（鞋櫃）和欄杆的距離；柱子另外擋（cols）
       add = (id, minX, maxX, minZ, maxZ, y, o) => L.push({ id, minX, maxX, minZ, maxZ, y, ...o });
     for (let k = 0; k < 2; k++) {
       let y0 = k * S.fl;
@@ -35272,13 +35647,15 @@ normal = normalize( vNormal );`,
       add("sm" + k, q.bx0 + 0.32, q.xe + 0.001, q.zi[0] + 0.26, q.zo[1] - 0.28, y0 + q.n * q.rise, { stair: !0 });
       add("sf" + k + "b", q.xe, q.xs, q.zi[0] + 0.26, q.zi[1] - 0.26, (x) => y0 + q.rise * (q.n + Math.min(q.n, Math.floor((x - q.xe) / q.tread + 1e-6) + 1)), { stair: !0 });
       let y1 = y0 + S.fl;
-      add("sl" + (k + 1), q.xs - 0.001, q.bx1 + 0.3, S.wall - 0.1, q.zo[1] - 0.28, y1, { stair: !0 });
-      add("cw" + (k + 1), q.bx1 - 0.35, S.x1 - 0.5, zc[0], zc[1], y1, { lvl: k + 1 });
-      add("ce" + (k + 1), S.x0 + 0.5, q.bx0 + 0.02 - 0.4, zc[0], zc[1], y1, { lvl: k + 1 });
-      add("rc" + (k + 1), S.rc.x0 + 0.35, S.rc.x1 - 0.35, S.rc.z0 + 0.4, S.wall - 0.28, y1, { lvl: k + 1 });
+      // 3.13.0：樓梯口分兩塊，不會貼到中間的扶手
+      add("sl" + (k + 1), q.xs - 0.001, q.xs + 0.4, q.zi[0] + 0.26, q.zi[1] - 0.26, y1, { stair: !0 });
+      add("sn" + (k + 1), q.xs + 0.24, q.bx1 + 0.3, S.wall - 0.1, q.zo[1] - 0.28, y1, { stair: !0, cols: !0 });
+      add("cw" + (k + 1), q.bx1 - 0.35, S.x1 - 0.5, zc[0], zc[1], y1, { lvl: k + 1, cols: !0 });
+      add("ce" + (k + 1), S.x0 + 0.5, q.bx0 + 0.02 - 0.4, zc[0], zc[1], y1, { lvl: k + 1, cols: !0 });
+      add("rc" + (k + 1), S.rc.x0 + 0.35, S.rc.x1 - 0.35, S.rc.z0 + 0.7, S.wall - 0.28, y1, { lvl: k + 1 });
       // 通道兩端和走廊的接口
-      add("re" + (k + 1), S.rc.x0 + 0.35, q.bx0 - 0.38, S.rc.z0 + 0.4, zc[1], y1, { lvl: k + 1 });
-      add("rw" + (k + 1), q.bx1 + 0.0, S.rc.x1 - 0.35, S.rc.z0 + 0.4, zc[1], y1, { lvl: k + 1 });
+      add("re" + (k + 1), S.rc.x0 + 0.35, q.bx0 - 0.38, S.rc.z0 + 0.7, zc[1], y1, { lvl: k + 1, cols: !0 });
+      add("rw" + (k + 1), q.bx1 + 0.0, S.rc.x1 - 0.35, S.rc.z0 + 0.7, zc[1], y1, { lvl: k + 1, cols: !0 });
     }
     // 大樹的木平台（兩層）
     let t = gt.bigtree;
@@ -35294,6 +35671,10 @@ normal = normalize( vNormal );`,
       let cx = (d.minX + d.maxX) / 2,
         cz = (d.minZ + d.maxZ) / 2;
       if (Math.abs(x - cx) < d.hole && Math.abs(z - cz) < d.hole) return null;
+    }
+    if (d.cols && z > RS_SCH.front - 0.77) {
+      let i = Math.round((x - RS_SCH.x0) / RS_SCH.bay);
+      if (Math.abs(x - RS_SCH.col(i)) < 0.45) return null; // 柱子
     }
     return typeof d.y === "function" ? d.y(x, z) : d.y;
   }
@@ -35335,8 +35716,8 @@ normal = normalize( vNormal );`,
       q = S.st,
       B = (id, minX, maxX, minZ, maxZ, o) => ({ id, minX, maxX, minZ, maxZ, ...o }),
       L = [
-        B("school-e", S.x0, S.ps.x0, S.back, S.wall, { kind: "structure", h: 9.4, sch: !0 }),
-        B("school-w", S.ps.x1, S.x1, S.back, S.wall, { kind: "structure", h: 9.4, sch: !0 }),
+        B("school-e", S.x0, S.ps.x0, S.back, S.wall, { kind: "structure", h: 9.4, sch: !0, pad: 0.64 }),
+        B("school-w", S.ps.x1, S.x1, S.back, S.wall, { kind: "structure", h: 9.4, sch: !0, pad: 0.64 }),
         B("school-gate", S.ps.x0 + 0.01, S.ps.x1 - 0.01, S.back, S.ps.z0, { kind: "pole", h: 2 }),
         B("school-stair", q.bx0 - 0.02, q.xs - 0.02, S.wall + 0.01, S.front - 0.06, { kind: "ledge", h: 1.4, pad: 0.3 }),
       ];
@@ -35344,7 +35725,7 @@ normal = normalize( vNormal );`,
       let x = S.col(i);
       L.push(B("school-col" + i, x - 0.24, x + 0.24, S.front - 0.55, S.front - 0.05, { kind: "ledge", h: 9, pad: i === 4 ? 0.2 : 0.32 }));
     }
-    return L.filter((b) => b.id !== "school-col4");
+    return L;
   }
   function rsSchoolOcc() {
     let S = RS_SCH,
@@ -35666,6 +36047,34 @@ normal = normalize( vNormal );`,
     return (m.position.set(x, y, z), (m.rotation.order = "YXZ"), (m.rotation.y = ry), (m.rotation.x = rx), (m.receiveShadow = !(rx > 0)), rx > 0 && (m.userData.noRecv = !0), m);
   }
 
+  // 走廊盡頭：白牆、墨綠腰帶、關著的雙開鋁門
+  var rsEndDoorTex = () =>
+    rsTex("rsEndDoor", 512, 582, (g, W, H) => {
+      let r = Qi(717),
+        dado = H * 0.676;
+      ((g.fillStyle = "#e9e7df"), g.fillRect(0, 0, W, H), Kr(g, W, r, 2600, "#ffffff", "#8a877c", 0.12));
+      ((g.fillStyle = "#3c5450"), g.fillRect(0, dado, W, H - dado), (g.fillStyle = "#31463f"), g.fillRect(0, dado, W, 5));
+      let x0 = 112,
+        x1 = W - 112,
+        y0 = 92,
+        fr = (x, y, w, h) => {
+          ((g.fillStyle = "#8f989c"), g.fillRect(x, y, w, h), (g.fillStyle = "#c4cbce"), g.fillRect(x + 3, y + 3, w - 6, 3), (g.fillStyle = "rgba(30,38,42,0.35)"), g.fillRect(x + w - 4, y + 4, 4, h - 4));
+        };
+      ((g.fillStyle = "rgba(30,30,28,0.28)"), g.fillRect(x0 - 8, y0 - 8, x1 - x0 + 22, H), fr(x0 - 10, y0 - 10, x1 - x0 + 20, H - y0 + 10));
+      for (let k = 0; k < 2; k++) {
+        let w = (x1 - x0) / 2 - 3,
+          x = x0 + k * (w + 6);
+        ((g.fillStyle = "#5d7f86"), g.fillRect(x, y0, w, H - y0), (g.fillStyle = "#6f939a"), g.fillRect(x + 4, y0 + 4, w - 8, 4));
+        // 上半部的玻璃（看得到反光）
+        let q = g.createLinearGradient(x, y0, x + w, y0 + 210);
+        (q.addColorStop(0, "#b9d6e2"), q.addColorStop(0.48, "#86aabd"), q.addColorStop(0.5, "#c6e0ea"), q.addColorStop(0.62, "#8fb2c3"), q.addColorStop(1, "#6d91a5"));
+        ((g.fillStyle = "#42575c"), g.fillRect(x + 18, y0 + 26, w - 36, 216), (g.fillStyle = q), g.fillRect(x + 23, y0 + 31, w - 46, 206));
+        ((g.fillStyle = "#4f6d73"), g.fillRect(x + 18, y0 + 286, w - 36, H - y0 - 318), (g.fillStyle = "#668990"), g.fillRect(x + 22, y0 + 290, w - 44, H - y0 - 326));
+        ((g.fillStyle = "#d9dee0"), g.fillRect(k ? x + 8 : x + w - 15, y0 + 236, 7, 62), (g.fillStyle = "#7f898d"), g.fillRect(k ? x + 13 : x + w - 10, y0 + 238, 2, 58));
+      }
+      ((g.fillStyle = "#2f7d4f"), g.fillRect(W / 2 - 52, 34, 104, 38), (g.fillStyle = "#e9f6ee"), g.font = "800 24px 'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif", (g.textAlign = "center"), (g.textBaseline = "middle"), g.fillText("安全門", W / 2, 54));
+    });
+
   // ---------- 主校舍 ----------
   function rsSchool() {
     let S = RS_SCH,
@@ -35695,7 +36104,7 @@ normal = normalize( vNormal );`,
         y0 = f * fl,
         y1 = y0 + 2.84,
         seg = (a, b) => G.add(rsWallPlane(a, b, y0, y1, S.wall, m, S.x0, S.bay * 2));
-      if (f === 0) (seg(S.x0, q.bx0 - 0.27), seg(ps.x1, S.x1), G.add(rsQuad(white, q.bx1 - q.bx0 + 0.54, 2.84, (q.bx0 + q.bx1) / 2, 1.42, S.wall)), G.add(rsQuad(dadoM, q.bx1 - q.bx0 + 0.54, 0.92, (q.bx0 + q.bx1) / 2, 0.46, S.wall + 0.004)), G.add(rsQuad(white, ps.x0 - q.bx1 - 0.27, 2.84, (ps.x0 + q.bx1 + 0.27) / 2, 1.42, S.wall)), G.add(rsQuad(dadoM, ps.x0 - q.bx1 - 0.27, 0.92, (ps.x0 + q.bx1 + 0.27) / 2, 0.46, S.wall + 0.004)));
+      if (f === 0) (seg(S.x0, q.bx0 - 0.27), seg(ps.x1, S.x1), G.add(rsQuad(white, q.bx1 - q.bx0 + 0.54, 2.7, (q.bx0 + q.bx1) / 2, 1.35, S.wall)), G.add(rsQuad(dadoM, q.bx1 - q.bx0 + 0.54, 0.92, (q.bx0 + q.bx1) / 2, 0.46, S.wall + 0.004)), G.add(rsQuad(white, ps.x0 - q.bx1 - 0.27, 2.84, (ps.x0 + q.bx1 + 0.27) / 2, 1.42, S.wall)), G.add(rsQuad(dadoM, ps.x0 - q.bx1 - 0.27, 0.92, (ps.x0 + q.bx1 + 0.27) / 2, 0.46, S.wall + 0.004)));
       else (seg(S.x0, rc.x0), seg(rc.x1, S.x1));
     }
     // 東西兩端的山牆、屋頂
@@ -35703,6 +36112,9 @@ normal = normalize( vNormal );`,
       let g2 = Te(16777215, { map: rsRep(rsGraniteTex(), 3, 3) });
       G.add(rsQuad(g2, s.d - 2.6, H, x, H / 2, (S.back + S.wall) / 2, r));
       for (let f = 1; f < 3; f++) G.add(_e(0.16, 1.2, 2.5, gp, x + (x < 0 ? 0.08 : -0.08), f * fl + 0.6, cz));
+      // 3.13.0：一樓走廊盡頭是關著的雙開門（外面就是圍牆外，走不出去）
+      let e = x < 0 ? 1 : -1;
+      (G.add(_e(0.16, 2.9, 2.6, gp, x + e * 0.08, 1.45, cz)), G.add(rsQuad(Te(16777215, { map: rsEndDoorTex() }), 2.5, 2.84, x + e * 0.165, 1.42, cz, (e * Math.PI) / 2)));
     }
     G.add(Fe(_e(W + 0.8, 0.34, s.d + 0.8, gm, s.x, H + 0.03, s.z), 1.2, !0));
     for (let [w, d, x, z] of [[W + 0.8, 0.2, s.x, S.front + 0.3], [W + 0.8, 0.2, s.x, S.back - 0.3], [0.2, s.d + 0.8, S.x0 - 0.3, s.z], [0.2, s.d + 0.8, S.x1 + 0.3, s.z]]) G.add(Fe(_e(w, 0.75, d, gm, x, H + 0.55, z), 0.9));
@@ -35718,8 +36130,8 @@ normal = normalize( vNormal );`,
     let slab = (x0, x1, z0, z1, y, edge = !0) => {
       let w = x1 - x0,
         d = z1 - z0,
-        b = _e(w, 0.28, d, gm, (x0 + x1) / 2, y - 0.16, (z0 + z1) / 2);
-      (G.add(edge ? Fe(b, 0.8) : b), G.add(rsGroundPlane(rsTerraTex(), x0, x1, z0, z1, y, 2.4)));
+        b = _e(w, 0.294, d, gm, (x0 + x1) / 2, y - 0.153, (z0 + z1) / 2); // 3.13.0：樓板墊到地面底下，從樓下看不會有一條細縫
+      (G.add(edge ? Fe(b, 0.8) : b), G.add(rsGroundPlane(rsTerraTex(), x0, x1, z0, edge ? z1 - 0.06 : z1, y, 2.4)));
       let c = rsQuad(ceil, w, d, (x0 + x1) / 2, y - 0.305, (z0 + z1) / 2, 0, Math.PI / 2);
       G.add(c);
     };
@@ -35736,12 +36148,6 @@ normal = normalize( vNormal );`,
     }
     // 三樓天花板
     (G.add(rsQuad(ceil, W, 2.6, s.x, H - 0.15, cz, 0, Math.PI / 2)), G.add(rsQuad(ceil, rc.x1 - rc.x0, S.wall - rc.z0, (rc.x0 + rc.x1) / 2, H - 0.15, (S.wall + rc.z0) / 2, 0, Math.PI / 2)));
-    // 教室裡的地板、天花板：鏡頭從教室往外看的時候才看得到（不然會看到樓下的欄杆、屋頂的底面）
-    for (let f = 0; f < 3; f++)
-      for (let [a, b] of f ? [[S.x0, rc.x0], [rc.x1, S.x1]] : [[S.x0, ps.x0], [ps.x1, S.x1]]) {
-        G.add(rsGroundPlane(rsTerraTex(), a, b, S.back, S.wall, f * fl + (f ? 0 : 0.014), 2.4));
-        G.add(rsQuad(ceil, b - a, S.wall - S.back, (a + b) / 2, f === 2 ? H - 0.15 : (f + 1) * fl - 0.305, (S.wall + S.back) / 2, 0, Math.PI / 2));
-      }
     // 一樓走廊地板：比廣場高一點點的磨石子
     for (let [a, b] of [[S.x0, q.bx0 - 0.27], [q.xs - 0.02, S.x1]]) G.add(rsGroundPlane(rsTerraTex(), a, b, S.wall, S.front - 0.02, 0.014, 2.4));
     // 走廊欄杆：洗石子上緣＋直條（真的鏤空，看得到後面）
@@ -35751,7 +36157,7 @@ normal = normalize( vNormal );`,
         let y = f * fl,
           L = b - a,
           x = (a + b) / 2;
-        (G.add(Fe(_e(L, 0.26, 0.2, gm, x, y + 1.02, S.front - 0.12), 0.8)), G.add(_e(L, 0.24, 0.17, gm, x, y + 0.12, S.front - 0.12)), G.add(_e(L, 0.07, 0.3, gm, x, y + 1.17, S.front - 0.12)));
+        (G.add(Fe(_e(L, 0.26, 0.2, gm, x, y + 1.02, S.front - 0.12), 0.8)), G.add(_e(L, 0.31, 0.17, gm, x, y + 0.085, S.front - 0.12)), G.add(_e(L, 0.07, 0.3, gm, x, y + 1.17, S.front - 0.12)));
         for (let i = 0, n = Math.round(L / 0.21); i <= n; i++) bal.push([a + (i * L) / n, y + 0.565, S.front - 0.12]);
       }
     let bm = new ui(new Ze(0.085, 0.66, 0.13), gp, bal.length),
@@ -35783,6 +36189,7 @@ normal = normalize( vNormal );`,
     let ac = [],
       lamp = [],
       rk = [],
+      sgN = [],
       sg = { p: [], u: [], n: [], i: [] };
     for (let i = 0; i < 12; i++)
       for (let f = 0; f < 3; f++) {
@@ -35802,9 +36209,10 @@ normal = normalize( vNormal );`,
             v1 = 1 - (Math.floor(k / 4) * 56) / 512,
             z0 = S.wall + 0.06,
             z1 = z0 + 0.5;
+          sgN.push([x, y + 2.45, (z0 + z1) / 2]);
           for (let [d, za, zb] of [[1, z1, z0], [-1, z0, z1]]) {
             let c = sg.p.length / 3,
-              xx = x + d * 0.012;
+              xx = x + d * 0.019;
             (sg.p.push(xx, y + 2.34, za, xx, y + 2.34, zb, xx, y + 2.56, zb, xx, y + 2.56, za), sg.n.push(d, 0, 0, d, 0, 0, d, 0, 0, d, 0, 0));
             (sg.u.push(u0, v1 - 56 / 512, u0 + 0.25, v1 - 56 / 512, u0 + 0.25, v1, u0, v1), sg.i.push(c, c + 1, c + 2, c, c + 2, c + 3));
           }
@@ -35823,6 +36231,8 @@ normal = normalize( vNormal );`,
     (sgG.setAttribute("position", new ve(sg.p, 3)), sgG.setAttribute("normal", new ve(sg.n, 3)), sgG.setAttribute("uv", new ve(sg.u, 2)), sgG.setIndex(sg.i));
     let sgM = new ne(sgG, Te(16777215, { map: rsRoomTex() }));
     ((sgM.userData.noMerge = !0), G.add(sgM), RS_DYN.schIn.push(sgM));
+    let sgB = new ui(new Ze(0.022, 0.25, 0.53), Te(0x35604f), sgN.length);
+    (sgN.forEach(([x, y, z], i) => (M.makeTranslation(x, y, z), sgB.setMatrixAt(i, M))), (sgB.frustumCulled = !1), (sgB.userData.noOutline = !0), G.add(sgB), RS_DYN.schIn.push(sgB));
     let shoe = Te(16777215, { map: rsShoeTex() }),
       sg2 = new Ze(1.9, 0.72, 0.28),
       rim = new ui(sg2, [wood, wood, wood, wood, shoe, none], rk.length);
@@ -35908,7 +36318,7 @@ normal = normalize( vNormal );`,
         }
         // 底下的斜板
         let L = Math.hypot(q.n * q.tread, q.n * q.rise),
-          b = _e(L + 0.12, 0.14, ww, side, (q.xs + q.xe) / 2, yb + (q.n * q.rise) / 2 - 0.03, zc);
+          b = _e(L + 0.12, 0.14, ww + 0.03, side, (q.xs + q.xe) / 2, yb + (q.n * q.rise) / 2 - 0.03, zc);
         ((b.rotation.z = (j ? 1 : -1) * Math.atan2(q.rise, q.tread)), G.add(Fe(b, 0.6)));
       }
       // 中間平台
@@ -35916,7 +36326,7 @@ normal = normalize( vNormal );`,
         pz = (q.zi[0] + q.zo[1]) / 2,
         pd = q.zo[1] - q.zi[0],
         py = y0 + q.n * q.rise;
-      (G.add(Fe(_e(pw + 0.02, 0.2, pd, side, (q.xe + q.bx0) / 2, py - 0.11, pz), 0.6)), G.add(rsGroundPlane(rsTerraTex(), q.bx0, q.xe, q.zi[0], q.zo[1], py + 0.001, 2.4)));
+      (G.add(Fe(_e(pw + 0.02, 0.2, pd + 0.06, side, (q.xe + q.bx0) / 2, py - 0.11, pz), 0.6)), G.add(rsGroundPlane(rsTerraTex(), q.bx0, q.xe - 0.012, q.zi[0], q.zo[1], py + 0.002, 2.4)));
       // 扶手：外側（外面看得到）、兩段中間、平台邊
       (rsRailing(G, q.xs, q.zo[1] - 0.03, q.xe, q.zo[1] - 0.03, y0, y0 + 1.5, steel), rsRailing(G, q.xe, q.zo[1] - 0.03, q.bx0 + 0.02, q.zo[1] - 0.03, py, py, steel));
       (rsRailing(G, q.xs, q.zo[0] - 0.05, q.xe, q.zo[0] - 0.05, y0, y0 + 1.5, steel), rsRailing(G, q.xe, q.zi[1] + 0.05, q.xs, q.zi[1] + 0.05, y0 + 1.5, y0 + 3, steel));
@@ -35926,7 +36336,14 @@ normal = normalize( vNormal );`,
     // 三樓：外側那一段的上面是空的，用欄杆圍起來
     rsRailing(G, q.xs, q.zo[0] - 0.02, q.xs, q.zo[1] - 0.03, 6, 6, steel, 1.05);
     // 平台東側的牆（柱子旁）、樓梯標示
-    for (let f = 0; f < 3; f++) G.add(rsQuad(white, 2.5, 2.84, q.bx0 - 0.02, f * 3 + 1.42, S.front - 1.32, Math.PI / 2));
+    // 3.13.0：改成有厚度的牆（原本只有一面，從走廊那一側看會直接看穿；又和柱子的面重疊，會閃）
+    let ez = [S.wall - 0.02, S.front - 0.52],
+      ew = ez[1] - ez[0],
+      dd = [Te(0x3c5450), Te(0xcfd3cd)];
+    for (let f = 0; f < 3; f++) {
+      G.add(_e(0.12, 2.86, ew, white, q.bx0 - 0.09, f * 3 + 1.42, (ez[0] + ez[1]) / 2));
+      G.add(rsQuad(dd[f ? 1 : 0], ew, 0.92, q.bx0 - 0.155, f * 3 + 0.46, (ez[0] + ez[1]) / 2, -Math.PI / 2));
+    }
     // 一樓樓梯下面封起來
     let low = Te(0xdedcd3);
     G.add(_e(0.12, 1.3, q.zo[1] - q.zi[0], low, q.xe + 0.06, 0.65, (q.zi[0] + q.zo[1]) / 2));
@@ -36147,7 +36564,7 @@ normal = normalize( vNormal );`,
         w.scene.traverse((o) => {
           if (!o.isSprite || !o.visible) return;
           let q = o.getWorldPosition(plV(0, 0, 0));
-          Math.hypot(q.x - cx0, q.z - cz0) < 15 && (this.hidLabels.push(o), (o.visible = !1));
+          (Math.hypot(q.x - cx0, q.z - cz0) < 15 || (w.labels || []).includes(o)) && (this.hidLabels.push(o), (o.visible = !1)); // 3.13.0：玩的時候所有場地名稱牌都先收起來
         });
       }
     }
@@ -36166,7 +36583,7 @@ normal = normalize( vNormal );`,
       this.cam(q, c, dt, snap);
     }
     /* 畫面拖曳：單指（滑鼠左右鍵都可以）滑動轉視角、兩指捏合或滾輪拉近拉遠
-       onHold(down)：按住不動 0.12 秒以上算「按住」（投籃蓄力、盪鞦韆用力）；一開始就滑動則是轉視角 */
+       onHold(down)：按住不動 0.12 秒以上算「按住」（投籃蓄力）；一開始就滑動則是轉視角 */
     look(L, onHold) {
       let P = new Map(),
         st = null,
@@ -36243,6 +36660,7 @@ normal = normalize( vNormal );`,
       return (0.082 * this.rig.H) / 1.55 - 0.02;
     }
     dispose() {
+      this.w.nearHold = !1;
       this.hidLabels.forEach((o) => (o.visible = !0));
       (window.removeEventListener("keydown", this.kd), window.removeEventListener("keyup", this.ku));
       this.w.camera.fov !== vn.fov && ((this.w.camera.fov = vn.fov), this.w.camera.updateProjectionMatrix());
@@ -36344,7 +36762,7 @@ normal = normalize( vNormal );`,
     }
     press(hands) {
       if (this.phase === "climb") ((this.auto = !this.auto), this.btns());
-      else if (this.phase === "ready") ((this.hands = !!hands), (this.phase = "sit"), (this.t = 0), this.kit.fade(0.3), this.btns());
+      else if (this.phase === "ready") (this.sat || ((this.sat = !0), (this.satT = 0)), (this.kit.armFn = null), (this.hands = !!hands), (this.phase = "sit"), (this.t = 0), this.kit.fade(0.3), this.btns());
       else if (this.phase === "done") this.startClimb(this.pl.position.clone(), !0);
     }
     onKey(e, down) {
@@ -36404,37 +36822,60 @@ normal = normalize( vNormal );`,
             if (t > 0.74) return null;
             return { g: plV(q.x + sx * 0.39, y, z), f: this.dir(0, -0.25, 0.97), n: [0, -1, 0], r: 0.02, p: [kk ? 1 : -1, -0.2, -0.7], curl: 0.55 };
           }
-        : null;
+        : this.cum[this.cum.length - 1] - this.d < 0.9
+          ? () => ({ a: [-0.14, 0.08, 0.28], e: 0.24, tw: 0.12, h: [0.05, 0, -0.04], curl: [0.25, 0.4, 0.25] }) // 快走到滑梯口：手收在身體旁邊，不會往前擺到造型板裡
+          : null;
       kit.walk(dt, Math.abs(this.v) > 0.12, 1, { dist, speed: Math.abs(this.v), calm: !0, slope: S ? 0.6 : 0, ground: S ? (x, z) => { let y = this.stairAt(x, z); return y === null ? q.y : y; } : void 0 });
       dist > 0 && ((this.stp = (this.stp || 0) + dist), this.stp > 0.42 && ((this.stp = 0), Ri.step()));
       this.d >= this.cum[this.cum.length - 1] - 1e-4 && this.atTop();
     }
     atTop() {
-      ((this.pl.visible = !0), (this.kit.armFn = null));
+      this.pl.visible = !0; // 手先維持收在旁邊，坐下時才放開
       let t = this.curve.getTangentAt(0.02);
       ((this.phase = "ready"), (this.s = 0), (this.v = 0), (this.yawT = Math.atan2(t.x, t.z)), (this.t = 0), (this.slp = 0));
       this.btns();
       if (this.reduceGo) this.press();
     }
-    // 坐著溜的姿勢：root 在滑面上，身體往後靠
+    // 滑道上離起點 s 公尺的位置；超過滑道尾端就是地面
+    trackAt(s) {
+      if (s <= this.len) return this.curve.getPointAt(Math.max(0, s / this.len));
+      let e = this.curve.getPointAt(1),
+        q = s - this.len;
+      return plV(e.x + this.sd.x * q, Math.max(0.015, e.y * (1 - q / 0.3)), e.z + this.sd.z * q);
+    }
+    // 坐著溜的姿勢：root 在滑面上，身體往後靠。v3.13.0：兩腳順著滑道的弧度放（以前腿是直的，會插進滑道和地面）
     ride(dt, p, yaw, pitch, hands, lie, wait) {
       let k = this.rig.H / 1.55,
-        w = Math.sin(this.t * 7) * 0.03;
+        g = this.rig.gaitGeo,
+        w = Math.sin(this.t * 7) * 0.03,
+        leg = (i) => {
+          let q = this.trackAt((this.phase === "slide" ? this.s : 0) + (g.hipY - g.ankleH) * (0.95 - i * 0.025) + w * 0.3),
+            sg = (i ? -1 : 1) * 0.088 * k,
+            // 坐下來時腳先抬高再伸出去，才不會掃過洞口下緣的板子
+            up = this.satT < 0.5 ? (this.which === "tube" ? 0.19 : 0.04) * Math.sin(Math.PI * (this.satT / 0.5)) : 0;
+          return { w: plV(q.x - Math.cos(yaw) * sg, q.y + (this.phase === "slide" ? this.lift(this.s) : this.lift(0)) * 0.7 + 0.062 * k + up, q.z + Math.sin(yaw) * sg), fr: -0.12, pole: [(i ? 1 : -1) * 0.1, 0.6, 0.5] };
+        };
       ((this.pl.position.copy(p)), this.pl.rotation.set(pitch, yaw, 0), this.pl.updateMatrixWorld(!0));
-      let hipZ = lie ? -0.05 : -0.02,
-        back = lie ? -1.02 : wait ? -0.08 : -0.24,
+      lie = +lie || 0;
+      let hipZ = -0.02 - 0.03 * lie,
+        back = (wait ? -0.08 : -0.24) * (1 - lie) - 1.02 * lie;
+      // 管子：先坐直，身體進到管口才慢慢往後躺（以前一坐下就躺，頭會穿過後面的木板）
+      lie > 0.4 !== !!this.lying && ((this.lying = lie > 0.4), this.kit.fade(0.25));
+      let arm0 = lie > 0.4,
         arm = (i) => {
           let s = i ? 1 : -1;
-          if (lie) return { t: [s * 0.09 * k, this.rig.waistY + 0.14 * k, 0.16 * k], p: [s, -0.3, -0.2], f: [-s * 0.75, 0.55, 0.1], n: [-s * 0.1, -0.2, -1], curl: 0.3 };
+          if (arm0) return { t: [s * 0.09 * k, this.rig.waistY + 0.14 * k, 0.16 * k], p: [s, -0.3, -0.2], f: [-s * 0.75, 0.55, 0.1], n: [-s * 0.1, -0.2, -1], curl: 0.3 };
           if (hands) return { t: [s * (0.3 + w) * k, this.rig.shY + 0.34 * k, 0.1 * k], p: [s, 0, -0.4], f: [s * 0.25, 1, 0.1], n: [-s * 0.3, 0, 1], curl: 0.12 };
-          return { t: [s * 0.24 * k, this.rig.crotchY + 0.1 * k, 0.1 * k], p: [s, 0.1, -0.8], f: [s * 0.15, -0.3, 0.95], n: [-s * 0.2, -1, -0.1], curl: 0.35 };
+          let nr = this.which === "dbl"; // 拱門比較窄，手臂收進來
+          return { t: [s * (nr ? 0.19 : 0.24) * k, this.rig.crotchY + 0.1 * k, 0.1 * k], p: [s * (nr ? 0.12 : 1), 0.1, -0.8], f: [s * 0.15, -0.3, 0.95], n: [-s * 0.2, -1, -0.1], curl: 0.35 };
         };
       this.kit.play(dt, {
-        hip: [0, this.seatH, hipZ],
+        // 坐下來：腳先伸過洞口，身體再往下坐（以前身體先掉下去，腳會掃過洞口下緣）
+        hip: [0, this.seatH + (this.satT < 0.5 ? (g.hipY - this.seatH) * (1 - plSm(0.08, 0.46, this.satT)) : 0), hipZ],
         rot: [back, 0, 0],
-        spine: [lie ? 0.1 : hands ? 0.02 : 0.1, 0, 0],
-        head: [lie ? 0.35 : 0.1, wait ? 0.45 * Math.sin(this.t * 0.8) * plSm(0.8, 1.6, this.t) : 0, 0],
-        legs: [{ h: Math.PI / 2 + back - 0.06, k: 0.16 + w, o: 0.07, f: -0.1 }, { h: Math.PI / 2 + back + 0.02, k: 0.22 - w, o: 0.07, f: -0.1 }],
+        spine: [hands ? 0.02 : 0.1, 0, 0],
+        head: [0.1 + 0.25 * lie, wait ? 0.45 * Math.sin(this.t * 0.8) * plSm(0.8, 1.6, this.t) : 0, 0],
+        legs: [leg(0), leg(1)],
         arms: [arm(0), arm(1)],
         eye: wait ? null : hands ? "happy" : "wide",
         mouth: wait ? "smile" : hands ? "laugh" : "open",
@@ -36443,7 +36884,7 @@ normal = normalize( vNormal );`,
     // 進出管子：鏡頭換到眼睛的位置，近的東西也要畫得到；畫面四周暗一點
     inside(on) {
       let cam = this.w.camera;
-      (this.near0 = this.near0 || cam.near), (cam.near = on ? 0.05 : this.near0), (cam.fov = on ? 78 : vn.fov), cam.updateProjectionMatrix();
+      (this.w.nearHold = on), (cam.near = on ? 0.05 : 0.15), (cam.fov = on ? 78 : vn.fov), cam.updateProjectionMatrix();
       this.vig && this.vig.classList.toggle("on", on);
       // 從自己的眼睛看：上半身先收起來才不會擋住，只看得到自己的腳
       this.rig.B.spine.scale.setScalar(on ? 1e-4 : 1);
@@ -36453,13 +36894,13 @@ normal = normalize( vNormal );`,
       this.s >= this.len && ((this.phase = "stand"), (this.t = 0), (this.stood = !1), this.kit.fade(0.2), this.runs++, Ri.soft(), this.btns());
     }
     update(dt) {
-      this.t += dt;
+      ((this.t += dt), (this.satT = (this.satT === void 0 ? 9 : this.satT) + dt));
       let c = this.curve,
         blob = this.rig.blob,
         W = this.w;
       blob && (blob.visible = this.pl.position.y < 0.08 && this.phase !== "slide");
       let tb = this.which === "tube",
-        lift = (s) => (tb && s < this.hideFrom ? 0.14 : 0),
+        lift = (this.lift = (s) => (tb && s < this.hideFrom ? 0.14 : 0)),
         camP = this.camClimb,
         look = null,
         fov = vn.fov;
@@ -36481,17 +36922,17 @@ normal = normalize( vNormal );`,
         // 轉過身來，在滑梯口坐下
         if (this.t < 0.3) (this.pl.position.copy(p), this.pl.rotation.set(0, this.yaw, 0), this.kit.walk(dt, !1, 1, { calm: !0 }));
         else {
-          this.sat || ((this.sat = !0), this.kit.fade(0.45));
-          this.ride(dt, plV(p.x, p.y + lift(0), p.z), this.yaw, 0, !1, !1, !0);
+          this.sat || ((this.sat = !0), (this.satT = 0), (this.kit.armFn = null), this.kit.fade(0.45));
+          this.ride(dt, plV(p.x, p.y + lift(0) * plSm(0, 0.3, this.satT), p.z), this.yaw, 0, !1, !1, !0);
         }
         ((camP = this.camTop), (look = p.clone().add(plV(0, 0.65, 0))));
         // 往下走
         if (this.keys.ArrowDown || this.keys.s || this.keys.S) ((this.phase = "climb"), (this.auto = !1), (this.d -= 0.02), this.kit.fade(0.35), this.btns());
       } else if (this.phase === "sit") {
         let p = c.getPointAt(0);
-        ((this.yaw = this.yawT), this.ride(dt, plV(p.x, p.y + lift(0), p.z), this.yaw, 0, this.hands, !1));
+        ((this.yaw = this.yawT), this.ride(dt, plV(p.x, p.y + lift(0) * plSm(0, 0.3, this.satT), p.z), this.yaw, 0, this.hands, !1));
         ((camP = this.camTop), (look = p.clone().add(plV(0, 0.6, 0))));
-        this.t > 0.45 && ((this.phase = "slide"), (this.v = 1.0), plSfx.whoosh(1), this.btns());
+        this.t > 0.45 && this.satT > 0.5 && ((this.phase = "slide"), (this.v = 1.0), plSfx.whoosh(1), this.btns());
       } else if (this.phase === "slide") {
         let u = Math.min(0.999, this.s / this.len),
           tg = c.getTangentAt(u);
@@ -36503,7 +36944,7 @@ normal = normalize( vNormal );`,
         // 朝滑下去的方向傾斜（root 繞 x 軸：正值＝往前低）
         let slope = Math.max(-0.1, Math.atan2(-tg.y, hz)) * (tb ? 1 : 0.92);
         this.slp = (this.slp || 0) + (slope - (this.slp || 0)) * Math.min(1, dt * 12);
-        this.ride(dt, plV(p.x, p.y + lift(this.s), p.z), this.yaw, this.slp, this.hands && !tb, tb);
+        this.ride(dt, plV(p.x, p.y + lift(this.s), p.z), this.yaw, this.slp, this.hands && !tb, tb ? plSm(0.06, 0.42, this.s) : 0);
         ((camP = this.camSlide), (look = p.clone().add(plV(0, 0.55, 0))), (fov = vn.fov + (W.reduced ? 0 : 9 * plSm(1.5, 4.6, this.v))));
         if (tb) {
           let inn = this.s >= this.hideFrom && this.s < this.showFrom;
@@ -36565,10 +37006,10 @@ normal = normalize( vNormal );`,
     }
   }
 
-  // ---------- 盪鞦韆：往前盪的時候按住用力，往後的時候放開 ----------
+  // ---------- 盪鞦韆：按住畫面往後拖、放開就盪出去；盪的時候再拖一次會更高（3.13.0 改回拖曳） ----------
   class PlSwing extends PlBase {
     constructor(w, tg, app) {
-      (super(w, tg, app), (this.title = "盪鞦韆"), (this.th = 0), (this.om = 0), (this.maxA = 0), (this.hold = !1), (this.ex = 0), (this.view = 0), (this.n = 0));
+      (super(w, tg, app), (this.title = "盪鞦韆"), (this.th = 0), (this.om = 0), (this.maxA = 0), (this.ex = 0), (this.view = 0), (this.n = 0));
       // 用最西邊的座位：斜側面鏡頭不會被旋轉塔、大樹和其他座位擋住
       let S = RS_DYN.swings,
         s = S[0];
@@ -36584,26 +37025,59 @@ normal = normalize( vNormal );`,
     }
     ui(u) {
       ((this.u = u), (this.stat = T("div", { class: "play-stat" }, "擺動角度 0°")), u.root.append(this.stat));
-      this.big = this.holdBtn("play-big", "play-pump", "<b>用力</b><small>按住</small>", "用力盪：往前盪時按住，往後盪時放開", (d) => this.pump(d));
-      u.root.append(this.big);
-      ((this.pushB = this.btn("play-push", "推我一下", () => this.push())), (this.vb = this.btn("play-view", "換視角", () => ((this.view = (this.view + 1) % 3), (this.uy = this.up = 0), (this.uz = 1)))));
-      u.bottom.append(T("div", { class: "play-acts" }, this.pushB, this.vb));
-      this.look(u.layer);
-      this.app.playTip(matchMedia("(pointer: coarse)").matches ? "往前盪的時候按住「用力」，往後盪的時候放開，會越盪越高" : "往前盪的時候按住「用力」（或空白鍵），往後盪的時候放開，會越盪越高");
+      // 3.13.0：改回拖曳（老師 12/24）：按住往後拉，放開就盪出去；拉越長越用力。盪的時候再拖一次可以加力
+      ((this.meter = T("div", { class: "play-meter" }, T("i"))), u.root.append(this.meter));
+      ((this.vb = this.btn("play-view", "換視角", () => ((this.view = (this.view + 1) % 3), (this.uz = 1)))), u.bottom.append(T("div", { class: "play-acts" }, this.vb)));
+      let L = u.layer,
+        P = new Map(),
+        pinch = 0,
+        end = (e) => {
+          P.delete(e.pointerId);
+          if (!this.drag || this.drag.id !== e.pointerId) return;
+          let p = this.drag.p;
+          ((this.drag = null), this.meter.classList.remove("on"));
+          e.type === "pointerup" && this.push(p);
+        };
+      L.oncontextmenu = (e) => e.preventDefault();
+      L.onwheel = (e) => (e.preventDefault(), (this.uz = Math.max(0.5, Math.min(1.8, this.uz * Math.pow(1.0015, e.deltaY)))));
+      L.onpointerdown = (e) => {
+        (P.set(e.pointerId, { x: e.clientX, y: e.clientY }), L.setPointerCapture && L.setPointerCapture(e.pointerId));
+        if (P.size > 1) return ((this.drag = null), (pinch = 0), void this.meter.classList.remove("on")); // 兩指：拉近拉遠
+        this.drag = { id: e.pointerId, x: e.clientX, y: e.clientY, p: 0, rest: this.still() };
+        this.meter.classList.add("on");
+      };
+      L.onpointermove = (e) => {
+        let q = P.get(e.pointerId);
+        if (!q) return;
+        ((q.x = e.clientX), (q.y = e.clientY));
+        if (P.size > 1) {
+          let a = [...P.values()],
+            d = Math.hypot(a[0].x - a[1].x, a[0].y - a[1].y);
+          (pinch && d > 10 && (this.uz = Math.max(0.5, Math.min(1.8, (this.uz * pinch) / d))), (pinch = d));
+          return;
+        }
+        if (!this.drag) return;
+        let d = Math.hypot(e.clientX - this.drag.x, e.clientY - this.drag.y);
+        this.drag.p = Math.min(1, d / (Math.min(this.w.w, this.w.h) * 0.42));
+        this.meter.firstChild.style.height = Math.round(this.drag.p * 100) + "%";
+      };
+      L.onpointerup = L.onpointercancel = end;
+      this.app.playTip("在畫面上按住往後拖，放開就會盪出去；拖越長盪越高");
     }
-    pump(d) {
-      if (d && !this.hold && Math.abs(this.om) < 0.25 && Math.abs(this.th) < 0.12) ((this.om = 0.45), plSfx.whoosh(0.4)); // 從靜止：腳蹬一下
-      this.hold = d;
+    still() {
+      return Math.abs(this.om) < 0.35 && Math.abs(this.th) < 0.2;
     }
-    // 不會抓時間的時候，可以請人推一下
-    push() {
-      if (this.pushT > 0) return;
-      let room = Math.max(0, 1 - this.maxA / 0.9);
-      ((this.pushT = 0.9), (this.om += (this.om >= -0.05 ? 1 : -1) * 0.6 * Math.min(1, room * 2.5)), Ri.soft());
+    // 放開：靜止時從拉到的位置盪出去；已經在盪就順著方向再加一把力
+    push(p) {
+      if (p < 0.04) return;
+      let room = Math.max(0, 1 - this.maxA / 0.95);
+      this.pulled ? (this.om = 0.9 * p) : this.still() ? (this.om += 1.75 * p) : (this.om += Math.sign(this.om || 1) * 1.5 * p * Math.min(1, room * 2.4));
+      ((this.pulled = !1), (this.kick = 0.9), plSfx.whoosh(0.3 + 0.6 * p), Ri.soft());
+      this.app.playTip(p > 0.66 ? "好用力！" : p > 0.3 ? "盪起來了！再拖一次會更高" : "輕輕的盪，拖長一點會更高");
     }
     onKey(e, down) {
       if (e.key !== " " && e.key !== "ArrowUp" && e.key !== "w") return;
-      (e.preventDefault(), e.repeat || (this.pump(down), this.big && this.big.classList.toggle("on", down)));
+      (e.preventDefault(), down && !e.repeat && this.push(0.5));
     }
     shot(dt, snap) {
       let s = this.s,
@@ -36613,18 +37087,24 @@ normal = normalize( vNormal );`,
       else this.camAt(plV(s.x + 2.9, 1.6, s.z - 4.9), seat.clone().lerp(plV(s.x, 1.3, s.z - 0.2), 0.72), dt, snap); // 側前方：避開鞦韆架的柱子
     }
     update(dt) {
-      ((this.t += dt), (this.pushT = Math.max(0, (this.pushT || 0) - dt)));
+      ((this.t += dt), (this.kick = Math.max(0, (this.kick || 0) - dt)));
       let n = 4,
         om0 = this.om,
-        lim = 1.02;
-      for (let i = 0; i < n; i++) {
-        let h = dt / n,
-          f = Math.min(1, Math.abs(this.om) / 1.1),
-          room = Math.max(0, 1 - this.maxA / 0.9); // 最高大約 50 度，再高就推不上去了
-        // 用力的時機對了才會加速；一直按著不放、或反過來按，會慢慢變小
-        let drive = this.hold ? (this.om > 0 ? 0.58 : -0.45) : 0;
-        ((this.om += (-(9.8 / this.L) * Math.sin(this.th) - 0.06 * this.om + Math.sign(this.om) * drive * f * (drive > 0 ? Math.min(1, room * 2.2) : 1)) * h), (this.th += this.om * h));
-        Math.abs(this.th) > lim && ((this.th = Math.sign(this.th) * lim), (this.om *= -0.05));
+        lim = 1.02,
+        dg = this.drag;
+      if (dg && dg.rest && dg.p > 0.03) {
+        // 往後拉：鞦韆跟著手指往後，看得到拉了多少
+        let to = -0.8 * dg.p,
+          th0 = this.th;
+        ((this.pulled = !0), (this.th += (to - this.th) * Math.min(1, dt * 9)), (this.om = 0), (this.maxA = Math.abs(this.th)), (om0 = 0));
+        this.pullV = (this.th - th0) / Math.max(dt, 1e-3);
+      } else {
+        dg || (this.pulled = !1);
+        for (let i = 0; i < n; i++) {
+          let h = dt / n;
+          ((this.om += (-(9.8 / this.L) * Math.sin(this.th) - 0.075 * this.om) * h), (this.th += this.om * h));
+          Math.abs(this.th) > lim && ((this.th = Math.sign(this.th) * lim), (this.om *= -0.05));
+        }
       }
       // 盪到最前面、最後面
       if (om0 > 0 && this.om <= 0) ((this.n += this.maxA > 0.12 ? 1 : 0), (this.last = Math.abs(this.th)), this.maxA > 0.5 && plSfx.creak());
@@ -36632,16 +37112,13 @@ normal = normalize( vNormal );`,
       this.s.pivot.rotation.x = this.th;
       this.s.pivot.updateMatrixWorld(!0);
       let a = Math.abs(this.th);
-      this.maxA = Math.max(a, this.maxA * Math.exp(-dt * 0.35));
+      this.maxA = Math.max(a, this.maxA * Math.exp(-dt * 0.3));
       let deg = Math.round((this.maxA * 180) / Math.PI);
       this.stat.textContent = `擺動角度 ${deg}°${this.n > 1 ? `　盪了 ${this.n} 下` : ""}`;
-      // 提示時機：往前盪的時候按鈕亮起來
-      let fwd = this.om > 0.05;
-      this.big && (this.big.classList.toggle("cue", fwd && !this.hold && this.maxA > 0.05), (this.big.lastChild.textContent = this.maxA < 0.06 ? "按一下開始" : fwd ? "按住" : "放開"));
       // 姿勢：用力＝身體後仰、腿往前伸；放開＝身體回來、小腿收起來
       // 盪到最前面時身體會自己回正一點，不會一直往後躺
       let mid = Math.min(1, Math.abs(this.om) / 0.9);
-      this.ex += ((this.hold ? 0.35 + 0.65 * mid : this.maxA > 0.1 && this.om > 0 ? 0.3 : 0) - this.ex) * Math.min(1, dt * 7);
+      this.ex += ((this.om > 0.05 && this.maxA > 0.1 ? 0.35 + 0.6 * mid : 0) - this.ex) * Math.min(1, dt * 7);
       this.pose(dt, this.ex);
       if (Math.abs(this.maxA - this.fanA) > 0.03) this.drawFan();
       this.shot(dt);
@@ -36653,7 +37130,7 @@ normal = normalize( vNormal );`,
         gy = -this.L + (0.7 - 0.05 * x) * k,
         arm = (i) => {
           let s = i ? 1 : -1; // 人物轉了 180 度：左手在世界 −x 側
-          return { g: P.localToWorld(plV(-s * 0.25, gy, 0)), f: this.dir(-s * 0.72, 0.12, 0.68), n: this.dir(-s * 0.55, 0, -0.85), r: 0.018, p: [s * 0.9, -0.75, -0.3], curl: 0.92 };
+          return { g: P.localToWorld(plV(-s * 0.25, gy, 0)), f: this.dir(-s * 0.72, 0.12, 0.68), n: this.dir(-s * 0.55, 0, -0.85), r: 0.018, p: [s * 0.3, -0.55, -0.85], curl: 0.92 }; // 3.13.0：手肘往後彎，上臂在鍊子內側，不會和鍊子疊在一起
         },
         kn = (1 - x) * (0.95 + 0.55 * plSm(0.1, -0.5, this.om)) + 0.12 * x;
       this.kit.play(dt, {
@@ -37191,6 +37668,17 @@ normal = normalize( vNormal );`,
   }
 
   // ---------- 涼亭：坐下休息——深呼吸、喝水、伸展、看風景 ----------
+  /* 坐在椅子（或臺階）上的一條腿：膝蓋和髖部差不多高，小腿自然垂下；floor＝地面相對於椅面的高度 */
+  function plSeatLeg(rg, pl, s, floor, fwd, hipY) {
+    let g = rg.gaitGeo,
+      k = rg.H / 1.55,
+      L1 = rg.shins[0].position.length(),
+      L2 = rg.feet[0].position.length(),
+      y = Math.max(floor + g.ankleH, hipY - L2 * 0.985),
+      drop = hipY + 0.012 * k - y,
+      z = L1 * 0.985 - 0.03 + Math.sqrt(Math.max(0, L2 * L2 - drop * drop)) * 0.55 + fwd * (y > floor + g.ankleH + 0.01 ? 0.4 : 1);
+    return { w: pl.localToWorld(plV(s * 0.1 * k, y, z)), p: y > floor + g.ankleH + 0.02 ? 0.22 : 0, pole: [s * 0.08, 1, 0.55] };
+  }
   class PlGazebo extends PlBase {
     constructor(w, tg, app) {
       (super(w, tg, app), (this.title = "涼亭休息"), (this.act = "breath"), (this.at = 0), (this.side = 1));
@@ -37240,7 +37728,8 @@ normal = normalize( vNormal );`,
         },
         ank = (i) => {
           let s = i ? 1 : -1;
-          return { w: this.pl.localToWorld(plV(s * 0.105 * k, gt.gazebo.deckH + rg.gaitGeo.ankleH - this.sy, (i ? 0.36 : 0.42) * k)), p: 0, pole: [s * 0.12, 0.6, 1] };
+          // 3.13.0：大腿平放在椅面上；個子小、腳踩不到地的就懸空，不會插進椅子
+          return plSeatLeg(rg, this.pl, s, gt.gazebo.deckH - this.sy, i ? 0 : 0.04 * k, this.seatH);
         },
         P = { hip: [0, this.seatH, -0.03], rot: [0, 0, 0], spine: [0.03, 0, 0], head: [0, 0, 0], legs: [ank(0), ank(1)], arms: [lap(0), lap(1)], mouth: "smile", eye: null };
       if (this.act === "breath") {
@@ -37979,7 +38468,9 @@ function CharKit(T) {
   }
 
   // ---------- v3.12.0 造型風格：身高不變，頭略放大、五官放大有神（學生／成人各一組） ----------
-  const AV_STYLE = { headKid: 1.16, headAdult: 1.07, eyeW: 1.44, eyeHAdd: 0.0152, brow: 1.45, mouth: 1.2 };
+  const AV_STYLE = { headKid: 1.22, headAdult: 1.09, eyeW: 1.27, eyeHAdd: 0.0208, brow: 1.5, mouth: 1.0 };
+  // 五官高度（單位球的 y；3.12.1 往下移，臉頰不再空一大片）
+  const FY = { eye: -0.12, nose: -0.325, mouth: -0.565 };
   // ---------- 校服配色（沿用遊戲中的北屯國小運動服） ----------
   const UNI = { shirt: 0xf5f0c8, green: 0x23894a, stripe: 0xf7f7f7, sock: 0x2a2b30 };
   const lin = (h) => hex(h).map((v) => (v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
@@ -37996,29 +38487,31 @@ function CharKit(T) {
       const front = Math.max(0, z),
         low = smooth(0.0, -1.0, y),
         x0 = x,
-        y0 = y;
-      // 臉頰：前下方往兩側鼓
-      const cheek = hp.cheek * gauss(y + 0.34, 0.34) * (0.45 + 0.55 * front);
-      // 下顎往中間收
-      const jaw = hp.jaw * Math.pow(low, 1.35) * (0.6 + 0.4 * front),
-        temple = 0.03 * gauss(y - 0.12, 0.26) * smooth(0.55, 0.9, Math.abs(x));
-      const sx = 1 + cheek - jaw - temple;
+        y0 = y,
+        rnd = hp.round === undefined ? 0.085 : hp.round;
+      // 臉頰飽滿、下顎圓圓地收到下巴（不是倒三角）
+      const cheek = hp.cheek * 0.42 * gauss(y + 0.4, 0.3) * (0.4 + 0.6 * front),
+        full = rnd * gauss(y + 0.62, 0.3) * (0.3 + 0.7 * front),
+        jaw = hp.jaw * 0.5 * Math.pow(low, 2.1) * (0.6 + 0.4 * front),
+        temple = 0.025 * gauss(y - 0.1, 0.26) * smooth(0.55, 0.9, Math.abs(x));
+      const sx = 1 + cheek + full - jaw - temple;
       // 前臉較平、後腦較飽滿
-      const sz = z > 0 ? 0.94 + 0.06 * smooth(0.3, 1, y) : 1.04;
+      const sz = z > 0 ? 0.93 + 0.07 * smooth(0.3, 1, y) : 1.05;
       x *= sx;
       z *= sz;
       // 額頭往前一點
-      z += 0.05 * front * smooth(0.1, 0.6, y) * (1 - smooth(0.6, 1, y));
+      z += 0.055 * front * smooth(0.05, 0.55, y) * (1 - smooth(0.6, 1, y));
+      // 下半臉往前：側面看得到下巴和下顎線
+      z += (0.13 + hp.chinF * 0.5) * front * gauss(y0 + 0.74, 0.27);
       // 眼窩：眼睛高度微微往內
-      z -= 0.03 * gauss(y0 - 0.02, 0.2) * gauss(Math.abs(x0) - 0.4, 0.24) * front;
-      // 鼻子：鼻樑淺、鼻頭圓
-      z += ns * gauss(x0, 0.085) * smooth(0.5, 0.85, d.z) * (0.085 * gauss(y0 + 0.235, 0.075) + 0.022 * gauss(y0 + 0.08, 0.13));
+      z -= 0.018 * gauss(y0 - FY.eye, 0.2) * gauss(Math.abs(x0) - 0.4, 0.24) * front;
+      // 鼻子：小小的圓鼻頭
+      z += ns * gauss(x0, 0.075) * smooth(0.5, 0.85, d.z) * (0.07 * gauss(y0 - FY.nose, 0.07) + 0.014 * gauss(y0 - FY.nose - 0.13, 0.11));
       // 嘴唇一點點的厚度
-      z += 0.012 * gauss(x0, 0.16) * gauss(y0 + 0.47, 0.07) * smooth(0.5, 0.8, d.z);
-      // 下巴：前下方往前、往下；後下方（枕骨下）往上收，接脖子
-      y -= 0.1 * front * low;
-      z += hp.chinF * front * Math.pow(low, 2);
-      y += 0.18 * Math.max(0, -z) * low;
+      z += 0.01 * gauss(x0, 0.16) * gauss(y0 - FY.mouth, 0.07) * smooth(0.5, 0.8, d.z);
+      // 下巴底：前面平一點，後下方（枕骨下）往上收，接脖子
+      y -= 0.03 * front * low;
+      y += 0.2 * Math.max(0, -z) * low;
       return V((x * hp.w) / 2, (y * hp.h) / 2, (z * hp.d) / 2);
     };
   }
@@ -38174,14 +38667,14 @@ function CharKit(T) {
     gr.addColorStop(0.45, css(shadeHex(F.iris, 0.85)));
     gr.addColorStop(1, css(F.irisHi));
     g.beginPath();
-    g.ellipse(ix, iy, r * 0.93, r, 0, 0, 7);
+    g.ellipse(ix, iy, r * F.irisX, r, 0, 0, 7);
     g.fillStyle = gr;
     g.fill();
-    g.lineWidth = r * 0.16;
+    g.lineWidth = r * 0.13;
     g.strokeStyle = css(shadeHex(F.iris, 0.34));
     g.stroke();
     g.beginPath();
-    g.ellipse(ix, iy, r * 0.44, r * 0.5, 0, 0, 7);
+    g.ellipse(ix, iy - r * 0.06, r * 0.4, r * 0.52, 0, 0, 7);
     g.fillStyle = "#130d0b";
     g.fill();
     gr = g.createRadialGradient(ix, iy + r * 0.62, 0, ix, iy + r * 0.62, r * 0.6);
@@ -38191,17 +38684,17 @@ function CharKit(T) {
     g.fillRect(ix - r, iy, r * 2, r);
     // 上眼皮落在眼球上的影子
     gr = g.createLinearGradient(0, cy - h * 0.62 * Math.min(1, open), 0, cy - h * 0.62 * Math.min(1, open) + h * 0.42);
-    gr.addColorStop(0, "rgba(70,52,66,0.52)");
+    gr.addColorStop(0, "rgba(70,52,66,0.4)");
     gr.addColorStop(1, "rgba(70,52,66,0)");
     g.fillStyle = gr;
     g.fillRect(cx - w, cy - h, w * 2, h * 2);
     g.fillStyle = "#ffffff";
     g.beginPath();
-    g.ellipse(ix + r * 0.34, iy - r * 0.36, r * 0.27, r * 0.31, 0.3, 0, 7);
+    g.ellipse(ix - r * 0.3, iy - r * 0.4, r * 0.25, r * 0.31, 0.25, 0, 7);
     g.fill();
     g.globalAlpha = 0.85;
     g.beginPath();
-    g.ellipse(ix - r * 0.36, iy + r * 0.4, r * 0.13, r * 0.13, 0, 0, 7);
+    g.ellipse(ix + r * 0.32, iy + r * 0.42, r * 0.15, r * 0.17, 0, 0, 7);
     g.fill();
     g.globalAlpha = 1;
     g.restore();
@@ -38289,10 +38782,10 @@ function CharKit(T) {
       } else {
         const ww = st === "flat" ? w * 0.66 : w;
         g.moveTo(cx - ww / 2, cy - 7 * k);
-        g.quadraticCurveTo(cx, cy + 15 * k, cx + ww / 2, cy - 7 * k);
+        g.quadraticCurveTo(cx, cy + 19 * k, cx + ww / 2, cy - 7 * k);
       }
       g.stroke();
-      if (st === "smile") {
+      if (st === "smile" && F.lines) {
         g.lineWidth = F.lipT * S * 0.7;
         for (const s of [-1, 1]) {
           g.beginPath();
@@ -38393,52 +38886,53 @@ function CharKit(T) {
       skinD = lin(c.skinShade || 0xd9a07c),
       pink = lin(0xee8a78);
     // 膚色：臉頰、鼻頭、耳朵帶一點紅；眼窩、下巴下面、髮際線下方稍暗
-    const EY = -0.02 + hp.eyeY,
+    const EY = FY.eye + hp.eyeY,
       ex = Math.sin((hp.eyeX / (hp.w / 2)) * 0.95),
       colAt = (d) => {
         const f = smooth(0.2, 0.6, d.z);
         let k = skin;
-        k = mixC(k, pink, (c.blush === false ? 0.1 : 0.42) * gauss(Math.abs(d.x) - 0.56, 0.2) * gauss(d.y + 0.33, 0.17) * f);
-        k = mixC(k, pink, (kid ? 0.16 : 0.1) * gauss(d.x, 0.1) * gauss(d.y + 0.24, 0.08) * f);
-        k = mixC(k, skinD, 0.3 * gauss(d.x, 0.09) * gauss(d.y + 0.325, 0.035) * f); // 鼻子下緣
-        k = mixC(k, skinD, 0.24 * gauss(Math.abs(d.x) - ex, 0.2) * gauss(d.y - 0.13, 0.13) * f); // 眉眼之間
+        k = mixC(k, pink, (c.blush === false ? 0.1 : 0.5) * gauss(Math.abs(d.x) - 0.56, 0.19) * gauss(d.y + 0.4, 0.16) * f);
+        k = mixC(k, pink, (kid ? 0.16 : 0.1) * gauss(d.x, 0.09) * gauss(d.y - FY.nose, 0.07) * f);
+        k = mixC(k, skinD, 0.3 * gauss(d.x, 0.075) * gauss(d.y - FY.nose + 0.085, 0.032) * f); // 鼻子下緣
+        k = mixC(k, skinD, 0.12 * gauss(Math.abs(d.x) - ex, 0.2) * gauss(d.y - 0.06, 0.13) * f); // 眉眼之間
         k = mixC(k, skinD, 0.5 * smooth(-0.72, -0.98, d.y)); // 下巴下面
-        k = mixC(k, skinD, 0.34 * smooth(0.26, 0.5, d.y) * f); // 瀏海的影子
+        k = mixC(k, skinD, 0.3 * smooth(0.2, 0.46, d.y) * f); // 瀏海的影子
         const ax = Math.abs(d.x),
-          lips = gauss(d.x, 0.2) * gauss(d.y + 0.475, 0.055) * f;
+          lips = gauss(d.x, 0.2) * gauss(d.y - FY.mouth, 0.05) * f;
         if (c.stubble) {
           // 鬍渣：下巴、兩頰下緣、上唇，邊緣慢慢淡掉
           const jaw = smooth(-0.28 - 0.1 * gauss(d.x, 0.4), -0.6, d.y + 0.1 * ax) * smooth(-0.25, 0.25, d.z) * smooth(-1.0, -0.9, d.y),
-            lip = 0.8 * gauss(d.y + 0.385, 0.05) * smooth(0.4, 0.2, ax) * f;
+            lip = 0.8 * gauss(d.y - FY.mouth - 0.085, 0.045) * smooth(0.4, 0.2, ax) * f;
           k = mixC(k, lin(c.stubble), (c.stubbleOp || 0.2) * 1.5 * clamp(Math.max(jaw, lip) - lips, 0, 1));
         }
         if (c.beard) {
           // 上唇的八字鬍、下巴的山羊鬍，兩側用細細的鬍子連起來
-          const ms = gauss(d.y + 0.368 + 0.1 * ax, 0.036) * smooth(0.36, 0.27, ax),
-            ch = smooth(0.3, 0.21, ax) * smooth(-0.575, -0.63, d.y) * smooth(-0.97, -0.9, d.y),
-            sd = gauss(ax - 0.29, 0.034) * smooth(-0.38, -0.43, d.y) * smooth(-0.7, -0.6, d.y) * 0.75;
-          k = mixC(k, lin(c.beard), 0.9 * f * clamp(Math.max(ms, ch, sd) * 1.25, 0, 1) * (1 - lips));
+          const my = d.y - FY.mouth,
+            ms = smooth(0.034, 0.02, Math.abs(my - 0.088 + 0.16 * ax * ax * 3)) * smooth(0.25, 0.21, ax),
+            ch = smooth(1.08, 0.94, Math.hypot(ax / 0.2, (my + 0.235) / 0.15)),
+            sd = smooth(0.032, 0.02, Math.abs(ax - 0.225 + 0.25 * Math.max(0, -my - 0.08))) * smooth(0.075, 0.05, my) * smooth(-0.24, -0.2, my);
+          k = mixC(k, lin(c.beard), 0.9 * f * clamp(Math.max(ms, ch, sd), 0, 1));
         }
         return k;
       };
-    const head = new T.Mesh(c.beard ? headGrid(fn, 88, 72, colAt) : headGrid(fn, 50, 38, colAt), vcMat());
+    const head = new T.Mesh(c.beard ? headGrid(fn, 150, 130, colAt) : headGrid(fn, 60, 48, colAt), vcMat());
     outline(head, 0.0036);
     G.add(head);
     // 耳朵：外耳輪、耳垂、內凹
     for (const s of [-1, 1]) {
       const E = new T.Group(),
-        sp = surf(fn, s * 1.45, -0.04),
+        sp = surf(fn, s * 1.5, -0.13),
         eg = warpSphere((d) => {
           const out = d.x * s,
             lobe = 1 - 0.2 * smooth(0.1, -1, d.y),
             hollow = out > 0 ? 0.55 * gauss(Math.hypot(d.y - 0.12, d.z * 1.1 - 0.1), 0.52) : 0;
-          return V(d.x * 0.0125 * (1 - hollow) , d.y * 0.0285, d.z * 0.0185 * lobe);
+          return V(d.x * 0.0125 * (1 - hollow) , d.y * 0.026, d.z * 0.017 * lobe);
         }, 16, 14),
         n = eg.attributes.position.count,
         col = [];
       for (let i = 0; i < n; i++) {
-        const y = eg.attributes.position.getY(i) / 0.0285,
-          z = eg.attributes.position.getZ(i) / 0.0185,
+        const y = eg.attributes.position.getY(i) / 0.026,
+          z = eg.attributes.position.getZ(i) / 0.017,
           h = gauss(Math.hypot(y - 0.12, z * 1.1 - 0.1), 0.42);
         col.push(...mixC(mixC(skin, pink, 0.16), skinD, 0.75 * h));
       }
@@ -38453,23 +38947,24 @@ function CharKit(T) {
     }
     // 五官貼圖
     const F = {
-        w: hp.eyeW * (kid ? AV_STYLE.eyeW : 1.28),
-        h: hp.eyeH + (kid ? AV_STYLE.eyeHAdd : 0.0092),
-        iris: c.iris || 0x6a4327,
-        irisHi: c.irisHi || 0xb98452,
-        irisR: c.irisR || (kid ? 1.02 : 1.0),
+        w: hp.eyeW * (kid ? AV_STYLE.eyeW : 1.24),
+        h: hp.eyeH + (kid ? AV_STYLE.eyeHAdd : 0.0128),
+        iris: c.iris || 0x5a3620,
+        irisHi: c.irisHi || 0xb07a48,
+        irisR: c.irisR || (kid ? 1.0 : 1.04),
+        irisX: kid ? 0.8 : 0.84,
         lash: 0x2a1e1a,
-        lid: (kid ? 0.0021 : 0.0017) * (c.lashT || 1),
+        lid: (kid ? 0.0027 : 0.002) * (c.lashT || 1),
         wing: c.wing === undefined ? 0.02 : c.wing,
         crease: c.crease !== false,
         creaseC: shadeHex(c.skinShade || 0xd9a07c, 0.78),
-        brow: c.browC || mix16(c.hair, 0x6b5140, 0.2),
+        brow: c.browC || mix16(c.hair, 0x6b5140, 0.28),
         browW: (c.browW || 1.0) * 0.98,
         browT: (c.browT || 0.0028) * AV_STYLE.brow,
-        browGap: c.browGap === undefined ? (kid ? 0.0068 : 0.0058) : c.browGap,
-        mouth: 0.0268 * (kid ? AV_STYLE.mouth : 1.25) * (c.mouthW || 1),
+        browGap: c.browGap === undefined ? (kid ? 0.0052 : 0.0045) : c.browGap,
+        mouth: 0.0268 * (kid ? AV_STYLE.mouth : 1.12) * (c.mouthW || 1),
         lip: c.lip || 0xb0564e,
-        lipT: 0.0017,
+        lipT: 0.002,
       },
       tex = faceTex(F),
       W = FC.c * 4,
@@ -38478,7 +38973,7 @@ function CharKit(T) {
     for (const s of [-1, 1]) {
       const es = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, EY),
         k = s > 0 ? 1 : 0,
-        q = facePatch(fn, hp, es, 0.06, 0.06, [k * FC.c, 0, FC.c, FC.c], W, Hh, 0.0072),
+        q = facePatch(fn, hp, es, 0.06, 0.06, [k * FC.c, 0, FC.c, FC.c], W, Hh, 0.0072, 12, 12),
         b = eP.P.length / 3;
       eP.P.push(...q.P);
       eP.U.push(...q.U);
@@ -38495,7 +38990,7 @@ function CharKit(T) {
       return m;
     };
     const eyes = mk(eP),
-      ms = surf(fn, 0, -0.47),
+      ms = surf(fn, 0, Math.asin(FY.mouth)),
       mouth = mk(facePatch(fn, hp, ms, 0.06, (0.06 * FC.mh) / FC.c, [0, FC.c * 4, FC.c, FC.mh], W, Hh, -0.0028));
     G.userData.face = { eyes, mouth, W, H: Hh };
     G.userData.fn = fn;
@@ -38554,14 +39049,14 @@ function CharKit(T) {
   }
   // 髮束工具
   function hairKit(G, fn, hp, c, seed) {
-    const base = lin(c.hair),
-      hi = lin(c.hairHi || mix16(c.hair, 0x8f7f78, 0.5)),
+    const base = lin(mix16(c.hair, 0x4a423f, 0.2)),
+      hi = lin(c.hairHi || mix16(c.hair, 0xa8948a, 0.52)),
       B = { P: [], C: [], I: [] },
       rnd = rndOf(seed || 7);
     const K = { fn, hp, c, rnd, base, hi };
     /* 一束：pts 中心線、nms 外側法線；w(t) 寬、th(t) 厚；o.tone 明暗、o.hc 髮光位置（0 髮根～1 髮尾）、o.hs 髮光強度 */
     K.lock = (pts, nms, w, th, o = {}) => {
-      const M = 6,
+      const M = 10,
         n = pts.length,
         b0 = B.P.length / 3,
         tone = (o.tone || 1) * (0.93 + 0.14 * rnd()),
@@ -38585,7 +39080,7 @@ function CharKit(T) {
           const a = (j / M) * Math.PI * 2,
             ca = Math.cos(a),
             sa = Math.sin(a);
-          put(pts[i].clone().addScaledVector(bb, ca * W).addScaledVector(nn, sa > 0 ? sa * H : sa * H * 0.45), Math.max(0, sa), t);
+          put(pts[i].clone().addScaledVector(bb, ca * W).addScaledVector(nn, (sa > 0 ? sa * H : sa * H * 0.45) - (o.cv || 0) * (ca * W) ** 2), Math.max(0, sa), t); // cv：順著頭的弧度彎，寬髮束外緣才不會有稜角
         }
       }
       for (let i = 0; i < n - 1; i++)
@@ -38603,7 +39098,7 @@ function CharKit(T) {
       }
     };
     // 寬度變化：髮根略窄、中間最寬、髮尾收尖（blunt＝齊平的髮尾）
-    K.wid = (W, blunt) => (t) => W * (0.62 + 0.38 * smooth(0, 0.3, t)) * (blunt ? 1 - 0.18 * smooth(0.7, 1, t) : 1 - 0.92 * Math.pow(smooth(0.56, 1.03, t), 1.7));
+    K.wid = (W, blunt) => (t) => W * (0.62 + 0.38 * smooth(0, 0.3, t)) * (blunt ? 1 - 0.18 * smooth(0.7, 1, t) : 1 - 0.86 * Math.pow(smooth(0.58, 1.04, t), 1.9));
     // 柔順的髮尾：大部分維持寬度，最後才收圓
     K.widS = (W) => (t) => W * (0.62 + 0.38 * smooth(0, 0.3, t)) * (1 - 0.78 * Math.pow(smooth(0.72, 1.02, t), 2));
     K.thk = (H, blunt) => (t) => H * (0.7 + 0.3 * smooth(0, 0.25, t)) * (blunt ? 1 - 0.35 * smooth(0.75, 1, t) : 1 - 0.8 * smooth(0.55, 1, t));
@@ -38648,9 +39143,10 @@ function CharKit(T) {
           s = slerpV(w0, e, L0.from || 0.06),
           f = frontness(az) / Math.PI,
           tip = (L0.tip || 0) * (L0.tipF ? L0.tipF(f, az) : 1),
-          q = K.path(s, e, (t) => L0.lift + (L0.bulge || 0) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * 1.0 + tip * smooth(0.62, 1, t), 7, (L0.swirl || 0) * (0.7 + 0.6 * rnd()), w0);
+          lk = L0.lf ? L0.lf(f) : 0,
+          q = K.path(s, e, (t) => L0.lift + lk * smooth(0, 0.3, t) + (L0.bulge || 0) * Math.sin(Math.PI * Math.min(1, t * 1.05)) * 1.0 + tip * smooth(0.62, 1, t), 11, (L0.swirl || 0) * (0.7 + 0.6 * rnd()), w0);
         const k = (L0.wj ? 1 + (rnd() - 0.5) * L0.wj : 1) * (L0.wf ? L0.wf(f) : 1);
-        K.lock(q.pts, q.nms, K.wid(L0.w * k, L0.blunt), K.thk(L0.th, L0.blunt), { hc: L0.hc, hs: L0.hs, tone: L0.tone, blunt: L0.blunt });
+        K.lock(q.pts, q.nms, K.wid(L0.w * k, L0.blunt), K.thk(L0.th, L0.blunt), { hc: L0.hc, hw: L0.hw, hs: L0.hs, tone: L0.tone, blunt: L0.blunt, cv: 5 });
       }
     };
     // 先沿頭皮、過了耳朵高度後往下垂的長髮束
@@ -38660,11 +39156,11 @@ function CharKit(T) {
         const az = lerp(o.a0, Math.PI * 2 - o.a0, (i + 0.5) / o.n) * 1 + (rnd() - 0.5) * 0.05,
           e = dirAP(az, (o.pol || 0.47) * Math.PI),
           s = slerpV(w0, e, o.from || 0.12),
-          q = K.path(s, e, (t) => o.lift + (o.bulge || 0) * Math.sin(Math.PI * t), 5),
-          p0 = q.pts[4],
+          q = K.path(s, e, (t) => o.lift + (o.bulge || 0) * Math.sin(Math.PI * t), 8),
+          p0 = q.pts[7],
           out = V(p0.x, 0, p0.z).normalize(),
           y1 = o.y1 + (rnd() - 0.5) * (o.jit || 0),
-          N2 = 4;
+          N2 = 6;
         for (let k = 1; k <= N2; k++) {
           const t = k / N2,
             r = (o.flare || 0) * t * t - (o.tuck || 0) * Math.pow(t, 3);
@@ -38672,20 +39168,181 @@ function CharKit(T) {
           q.nms.push(out.clone());
         }
         const W = o.w;
-        K.lock(q.pts, q.nms, o.soft ? K.widS(W) : (t) => (o.blunt ? W * (0.6 + 0.4 * smooth(0, 0.3, t)) : W * (0.6 + 0.4 * smooth(0, 0.3, t)) * (1 - 0.8 * smooth(0.72, 1, t))), K.thk(o.th, o.blunt), { hc: o.hc === undefined ? 0.26 : o.hc, hw: 0.09, blunt: o.blunt });
+        K.lock(q.pts, q.nms, o.soft ? K.widS(W) : (t) => (o.blunt ? W * (0.6 + 0.4 * smooth(0, 0.3, t)) : W * (0.6 + 0.4 * smooth(0, 0.3, t)) * (1 - 0.8 * smooth(0.72, 1, t))), K.thk(o.th, o.blunt), { hc: o.hc === undefined ? 0.26 : o.hc, hw: 0.09, blunt: o.blunt, cv: 4 });
       }
+    };
+    /* v3.13.0：一整片的頭髮。從髮旋順著頭往髮際線梳（o.to 有給就改成往綁點梳），表面一束一束有起伏，
+       邊緣是長短不一的髮尾；o.hang＝過了耳朵之後往下垂。從後面看是完整的一片，不會像鱗片。
+       o.arc＝只做前額左右各 arc 弧度的那一片（瀏海）：整片都比底下那層高 o.over，兩側是乾淨的一刀，
+       不會像一束一束的髮束互相穿插、交界變成鋸齒；o.pt＝髮尾多尖（1 三角形、2.4 圓弧） */
+    K.shell = (o) => {
+      const L = K.limit(o),
+        w0 = dirAP(...(o.whorl || [Math.PI, 0.13 * Math.PI])),
+        full = o.a0 === undefined && !o.arc && !o.sect,
+        part = !!(o.arc || o.sect),
+        per = o.per || 8,
+        n = o.n || 22,
+        P = n * per + (full ? 0 : part ? 3 : 1),
+        Q = o.q || 16,
+        H = o.hang,
+        N2 = H ? H.rows || 10 : 0,
+        R = Q + 1 + N2 + 2,
+        pos = [],
+        col = [],
+        idx = [],
+        ww = [],
+        up = [],
+        ln = [],
+        hs = [],
+        sg = [];
+      for (let k = 0; k < n; k++) (ww.push(1 + (rnd() - 0.5) * (o.wj === undefined ? 0.7 : o.wj)), up.push((rnd() - 0.5) * 2 * (o.vj === undefined ? 0.0022 : o.vj)), ln.push((rnd() - 0.5) * 2), hs.push((rnd() - 0.5) * 0.05), sg.push((rnd() - 0.5) * 2));
+      const sum = ww.reduce((x, y) => x + y, 0),
+        cum = [0];
+      for (const v of ww) cum.push(cum[cum.length - 1] + v / sum);
+      const A0 = full ? 0 : o.sect ? Math.min(...o.sect) : o.arc ? -o.arc : o.a0,
+        A1 = full ? Math.PI * 2 : o.sect ? Math.max(...o.sect) : o.arc ? o.arc : Math.PI * 2 - o.a0,
+        gd = o.gd === undefined ? 0.0055 : o.gd,
+        tip = o.tip === undefined ? 0.05 : o.tip;
+      for (let i = 0; i < P; i++) {
+        const s = part ? clamp((i - 1) / per, 0, n) : i / per,
+          side = part && (i === 0 || i === P - 1), // 瀏海兩側往下折回頭皮
+          k = Math.min(n - 1, Math.floor(s)),
+          f = s - k,
+          r = 1 - Math.pow(Math.abs(2 * f - 1), 2.4),
+          // o.tap＝最外側那一束的外緣慢慢收到髮尾（1 右邊、-1 左邊），不會在尾端突然折一個角
+          ou = o.tap ? (o.tap > 0 ? (k === n - 1 ? Math.max(0, 2 * f - 1) : 0) : k === 0 ? Math.max(0, 1 - 2 * f) : 0) : 0,
+          rt = ou > 0 ? 1 : o.pt ? 1 - Math.pow(Math.abs(2 * f - 1), o.pt) : r,
+          az0 = lerp(A0, A1, lerp(cum[k], cum[k + 1], f)),
+          az = ou > 0 ? lerp(az0, lerp(A0, A1, (cum[k] + cum[k + 1]) / 2), 0.9 * ou) : az0,
+          edge = full || part ? 1 : smooth(0, 0.09, Math.min(az - A0, A1 - az)), // 兩側開口的邊緣收薄
+          fr = frontness(az) / Math.PI,
+          pe = H ? (H.pol || 0.47) * Math.PI : L(az) + Math.PI * (tip * (rt - 0.6) + (o.tj === undefined ? 0.012 : o.tj) * ln[k] * (o.pt ? rt : 1)) * (o.tipF ? o.tipF(fr) : 1),
+          e = dirAP(az, pe),
+          gk = o.grow ? o.grow(fr, az) : 1,
+          put = (p, t, rr, pol, dk = 1) => {
+            const sh = lerp(0.62, 1.08, rr) * lerp(0.86, 1, smooth(0, 0.2, t)) * dk,
+              gl = gauss(pol / Math.PI - (o.hp || 0.315) - hs[k], o.hw || 0.034) * (0.3 + 0.7 * rr) * (o.hs === undefined ? 0.75 : o.hs);
+            (pos.push(p.x, p.y, p.z), col.push(...mixC(base.map((v) => v * sh), hi, clamp(gl, 0, 0.85))));
+          };
+        let p0 = null,
+          n0 = null,
+          th0 = 0;
+        for (let j = 0; j <= Q; j++) {
+          const t = Math.pow(j / Q, 0.92);
+          let d = slerpV(w0, e, t);
+          d.applyAxisAngle(w0, (o.swirl || 0) * Math.sin(t * Math.PI * 0.9) + 0.035 * sg[k] * r * Math.sin(t * Math.PI));
+          const gf = smooth(0.08, 0.46, t),
+            pol = Math.acos(clamp(d.y, -1, 1)),
+            hem = H ? 1 : 1 - 0.32 * smooth(0.82, 1, t),
+            th = ((o.lift || 0.009) + (o.vol || 0) * Math.sin(Math.PI * Math.min(1, t * 1.02)) * gk + (gd * (r - 1) + up[k] * r) * gf) * lerp(0.35, 1, edge) * hem + (o.flip ? o.flip(fr, az) * smooth(0.62, 1, t) : 0) + (o.ear || 0) * gauss(fr - 0.5, 0.11) * smooth(0.55, 1, t),
+            th2 = side ? 0.002 : (o.over ? th + o.over * smooth(0, 0.3, t) : th) * (o.fall ? 1 - o.fall * smooth(0.45, 1, t) : 1), // o.fall＝越到髮尾越貼近臉
+            p = fn(d),
+            nn = p.clone().normalize();
+          p.addScaledVector(nn, Math.max(0.0015, th2));
+          put(p, t, lerp(1, r, gf), pol);
+          ((p0 = p), (n0 = nn), (th0 = th));
+          if (!H && j === Q) {
+            // 髮尾收邊：往裡面折回頭皮
+            const aq = (o.swirl || 0) * Math.sin(Math.PI * 0.9), // 跟髮尾轉一樣的角度，折進去的那一片才不會從旁邊凸出來
+              d2 = slerpV(w0, e, 0.985).applyAxisAngle(w0, aq),
+              q = fn(d2),
+              d3 = slerpV(w0, e, 0.9).applyAxisAngle(w0, aq),
+              q3 = fn(d3);
+            (put(q.clone().addScaledVector(q.clone().normalize(), side ? 0.0015 : part ? th2 * 0.62 : th * 0.35), 1, r, pol, 0.55), put(q3.clone().addScaledVector(q3.clone().normalize(), 0.001), 1, r, pol, 0.45));
+          }
+        }
+        if (H) {
+          const out = V(p0.x, 0, p0.z).normalize(),
+            ye = H.y1 + (H.blunt ? 0.0025 * ln[k] : (H.jit || 0.012) * ln[k]) - (H.tip || 0) * (r - 0.6);
+          let q = null;
+          for (let j = 1; j <= N2; j++) {
+            const t = j / N2,
+              rr = (H.flare || 0) * t * t - (H.tuck || 0) * Math.pow(t, 3) + (H.wave || 0) * Math.sin(t * Math.PI) + (o.ear || 0) * gauss(fr - 0.5, 0.11) * (0.35 * Math.sin(Math.min(1, t * 1.6) * Math.PI) - smooth(0.35, 1, t)),
+              thin = H.blunt ? 0 : (1 - r) * 0.006 * smooth(0.55, 1, t);
+            q = V(p0.x + out.x * (rr - thin), lerp(p0.y, ye, t), p0.z + out.z * (rr - thin) + (H.fwd || 0) * t * t * (Math.cos(az) > 0 ? 1 : 0));
+            put(q, 1, r, 0.5 * Math.PI + t, lerp(1, 0.9, t));
+          }
+          const g0 = Math.max(0.005, th0 * 0.8);
+          (put(q.clone().addScaledVector(out, -g0 * 0.5), 1, 0.5, Math.PI, 0.5), put(p0.clone().addScaledVector(out, -g0 * 1.1), 1, 0.5, Math.PI, 0.34));
+        }
+      }
+      for (let i = 0; i < (full ? P : P - 1); i++)
+        for (let j = 0; j < R - 1; j++) {
+          const a = i * R + j,
+            b = ((i + 1) % P) * R + j;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      const m = new T.Mesh(geom(pos, idx, col), vcMat());
+      outline(m, 0.0012);
+      G.add(m);
+      return m;
+    };
+    /* 往綁點梳的頭髮：整顆頭一片薄殼，溝紋繞著綁點放射（anc＝左右各一個或一個綁點）；part＝中分線露出頭皮 */
+    K.pull = (o) => {
+      const L = K.limit(o),
+        P = o.P || 168,
+        Q = o.Q || 40,
+        pos = [],
+        col = [],
+        idx = [],
+        skin = lin(c.skin),
+        n = o.n || 26;
+      const ph = [];
+      for (let k = 0; k < 64; k++) ph.push(rnd());
+      for (let i = 0; i < P; i++) {
+        const az = (i / P) * Math.PI * 2,
+          lim = L(az);
+        for (let j = 0; j <= Q + 1; j++) {
+          const jj = Math.min(j, Q),
+            pol = Math.max(0.0001, (Math.pow(jj / Q, 0.95) * lim)),
+            d = dirAP(az, j > Q ? pol * 0.965 : pol),
+            an = o.anc.length > 1 && d.x < 0 ? o.anc[1] : o.anc[0],
+            // 繞綁點的角度
+            u = V(0, 1, 0).addScaledVector(an, -an.y).normalize(),
+            v = an.clone().cross(u),
+            ang = Math.atan2(d.dot(v), d.dot(u)),
+            dist = Math.acos(clamp(d.dot(an), -1, 1)),
+            s = (ang / (Math.PI * 2) + 0.5) * n + 0.12 * Math.sin(dist * 5 + ang * 2),
+            k = ((Math.floor(s) % n) + n) % n,
+            f = s - Math.floor(s),
+            r = 1 - Math.pow(Math.abs(2 * f - 1), 2.2),
+            gf = smooth(0.05, 0.3, dist) * (1 - 0.5 * smooth(0.0, 0.1, lim - pol < 0.1 ? 0.1 - (lim - pol) : 0)),
+            pt = o.part ? smooth(0.0, 0.042, Math.abs(d.x) / Math.max(0.25, Math.sin(pol))) : 1,
+            pz = o.part ? (d.z > o.part[0] || pol > o.part[1] * Math.PI ? 1 : pt) : 1,
+            hem = smooth(0, 0.1, lim - pol),
+            th = lerp(0.0016, (o.lift || 0.0085) + (o.vol || 0) * Math.sin(Math.min(1, dist / 1.6) * Math.PI) + (0.0042 * (r - 1) + 0.0012 * (ph[k] - 0.5)) * gf, Math.min(lerp(0.12, 1, pz), lerp(0.42, 1, hem))),
+            p = fn(d),
+            nn = p.clone().normalize();
+          p.addScaledVector(nn, j > Q ? 0.0004 : th);
+          const gl = gauss(pol / Math.PI - (o.hp || 0.3) - 0.03 * (ph[(k + 7) % 64] - 0.5), o.hw || 0.045) * (0.3 + 0.7 * r) * 0.72,
+            sh = lerp(0.64, 1.08, lerp(1, r, gf)) * lerp(0.72, 1, smooth(0, 0.35, dist)) * (j > Q ? 0.6 : 1),
+            cc = mixC(base.map((q) => q * sh), hi, clamp(gl, 0, 0.8));
+          (pos.push(p.x, p.y, p.z), col.push(...(o.part && pz < 0.5 ? mixC(skin.map((q) => q * 0.62), cc, clamp(pz * 1.7, 0, 1)) : cc)));
+        }
+      }
+      const R = Q + 2;
+      for (let i = 0; i < P; i++)
+        for (let j = 0; j < R - 1; j++) {
+          const a = i * R + j,
+            b = ((i + 1) % P) * R + j;
+          idx.push(a, a + 1, b, b, a + 1, b + 1);
+        }
+      const m = new T.Mesh(geom(pos, idx, col), vcMat());
+      outline(m, 0.0016);
+      G.add(m);
+      return m;
     };
     // 往一個綁點梳：starts＝[[az, pol]…]（π 的倍數）
     K.comb = (starts, anchor, o) => {
       for (const [a, p, w] of starts) {
         const q = K.path(dirAP(a * Math.PI, p * Math.PI), anchor, (t) => o.lift + (o.bulge || 0) * Math.sin(Math.PI * t) - 0.002 * (1 - smooth(0, 0.15, t)), 9);
-        K.lock(q.pts, q.nms, (t) => (w || o.w) * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 1.3))) * (1 - 0.45 * smooth(0.6, 1, t)), K.thk(o.th, true), { hc: o.hc === undefined ? 0.42 : o.hc, blunt: true });
+        K.lock(q.pts, q.nms, (t) => (w || o.w) * (0.72 + 0.28 * Math.sin(Math.PI * Math.min(1, t * 1.3))) * (1 - 0.45 * smooth(0.6, 1, t)), K.thk(o.th, true), { hc: o.hc === undefined ? 0.42 : o.hc, blunt: true, cv: 4 });
       }
     };
     // 馬尾：中心曲線＋繞一圈的髮束，尾端收尖
     K.tail = (a, out, len, r, o = {}) => {
       const n = o.n || 7,
-        N = 9,
+        N = 14,
         cen = [],
         sw = o.sway || V(0, 0, 0);
       for (let i = 0; i < N; i++) {
@@ -38718,7 +39375,7 @@ function CharKit(T) {
     };
     K.done = () => {
       const o = new T.Mesh(geom(B.P, B.I, B.C), vcMat());
-      outline(o, 0.0024);
+      outline(o, 0.0013);
       G.add(o);
       return o;
     };
@@ -38732,7 +39389,7 @@ function CharKit(T) {
       const K = hairKit(G, fn, x.hp, c, 21),
         o = { front: 0.36, side: 0.54, back: 0.68, fb: 0.2, inset: 0.02 };
       K.under(o, 0.006, 0.75);
-      K.radial(o, { n: 26, w: 0.03, th: 0.006, lift: 0.005, len: 1.0, jit: 0.03, from: 0.5, skip: (az, f) => f < 0.2 });
+      K.pull({ ...o, anc: [dirAP(Math.PI, 0.44 * Math.PI)], n: 30, lift: 0.0072, vol: 0.001, hs: 0.5 });
       for (const s of [-1, 1])
         for (const k of [0, 1]) {
           const q = K.path(dirAP(s * (0.24 + k * 0.05) * Math.PI, 0.34 * Math.PI), dirAP(s * (0.4 + k * 0.05) * Math.PI, (0.6 - k * 0.03) * Math.PI), (t) => 0.007 + 0.004 * t, 7);
@@ -38746,20 +39403,12 @@ function CharKit(T) {
     highPony(G, fn, c, x) {
       const K = hairKit(G, fn, x.hp, c, 33),
         o = { front: 0.33, side: 0.5, back: 0.66, fb: 0.2, inset: 0.03 },
-        L = K.limit(o),
-        an = dirAP(Math.PI, 0.26 * Math.PI),
-        st = [];
-      K.under(o, 0.006, 0.72);
-      for (let i = 0; i < 28; i++) {
-        const az = ((i + 0.5) / 28) * 2;
-        st.push([az, L(az * Math.PI) / Math.PI, 0.03]);
-      }
-      for (let i = 0; i < 12; i++) st.push([((i + 0.5) / 12) * 2, 0.24 + 0.05 * (i % 2), 0.036]);
-      K.comb(st, an, { lift: 0.008, bulge: 0.004, w: 0.03, th: 0.0075 });
+        an = dirAP(Math.PI, 0.26 * Math.PI);
+      K.pull({ ...o, anc: [an], n: 34, lift: 0.0095, vol: 0.005 });
       for (const s of [-1, 1])
         for (const [z0, p1, w] of [[0.1, 0.47, 0.016], [0.2, 0.62, 0.015]]) {
-          const q = K.path(dirAP(s * z0 * Math.PI, 0.32 * Math.PI), dirAP(s * (z0 + 0.14) * Math.PI, p1 * Math.PI), (t) => 0.009 + 0.008 * Math.sin(Math.PI * t), 8);
-          K.lock(q.pts, q.nms, K.wid(w), K.thk(0.005));
+          const q = K.path(dirAP(s * z0 * Math.PI, 0.25 * Math.PI), dirAP(s * (z0 + 0.14) * Math.PI, p1 * Math.PI), (t) => 0.001 + 0.0125 * smooth(0.02, 0.5, t) - 0.005 * smooth(0.6, 1, t), 12);
+          K.lock(q.pts, q.nms, K.wid(w), K.thk(0.005), { hc: 0.55 });
         }
       const a = fn(an);
       K.tail(a.addScaledVector(a.clone().normalize(), 0.012), V(0, 0.35, -1).normalize(), 0.32, 0.044, { n: 9, push: 0.075, up: 0.03, sway: V(0.02, 0, 0) });
@@ -38768,54 +39417,42 @@ function CharKit(T) {
     // 男體育老師 1：黑色成人短髮，側分，頂部往前上方抓起，兩側與後面修短
     adultShort(G, fn, c, x) {
       const K = hairKit(G, fn, x.hp, c, 11),
-        o = { front: 0.3, side: 0.44, back: 0.6, fb: 0.14, inset: 0, whorl: [Math.PI * 0.9, 0.16 * Math.PI], limit: (az, f, s, L) => (f < 0.25 && s > 0 ? L - 0.02 * (1 - f / 0.25) : L) };
-      K.under(o, 0.0045, 0.8);
-      K.radial(o, { n: 30, w: 0.024, th: 0.0055, lift: 0.004, jit: 0.02, from: 0.45, hs: 0.5, skip: (az, f) => f < 0.16 });
-      K.radial(o, { n: 22, w: 0.03, th: 0.01, lift: 0.009, bulge: 0.008, len: 0.82, jit: 0.1, tip: 0.014, tipF: (f) => (f < 0.4 ? 1 : 0.1), swirl: 0.16, wj: 0.3 });
-      K.radial(o, { n: 13, w: 0.028, th: 0.01, lift: 0.016, bulge: 0.006, len: 0.56, jit: 0.16, tip: 0.012, shift: 0.5, swirl: 0.22 });
+        o = { front: 0.345, side: 0.455, back: 0.61, fb: 0.2, inset: 0.0, whorl: [Math.PI * 0.9, 0.16 * Math.PI] };
+      K.under(o, 0.007);
+      K.shell({ ...o, n: 24, lift: 0.0095, vol: 0.009, tip: 0.04, tj: 0.012, tipF: (f) => lerp(0.12, 1, smooth(0.2, 0.5, f)), swirl: 0.34, gd: 0.0055, grow: (f) => lerp(1.5, 0.8, smooth(0.25, 0.8, f)) });
+      // 前面往上抓的那一片：底下一層短、上面一層往前上方翹
+      K.shell({ ...o, front: 0.318, side: 0.4, arc: 0.33 * Math.PI, over: 0.0112, n: 9, per: 10, lift: 0.0095, vol: 0.0145, tip: 0.05, tj: 0.02, pt: 1.3, swirl: 0.42, gd: 0.006, vj: 0.003, wj: 0.8, hp: 0.21, hs: 0.7, grow: () => 1.35, flip: (f) => 0.0135 * (1 - smooth(0.12, 0.33, f)) });
       K.done();
     },
     // 男生 1：黑色短髮，額前一排短瀏海（到額頭中間），兩側蓋到耳朵上緣，頂部較蓬
     shortBangs(G, fn, c, x) {
+      // 鬢角和後頸：剪短、往下慢慢淡掉（從後面看才不會像一頂蓋住的帽子）
+      const skin = lin(c.skin),
+        dk = lin(c.hair),
+        nape = (az) => {
+          const f = frontness(az) / Math.PI;
+          return Math.PI * (f < 0.5 ? lerp(0.3, 0.5, smooth(0.24, 0.44, f)) : lerp(0.5, 0.672, smooth(0.5, 0.86, f)));
+        };
+      G.add(hairShell(fn, nape, (az, pol) => 0.0052 * smooth(0, 0.2, nape(az) - pol) + 0.0004, null, 96, 30, (az, pol) => mixC(skin.map((v) => v * 0.8), dk.map((v) => v * (0.95 + 0.06 * Math.sin(az * 31 + pol * 7))), clamp(0.02 + 0.98 * smooth(0, 0.2, nape(az) - pol), 0, 1)), 0));
       const K = hairKit(G, fn, x.hp, c, 5),
-        o = { front: 0.375, side: 0.48, back: 0.63, fb: 0.16 };
-      K.under(o);
-      K.radial(o, { n: 25, w: 0.033, th: 0.0085, lift: 0.006, bulge: 0.008, jit: 0.035, tip: 0.002, swirl: 0.1 });
-      K.radial(o, { n: 19, w: 0.034, th: 0.0095, lift: 0.011, bulge: 0.009, len: 0.8, jit: 0.07, shift: 0.5, tip: 0.004, swirl: 0.14 });
-      K.radial(o, { n: 11, w: 0.036, th: 0.01, lift: 0.016, bulge: 0.008, len: 0.52, jit: 0.12, shift: 0.25, swirl: 0.2 });
+        o = { front: 0.4, side: 0.462, back: 0.59, fb: 0.2, inset: 0.06 };
+      K.under(o, 0.008);
+      K.shell({ ...o, n: 32, per: 8, lift: 0.0125, vol: 0.011, tip: 0.04, tj: 0.02, pt: 1.7, wj: 1.1, vj: 0.0024, swirl: 0.3, gd: 0.0046, grow: (f) => lerp(1.25, 0.82, smooth(0.3, 0.9, f)) });
+      // 前額的瀏海：一整片，尾端分成幾束尖尖的，疊在最上面
+      const b = { front: 0.418, side: 0.47, back: 0.6, fb: 0.24 };
+      K.shell({ ...b, arc: 0.36 * Math.PI, over: 0.0102, vj: 0.0016, n: 12, per: 9, lift: 0.0125, vol: 0.011, tip: 0.055, tj: 0.02, pt: 1.35, swirl: 0.24, gd: 0.0046, wj: 1, hp: 0.29, grow: () => 1.25 });
       K.done();
     },
     // 女生 1：雙馬尾，綁在左右兩側後上方，中分瀏海
     twinTails(G, fn, c, x) {
       const K = hairKit(G, fn, x.hp, c, 17),
-        o = { front: 0.34, side: 0.52, back: 0.68, inset: 0.05 },
-        L = K.limit(o);
-      K.under(o, 0.006, 0.7);
+        o = { front: 0.335, side: 0.52, back: 0.675, inset: 0.05 },
+        an = (s) => V(Math.sin(s * 0.66 * Math.PI) * 0.8, 0.28, Math.cos(s * 0.66 * Math.PI) * 0.8).normalize();
+      K.pull({ ...o, anc: [an(1), an(-1)], n: 24, lift: 0.0095, vol: 0.004, part: [0.62, 0.66] });
+      // 瀏海：從前面的分線往兩側彎，中間短、兩側長（到臉頰），左右各一片
       for (const s of [1, -1]) {
-        const an = V(Math.sin(s * 0.66 * Math.PI) * 0.8, 0.28, Math.cos(s * 0.66 * Math.PI) * 0.8).normalize(),
-          st = [];
-        // 中分線（從前髮際線到後頸）往綁點梳
-        for (let i = 0; i < 9; i++) {
-          const t = i / 8,
-            p = lerp(-0.33, 0.66, t);
-          st.push(p < 0 ? [s * 0.012 / Math.max(0.05, Math.sin(-p * Math.PI)), -p, 0.036] : [1 - (s * 0.012) / Math.max(0.05, Math.sin(p * Math.PI)), p, 0.036]);
-        }
-        // 前髮際線到耳前
-        for (let i = 0; i < 6; i++) {
-          const az = lerp(0.06, 0.4, i / 5);
-          st.push([s * az, L(s * az * Math.PI) / Math.PI, 0.03]);
-        }
-        for (let i = 0; i < 4; i++) {
-          const az = lerp(0.56, 0.93, i / 3);
-          st.push([s * az, L(s * az * Math.PI) / Math.PI, 0.034]);
-        }
-        K.comb(st, an, { lift: 0.008, bulge: 0.006, w: 0.032, th: 0.0085 });
-        // 瀏海：中分，往兩側彎
-        for (const [z0, z1, p1, w] of [[0.02, 0.12, 0.425, 0.024], [0.04, 0.2, 0.455, 0.024], [0.08, 0.27, 0.51, 0.021], [0.14, 0.33, 0.6, 0.017]]) {
-          const q = K.path(dirAP(s * z0 * Math.PI, 0.27 * Math.PI), dirAP(s * z1 * Math.PI, p1 * Math.PI), (t) => 0.013 + 0.006 * Math.sin(Math.PI * t), 9);
-          K.lock(q.pts, q.nms, K.wid(w), K.thk(0.007), { hc: 0.3 });
-        }
-        const a = fn(an);
+        K.shell({ front: 0.37, side: 0.6, back: 0.6, fb: 0.02, whorl: [s * 0.02 * Math.PI, 0.215 * Math.PI], sect: [s * 0.012 * Math.PI, s * 0.345 * Math.PI], over: 0.0052, n: 5, per: 11, tap: s, fall: 0.68, lift: 0.0095, vol: 0.005, tip: 0.045, tj: 0.012, pt: 1.3, swirl: s * -0.05, gd: 0.0044, wj: 0.6, hp: 0.31, hw: 0.04, limit: (az, f) => lerp(0.385, 0.475, smooth(0.0, 0.2, f)) + 0.15 * smooth(0.19, 0.29, f) });
+        const a = fn(an(s));
         K.tail(a.addScaledVector(a.clone().normalize(), 0.012), V(s * 0.86, 0.12, -0.5).normalize(), 0.2, 0.034, { n: 7, push: 0.045, up: 0.012, sway: V(s * 0.012, 0, 0.012) });
       }
       K.done();
@@ -38823,31 +39460,33 @@ function CharKit(T) {
     // 男生 3：平頭，短短一層絨毛，髮際線自然淡掉
     buzzFlat(G, fn, c) {
       const base = lin(c.hair),
-        hi = lin(mix16(c.hair, 0x8a6a55, 0.4)),
+        hi = lin(mix16(c.hair, 0x8a7a70, 0.45)),
         skin = lin(c.skin),
         lim = (az) => {
           const f = frontness(az) / Math.PI;
-          return Math.PI * (f < 0.5 ? lerp(0.3, 0.485, smooth(0.13, 0.42, f)) + 0.03 * gauss(f - 0.2, 0.05) : lerp(0.485, 0.62, smooth(0.5, 0.9, f)));
+          return Math.PI * (f < 0.5 ? lerp(0.365, 0.495, smooth(0.2, 0.44, f)) : lerp(0.495, 0.63, smooth(0.5, 0.9, f)));
         },
         noise = (az, pol) => Math.sin(az * 61 + pol * 37) * Math.sin(az * 23 - pol * 71);
+      // v3.13.0：頭頂不再是平的一塊；兩側的淡出改成髮色慢慢變淡，不是一圈咖啡色
       G.add(
         hairShell(
           fn,
           lim,
           (az, pol) => {
             const e = lim(az) - pol,
-              top = 1 - smooth(0.24 * Math.PI, 0.42 * Math.PI, pol);
-            return (0.0035 + 0.0085 * top + 0.0045 * smooth(0.02 * Math.PI, 0.16 * Math.PI, pol) * top + 0.0006 * noise(az, pol)) * smooth(-0.03, 0.09, e) + 0.0004;
+              top = 1 - smooth(0.12 * Math.PI, 0.5 * Math.PI, pol);
+            return (0.0045 + 0.011 * top + 0.0005 * noise(az, pol) * smooth(0.05, 0.3, pol)) * smooth(-0.02, 0.16, e) + 0.0004;
           },
           null,
           112,
-          34,
+          36,
           (az, pol) => {
             const e = lim(az) - pol,
-              fade = smooth(0.0, 0.13, e) * lerp(0.62, 1, 1 - smooth(0.33 * Math.PI, 0.47 * Math.PI, pol)),
-              gl = 0.5 * gauss(pol - 0.22 * Math.PI, 0.14) * (0.6 + 0.4 * Math.cos(az)),
-              k = 0.9 + 0.22 * noise(az, pol);
-            return mixC(skin.map((v) => v * 0.72), mixC(base.map((v) => v * k), hi, gl), clamp(0.25 + 0.75 * fade, 0, 1));
+              side = smooth(0.3 * Math.PI, 0.5 * Math.PI, pol),
+              gl = 0.5 * gauss(pol / Math.PI - 0.235, 0.05) * (0.85 + 0.15 * Math.sin(az * 14)),
+              // 淡出：越靠近髮際線越透出頭皮（在線性色彩混色，比例要抓高一點才不會變咖啡色）
+              a = 1 - 0.052 * side - 0.95 * (1 - smooth(-0.02, 0.24, e));
+            return mixC(skin.map((v) => v * 0.8), mixC(base.map((v) => v * (1.02 + 0.05 * Math.sin(az * 26 + pol * 9))), hi, gl), clamp(a, 0, 1));
           },
           0.0022,
         ),
@@ -38856,23 +39495,21 @@ function CharKit(T) {
     // 男生 2：黑色及肩中長髮，瀏海接近眼睛
     shoulderLong(G, fn, c, x) {
       const K = hairKit(G, fn, x.hp, c, 9),
-        o = { front: 0.425, side: 0.5, back: 0.56, fb: 0.2, inset: 0.16 };
-      K.under(o, 0.006);
-      K.hang({ n: 17, a0: 0.33 * Math.PI, w: 0.054, th: 0.012, lift: 0.01, bulge: 0.006, y1: x.shoulderY + 0.034, jit: 0.012, flare: 0.016, tuck: 0.008, soft: true, hc: 0.24 });
-      K.hang({ n: 12, a0: 0.37 * Math.PI, w: 0.056, th: 0.012, lift: 0.016, bulge: 0.007, y1: x.shoulderY + 0.058, jit: 0.02, flare: 0.022, tuck: 0.006, soft: true, hc: 0.24 });
-      K.radial(o, { n: 19, w: 0.044, th: 0.0095, lift: 0.009, bulge: 0.009, jit: 0.03, tip: 0.003, swirl: 0.08, skip: (az, f) => f > 0.3 });
-      K.radial(o, { n: 15, w: 0.042, th: 0.009, lift: 0.014, bulge: 0.009, len: 0.93, jit: 0.04, shift: 0.5, tip: 0.003, swirl: 0.1, skip: (az, f) => f > 0.36 });
-      K.radial(o, { n: 11, w: 0.042, th: 0.01, lift: 0.019, bulge: 0.008, len: 0.55, jit: 0.1, swirl: 0.12 });
+        o = { front: 0.42, side: 0.5, back: 0.56, fb: 0.2, inset: 0.05 };
+      K.under(o, 0.01);
+      K.shell({ ...o, n: 20, lift: 0.0115, vol: 0.009, tip: 0.01, gd: 0.005, swirl: 0.1, q: 14 });
+      K.shell({ ...o, a0: 0.335 * Math.PI, ear: 0.013, n: 22, lift: 0.0165, vol: 0.009, gd: 0.0062, swirl: 0.07, hang: { y1: x.shoulderY + 0.036, tip: 0.026, jit: 0.012, flare: 0.02, tuck: 0.009 } });
+      K.shell({ front: 0.432, side: 0.49, back: 0.56, fb: 0.2, arc: 0.345 * Math.PI, over: 0.0088, vj: 0.0014, n: 9, per: 10, lift: 0.0115, vol: 0.009, tip: 0.05, tj: 0.014, pt: 1.25, swirl: 0.12, gd: 0.0048, wj: 0.8, hp: 0.3 });
       K.done();
     },
     // 女生 2：齊瀏海短髮（鮑伯頭），長度到下巴，髮尾內彎
     bobBangs(G, fn, c, x) {
       const K = hairKit(G, fn, x.hp, c, 13),
-        o = { front: 0.4, side: 0.5, back: 0.56, fb: 0.26 };
-      K.under(o, 0.006);
-      K.hang({ n: 20, a0: 0.3 * Math.PI, w: 0.044, th: 0.012, lift: 0.011, bulge: 0.007, y1: -0.112, jit: 0.006, flare: 0.022, tuck: 0.026, blunt: true, hc: 0.32 });
-      K.radial(o, { n: 25, w: 0.034, th: 0.0085, lift: 0.01, bulge: 0.008, jit: 0.012, tip: 0.003, blunt: true, azj: 0.12, skip: (az, f) => f > 0.29 });
-      K.radial(o, { n: 12, w: 0.044, th: 0.01, lift: 0.017, bulge: 0.008, len: 0.62, jit: 0.08, shift: 0.5 });
+        o = { front: 0.42, side: 0.5, back: 0.56, fb: 0.26, inset: 0.03 };
+      K.under(o, 0.01);
+      K.shell({ ...o, n: 20, lift: 0.0115, vol: 0.009, tip: 0.008, gd: 0.004, q: 14 });
+      K.shell({ ...o, a0: 0.3 * Math.PI, ear: 0.012, n: 24, lift: 0.0165, vol: 0.0095, gd: 0.0042, vj: 0.0014, wj: 0.5, hang: { y1: -0.114, blunt: true, tip: 0.002, flare: 0.024, tuck: 0.03, wave: 0.004 } });
+      K.shell({ front: 0.446, side: 0.485, back: 0.56, fb: 0.26, arc: 0.312 * Math.PI, over: 0.0068, n: 9, per: 9, lift: 0.0115, vol: 0.009, tip: 0.006, tj: 0.004, gd: 0.0032, vj: 0.0012, wj: 0.4, hp: 0.3 });
       K.done();
     },
     // 男生 4：兩側與後側剃短，頂部較長、蓬鬆有層次，前額短瀏海
@@ -38881,16 +39518,15 @@ function CharKit(T) {
         skin = lin(c.skin),
         slim = (az) => {
           const f = frontness(az) / Math.PI;
-          return Math.PI * (f < 0.16 ? 0.28 : f < 0.45 ? lerp(0.28, 0.5, smooth(0.16, 0.34, f)) : lerp(0.5, 0.655, smooth(0.45, 0.85, f)));
+          return Math.PI * (f < 0.5 ? lerp(0.3, 0.5, smooth(0.2, 0.42, f)) : lerp(0.5, 0.64, smooth(0.5, 0.88, f)));
         };
       // 剃短區：貼頭皮的薄殼，往下漸漸露出頭皮
-      G.add(hairShell(fn, slim, (az, pol) => 0.0032 * smooth(0, 0.1, slim(az) - pol) + 0.0004, null, 80, 26, (az, pol) => mixC(skin.map((v) => v * 0.74), sh.map((v) => v * (0.8 + 0.12 * Math.sin(az * 57) * Math.sin(pol * 63))), 0.3 + 0.7 * smooth(0, 0.2, slim(az) - pol)), 0.002));
+      G.add(hairShell(fn, slim, (az, pol) => 0.0036 * smooth(0, 0.16, slim(az) - pol) + 0.0004, null, 96, 30, (az, pol) => mixC(skin.map((v) => v * 0.8), sh.map((v) => v * 0.8), 0.1 + 0.9 * smooth(0, 0.34, slim(az) - pol)), 0));
       const K = hairKit(G, fn, x.hp, c, 29),
-        o = { front: 0.38, side: 0.37, back: 0.42, fb: 0.2, whorl: [Math.PI * 1.1, 0.15 * Math.PI], inset: 0.16 };
-      K.under(o, 0.007);
-      K.radial(o, { n: 20, w: 0.04, th: 0.012, lift: 0.009, bulge: 0.014, jit: 0.07, tip: 0.007, swirl: 0.2, wj: 0.3 });
-      K.radial(o, { n: 15, w: 0.041, th: 0.013, lift: 0.016, bulge: 0.015, len: 0.82, jit: 0.12, shift: 0.5, tip: 0.011, swirl: 0.3, wj: 0.3 });
-      K.radial(o, { n: 9, w: 0.042, th: 0.013, lift: 0.025, bulge: 0.012, len: 0.55, jit: 0.2, shift: 0.3, tip: 0.012, swirl: 0.4 });
+        o = { front: 0.4, side: 0.415, back: 0.46, fb: 0.2, whorl: [Math.PI * 1.06, 0.15 * Math.PI], inset: 0.07 };
+      K.under(o, 0.011);
+      K.shell({ ...o, n: 19, lift: 0.017, vol: 0.017, tip: 0.075, tj: 0.022, swirl: 0.42, gd: 0.0078, vj: 0.0035, grow: (f) => lerp(1.2, 0.95, smooth(0.2, 0.9, f)) });
+      K.shell({ ...o, front: 0.412, arc: 0.37 * Math.PI, over: 0.0118, n: 8, per: 11, lift: 0.017, vol: 0.017, tip: 0.075, tj: 0.026, pt: 1.25, swirl: 0.42, gd: 0.0062, vj: 0.0016, wj: 0.9, hp: 0.28, grow: (f) => lerp(1.2, 0.95, smooth(0.2, 0.9, f)) });
       K.done();
     },
   };
@@ -39029,8 +39665,8 @@ function CharKit(T) {
       headS = c.headScale || (kid ? AV_STYLE.headKid : AV_STYLE.headAdult),
       headH = ((c.head && c.head.h) || 0.225) * headS,
       chinY = H - headH,
-      nY = chinY - H * (kid ? 0.031 : 0.034),
-      jY = nY - H * (kid ? 0.0425 : 0.0435),
+      nY = chinY - H * (kid ? 0.028 : 0.026),
+      jY = nY - H * (kid ? 0.054 : 0.056), // 肩關節（比領口低一些，肩膀才會自然往下斜）
       k = H / 1.55;
     const d = {
       H, bulk, kid, SW, headS, headH, chinY, jY, k,
@@ -39039,8 +39675,8 @@ function CharKit(T) {
       waistY: H * 0.565,
       hipX: H * 0.05 * (0.6 + 0.4 * bulk),
       armX: H * (kid ? 0.1 : 0.107) * (0.9 + 0.1 * bulk) * SW,
-      uaL: H * (kid ? 0.17 : 0.176),
-      faL: H * (kid ? 0.141 : 0.147),
+      uaL: H * (kid ? 0.1645 : 0.17),
+      faL: H * (kid ? 0.1365 : 0.1425),
       hl: H * (kid ? 0.0985 : 0.102),
       rx: H * 0.092 * bulk,
       rz: H * 0.066 * (0.5 + 0.5 * bulk),
@@ -39049,61 +39685,97 @@ function CharKit(T) {
       shoeL: H * 0.15,
       nw: c.neckW || 1,
     };
-    d.shY = jY + 0.05 * k; // 肩膀上緣（配件用）
+    d.shY = jY + 0.046 * k; // 肩膀上緣（配件用）
     return d;
   }
 
   const TAU2 = Math.PI * 2;
-  // 遠處用的簡化版：把同一小格裡、綁同一根骨頭的頂點併成一個（離鏡頭十幾公尺外看不出差別）
+  // 遠處用的簡化版：把同一小格的頂點併成一個。
+  // 顏色交界（衣服和袖子、白線、襪子、頭髮邊）用細三倍的格子而且顏色分開算，遠看才不會糊成一團；
+  // 被蓋住的那一層（袖子裡的手臂、頭髮下的頭皮）往裡縮一點，不會穿出來。
   function cluster(M, cell) {
-    const map = new Map(),
-      to = new Int32Array(M.P.length / 3),
-      o = { P: [], N: [], C: [], J: [], W: [], O: [], I: [] },
-      cnt = [],
-      top = [];
-    for (let i = 0; i < to.length; i++) {
+    const nV = M.P.length / 3,
+      P = M.P,
+      N = M.N,
+      edge = new Uint8Array(nV),
+      at = new Map();
+    for (let i = 0; i < nV; i++) {
+      if (M.L[i] > 2) continue;
+      const q = Math.round(P[i * 3] * 4000) + "," + Math.round(P[i * 3 + 1] * 4000) + "," + Math.round(P[i * 3 + 2] * 4000),
+        o = at.get(q);
+      if (o === undefined) at.set(q, i);
+      else if (M.K[o] !== M.K[i]) edge[i] = edge[o] = 1;
+    }
+    const coarse = (x, y, z, j) => Math.round(x / cell) + "," + Math.round(y / cell) + "," + Math.round(z / cell) + "," + (j === 3 ? 1 : 0),
+      pm = new Map(),
+      cm = new Map(),
+      top = new Map(),
+      to = new Int32Array(nV),
+      vTop = new Array(nV),
+      pc = [],
+      cc = [];
+    for (let i = 0; i < nV; i++) {
       const j0 = M.J[i * 4],
-        fine = j0 >= 14 && j0 !== 3 ? 0.62 : 1, // 手指留多一點
-        c = cell * fine,
-        up = M.N[i * 3 + 1] > 0.55 ? 1 : M.N[i * 3 + 1] < -0.55 ? 2 : 0,
-        key = Math.round(M.P[i * 3] / c) + "," + Math.round(M.P[i * 3 + 1] / c) + "," + Math.round(M.P[i * 3 + 2] / c) + "," + j0 + "," + up;
-      let k = map.get(key);
+        lay = M.L[i],
+        nx = N[i * 3],
+        ny = N[i * 3 + 1],
+        nz = N[i * 3 + 2],
+        c = cell * (edge[i] ? 0.34 : lay > 2 ? 0.5 : j0 >= 14 || j0 === 3 ? (cell > 0.03 ? 0.45 : 0.6) : 1),
+        dir = lay > 1 && (lay > 2 || j0 === 3) ? (Math.abs(nx) > Math.abs(ny) && Math.abs(nx) > Math.abs(nz) ? (nx > 0 ? 1 : 2) : Math.abs(ny) > Math.abs(nz) ? (ny > 0 ? 3 : 4) : nz > 0 ? 5 : 6) : ny > 0.55 ? 1 : ny < -0.55 ? 2 : 0,
+        g = coarse(P[i * 3], P[i * 3 + 1], P[i * 3 + 2], j0),
+        key = Math.round(P[i * 3] / c) + "," + Math.round(P[i * 3 + 1] / c) + "," + Math.round(P[i * 3 + 2] / c) + "," + j0 + "," + dir + "," + lay + "," + edge[i];
+      vTop[i] = [g, lay < 3 ? coarse(P[i * 3] + nx * cell * 0.75, P[i * 3 + 1] + ny * cell * 0.75, P[i * 3 + 2] + nz * cell * 0.75, j0) : g];
+      if ((top.get(g) || 0) < lay) top.set(g, lay);
+      let p = pm.get(key);
+      if (p === undefined) {
+        p = pc.length;
+        pm.set(key, p);
+        pc.push({ n: 0, x: 0, y: 0, z: 0, a: 0, b: 0, c: 0, o: 0, w: new Map(), lay, cov: 0 });
+      }
+      const q = pc[p];
+      q.n++;
+      (q.x += P[i * 3]), (q.y += P[i * 3 + 1]), (q.z += P[i * 3 + 2]), (q.a += nx), (q.b += ny), (q.c += nz);
+      M.O[i] > q.o && (q.o = M.O[i]);
+      for (let e = 0; e < 4; e++) {
+        const w = M.W[i * 4 + e];
+        w > 0 && q.w.set(M.J[i * 4 + e], (q.w.get(M.J[i * 4 + e]) || 0) + w);
+      }
+      const ck = p * 4096 + (M.K[i] % 4096);
+      let k = cm.get(ck);
       if (k === undefined) {
-        k = cnt.length;
-        map.set(key, k);
-        cnt.push(0);
-        top.push(0);
-        o.P.push(0, 0, 0);
-        o.N.push(0, 0, 0);
-        o.C.push(0, 0, 0);
-        for (let q = 0; q < 4; q++) o.J.push(M.J[i * 4 + q]), o.W.push(M.W[i * 4 + q]);
-        o.O.push(M.O[i]);
+        k = cc.length;
+        cm.set(ck, k);
+        cc.push({ p, n: 0, r: 0, g: 0, b: 0 });
       }
-      // 衣服蓋住皮膚的地方只算衣服
-      const lay = M.L[i];
-      if (lay < top[k]) {
-        to[i] = k;
-        continue;
-      }
-      if (lay > top[k]) {
-        top[k] = lay;
-        cnt[k] = 0;
-        for (let q = 0; q < 3; q++) o.P[k * 3 + q] = o.N[k * 3 + q] = o.C[k * 3 + q] = 0;
-      }
-      cnt[k]++;
-      for (let q = 0; q < 3; q++) (o.P[k * 3 + q] += M.P[i * 3 + q]), (o.N[k * 3 + q] += M.N[i * 3 + q]), (o.C[k * 3 + q] += M.C[i * 3 + q]);
+      const h = cc[k];
+      h.n++;
+      (h.r += M.CL[i * 3]), (h.g += M.CL[i * 3 + 1]), (h.b += M.CL[i * 3 + 2]);
       to[i] = k;
     }
-    for (let k = 0; k < cnt.length; k++) {
-      const L = Math.hypot(o.N[k * 3], o.N[k * 3 + 1], o.N[k * 3 + 2]) || 1;
-      for (let q = 0; q < 3; q++) (o.P[k * 3 + q] /= cnt[k]), (o.N[k * 3 + q] /= L), (o.C[k * 3 + q] /= cnt[k]);
+    for (let i = 0; i < nV; i++) if (top.get(vTop[i][0]) > M.L[i] || top.get(vTop[i][1]) > M.L[i]) pc[cc[to[i]].p].cov++;
+    const o = { P: [], N: [], C: [], J: [], W: [], O: [], I: [] };
+    for (const q of pc) {
+      const L = Math.hypot(q.a, q.b, q.c) || 1,
+        dn = q.cov * 2 > q.n ? cell * (cell > 0.03 ? 0.4 : 0.3) : 0;
+      (q.a /= L), (q.b /= L), (q.c /= L);
+      (q.x = q.x / q.n - q.a * dn), (q.y = q.y / q.n - q.b * dn), (q.z = q.z / q.n - q.c * dn);
+      q.ws = [...q.w].sort((e, f) => f[1] - e[1]).slice(0, 4);
+      q.wt = q.ws.reduce((e, f) => e + f[1], 0) || 1;
+    }
+    for (const h of cc) {
+      const q = pc[h.p];
+      o.P.push(q.x, q.y, q.z);
+      o.N.push(q.a, q.b, q.c);
+      o.C.push(h.r / h.n, h.g / h.n, h.b / h.n);
+      for (let e = 0; e < 4; e++) q.ws[e] ? (o.J.push(q.ws[e][0]), o.W.push(q.ws[e][1] / q.wt)) : (o.J.push(0), o.W.push(0));
+      o.O.push(q.o);
     }
     const seen = new Set();
     for (let t = 0; t < M.I.length; t += 3) {
       const a = to[M.I[t]],
         b = to[M.I[t + 1]],
         c = to[M.I[t + 2]];
-      if (a === b || b === c || a === c) continue;
+      if (cc[a].p === cc[b].p || cc[b].p === cc[c].p || cc[a].p === cc[c].p) continue;
       const lo = Math.min(a, b, c),
         r = lo === a ? [a, b, c] : lo === b ? [b, c, a] : [c, a, b],
         key = r[0] * 1e10 + r[1] * 1e5 + r[2];
@@ -39180,7 +39852,9 @@ function CharKit(T) {
     root.updateMatrixWorld(true);
 
     // --- 合併用的容器 ---
-    const M = { P: [], N: [], C: [], J: [], W: [], I: [], O: [], L: [] };
+    const M = { P: [], N: [], C: [], J: [], W: [], I: [], O: [], L: [], K: [], CL: [] }, // K＝顏色分類、CL＝遠處用的顏色（車線那種細線併回底色）
+      KID = new Map(),
+      kid4 = (q) => (KID.has(q) || KID.set(q, KID.size), KID.get(q));
     const STAT = [],
       T0 = performance.now(),
       mark = (n) => STAT.push([n, M.I.length / 3, Math.round(performance.now() - T0)]);
@@ -39188,7 +39862,8 @@ function CharKit(T) {
     const push = (D, pal, wf, o = {}) => {
       const seen = new Map(),
         cols = pal.map((q) => (q === undefined ? null : Array.isArray(q) ? q : lin(q))),
-        ol = o.ol === undefined ? 0.0036 : o.ol;
+        ol = o.ol === undefined ? 0.0036 : o.ol,
+        sim = (r) => (o.sim && o.sim[r] !== undefined ? o.sim[r] : r);
       for (let t = 0; t < D.I.length; t++) {
         const v = D.I[t],
           r = D.R[(t / 3) | 0],
@@ -39208,6 +39883,9 @@ function CharKit(T) {
           let col = cols[r] || cols[0],
             sh = o.shade ? o.shade(x, y, z, nx, ny, nz, r) : 1;
           M.C.push(col[0] * sh, col[1] * sh * (1 - (1 - sh) * 0.06), col[2] * sh * (1 - (1 - sh) * 0.03));
+          const cl = cols[sim(r)] || cols[0];
+          M.CL.push(cl[0] * sh, cl[1] * sh * (1 - (1 - sh) * 0.06), cl[2] * sh * (1 - (1 - sh) * 0.03));
+          M.K.push(kid4(cl.join()));
           const w = wf(x, y, z, v)
             .filter((q) => q[1] > 0.004)
             .sort((a, b) => b[1] - a[1])
@@ -39216,7 +39894,7 @@ function CharKit(T) {
           for (const q of w) S += q[1];
           for (let i = 0; i < 4; i++) (M.J.push(w[i] ? BID[w[i][0]] : 0), M.W.push(w[i] ? w[i][1] / S : 0));
           M.O.push(ol);
-          M.L.push(o.skin ? 1 : 2);
+          M.L.push(o.lay || (o.skin ? 1 : 2));
         }
         M.I.push(id);
       }
@@ -39244,12 +39922,12 @@ function CharKit(T) {
       torso = sdColumn(tab),
       aw = O ? c.armW || 1 : 1,
       bs = k * (0.62 + 0.38 * bulk) * (O ? 0.86 + 0.14 * aw : 1),
-      r0 = 0.0455 * bs * (O ? 0.95 * Math.sqrt(aw) : 1),
+      r0 = 0.0425 * bs * (O ? 0.95 * Math.sqrt(aw) : 1),
       r1 = (O ? 0.053 * Math.sqrt(aw) : 0.0585) * bs,
       sl = d.uaL * (O ? 0.6 : 0.6),
       J = [d.armX, d.jY, -0.006 * k],
       ad = [Math.sin(BIND), -Math.cos(BIND), 0],
-      shd = sdCone([0.03 * k, d.neckY - 0.043 * k, -0.01 * k], [d.armX * 0.97, d.jY + 0.002, -0.006 * k], 0.034 * k * Math.sqrt(d.nw), 0.0455 * bs),
+      shd = sdCone([0.03 * k, d.neckY - 0.04 * k, -0.01 * k], [d.armX * 0.95, d.jY - 0.001, -0.006 * k], 0.034 * k * Math.sqrt(d.nw), 0.0425 * bs),
       slv = sdCone(J, [J[0] + ad[0] * (sl + 0.06), J[1] + ad[1] * (sl + 0.06), J[2]], r0, lerp(r0, r1, (sl + 0.06) / (sl + 0.03))),
       hole = sdEll([0, d.neckY + 0.036 * k, -0.002], [0.05 * k * d.nw, 0.05 * k, 0.05 * k * d.nw]),
       u = (x, y) => (Math.abs(x) - J[0]) * ad[0] + (y - J[1]) * ad[1];
@@ -39433,8 +40111,8 @@ function CharKit(T) {
           s = spineW(y) * 0.5;
         return [["leg" + n, a * (1 - sh)], ["shin" + n, a * sh], ["chest", (1 - a) * s], ["body", (1 - a) * (1 - s)]];
       };
-    push(shirt, pal, wShirt, { shade: aoS });
-    push(pants, pPal, wPants, { shade: aoS });
+    push(shirt, pal, wShirt, { shade: aoS, sim: O && O.trim ? { 2: 0 } : { 2: 0, 3: 1 } });
+    push(pants, pPal, wPants, { shade: aoS, sim: { 7: 0 }, lay: 1.5 });
 
     mark('衣褲');
     // --- 領口 ---
@@ -39635,6 +40313,8 @@ function CharKit(T) {
     const head = buildHead(c);
     B.head.add(head);
     Object.assign(B.head.userData, head.userData);
+    const skinPart = new Set(); // 臉、耳朵這些（頭髮、帽子加上去以前就有的）
+    head.traverse((o) => o.isMesh && skinPart.add(o));
     const hairG = new T.Group();
     head.add(hairG);
     B.head.userData.hair = hairG;
@@ -39716,6 +40396,10 @@ function CharKit(T) {
     const keeps = [],
       toBody = B.lift.matrixWorld.clone().invert();
     const boneSet = new Map(BONES.map((n) => [B[n], n]));
+    const inHair = (o) => {
+      for (let q = o; q && q !== head; q = q.parent) if (q === hairG) return true;
+      return false;
+    };
     const walk = (o, bone) => {
       for (const ch of [...o.children]) {
         if (boneSet.has(ch)) {
@@ -39732,6 +40416,8 @@ function CharKit(T) {
               cc = [m.color.r, m.color.g, m.color.b],
               ol = ch.children.find((q) => q.userData.outline),
               flip = X4.determinant() < 0,
+              lay = skinPart.has(ch) ? 1 : inHair(ch) ? 2 : 3,
+              kc = kid4(lay < 3 ? "h" + lay : cc.map((q) => Math.round(q * 40)).join()),
               b0 = M.P.length / 3,
               n = D.P.length / 3,
               w = ol ? (ol.userData.w || 0.003) * Math.cbrt(Math.abs(X4.determinant())) : 0;
@@ -39739,10 +40425,12 @@ function CharKit(T) {
               M.P.push(D.P[i * 3], D.P[i * 3 + 1] + SOLE, D.P[i * 3 + 2]);
               M.N.push(D.N[i * 3], D.N[i * 3 + 1], D.N[i * 3 + 2]);
               ca ? M.C.push(ca.getX(i), ca.getY(i), ca.getZ(i)) : M.C.push(...cc);
+              ca ? M.CL.push(ca.getX(i), ca.getY(i), ca.getZ(i)) : M.CL.push(...cc);
+              M.K.push(kc);
               M.J.push(BID[bone], 0, 0, 0);
               M.W.push(1, 0, 0, 0);
               M.O.push(w);
-              M.L.push(bone === "head" ? 2 : 3);
+              M.L.push(lay);
             }
             for (let i = 0; i < D.I.length; i += 3) flip ? M.I.push(D.I[i] + b0, D.I[i + 2] + b0, D.I[i + 1] + b0) : M.I.push(D.I[i] + b0, D.I[i + 1] + b0, D.I[i + 2] + b0);
           } else keeps.push({ bone, m: ch, X: B[bone].matrixWorld.clone().invert().multiply(ch.matrixWorld), face: ch === head.userData.face.eyes ? "eyes" : ch === head.userData.face.mouth ? "mouth" : null });
@@ -39755,7 +40443,7 @@ function CharKit(T) {
     // --- 完成幾何 ---
     const nV = M.P.length / 3,
       sph = new T.Sphere(V(0, H * 0.55, 0), H * 0.95),
-      lods = [0, 0.0205, 0.046].map((cell, q) => packGeo(cell ? cluster(M, cell) : M, sph, q < 2));
+      lods = [0, 0.024, 0.046].map((cell, q) => packGeo(cell ? cluster(M, cell) : M, sph, q < 2));
     const inv = BONES.map((n) => B[n].matrixWorld.clone().invert());
     const out = {
       c, d, lods, g: lods[0].g, og: lods[0].og, inv, keeps, rel,
@@ -39781,7 +40469,7 @@ function CharKit(T) {
       inn = roundRect(W - bar * 2, Hh - bar * 2, Math.max(0.002, Hh * (c.glasses.round || 0.42) - bar), 8);
     const lensZ = [];
     for (const s of [-1, 1]) {
-      const es = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, -0.02 + hp.eyeY),
+      const es = surf(fn, s * (hp.eyeX / (hp.w / 2)) * 0.95, FY.eye + hp.eyeY),
         f = new T.Mesh(frameRing(out, inn, 0.004), m);
       face(f, es, 0.0145);
       f.rotation.z = 0;
@@ -41552,7 +42240,8 @@ function CharKit(T) {
             rig.shins[k].rotation.set(th, 0, 0);
             // 腳掌：世界座標的傾角
             e1.setFromQuaternion(L.quaternion, "XYZ");
-            rig.feet[k].rotation.set((q.p || 0) - th - this._pitchOf(L) - r[0], (q.yaw || 0) + s * 0.08, 0);
+            if (q.fr !== undefined) rig.feet[k].rotation.set(q.fr, s * 0.06, 0); // v3.13.0：腳掌跟著小腿（伸直腿溜滑梯）
+            else rig.feet[k].rotation.set((q.p || 0) - th - this._pitchOf(L) - r[0], (q.yaw || 0) + s * 0.08, 0);
           } else {
             L.quaternion.setFromAxisAngle(ZA, s * (q.o || 0)).multiply(q1.setFromAxisAngle(XA, -(q.h || 0))).multiply(q2.setFromAxisAngle(YA, s * (q.r || 0)));
             rig.shins[k].rotation.set(q.k || 0, 0, 0);
@@ -41728,7 +42417,7 @@ var TEACHER_DEFS = {
     bulk: 1.1,
     shoulderW: 1.17,
     armW: 1.22,
-    neckW: 1.1,
+    neckW: 0.95,
     legW: 0.9,
     skin: 0xd9a47c,
     skinShade: 0xb98258,
@@ -41756,7 +42445,7 @@ var TEACHER_DEFS = {
     height: 1.72,
     bulk: 0.92,
     shoulderW: 0.97,
-    neckW: 0.95,
+    neckW: 0.82,
     legW: 0.92,
     skin: 0xf0c7a2,
     skinShade: 0xd6a37e,
@@ -41781,7 +42470,7 @@ var TEACHER_DEFS = {
     bulk: 1.24,
     shoulderW: 1.12,
     armW: 1.32,
-    neckW: 1.25,
+    neckW: 1.02,
     legW: 1.02,
     skin: 0xd59d74,
     skinShade: 0xb47e57,
@@ -41809,7 +42498,7 @@ var TEACHER_DEFS = {
     height: 1.7,
     bulk: 0.92,
     shoulderW: 0.97,
-    neckW: 0.95,
+    neckW: 0.82,
     legW: 0.92,
     skin: 0xf2cba8,
     skinShade: 0xd9a782,
@@ -41864,7 +42553,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     c.traverse((o) => o.isMesh && ((o.userData.noOutline = !0), (o.userData.noRecv = !0))); // v3.0：人物不接收陰影貼圖（解析度不夠，臉和衣服會出現一塊一塊的假陰影）
     // 腳下的接觸陰影：中間深、邊緣淡
     let k = new ne(new Qe(0.86, 0.74), new nt({ map: kit.blobTex(), transparent: !0, depthWrite: !1 }));
-    ((k.rotation.x = -Math.PI / 2), (k.position.y = 0.02), (k.userData.noOutline = !0), (k.userData.noRecv = !0), c.add(k), (c.userData.rig.blob = k));
+    ((k.rotation.x = -Math.PI / 2), (k.position.y = 0.045), (k.userData.noOutline = !0), (k.userData.noRecv = !0), c.add(k), (c.userData.rig.blob = k));
     return ((c.userData.kitId = id), c);
   }
   // 同學 NPC 也用新造型；和玩家選的人物重複時換成別人
@@ -41892,6 +42581,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       let n = w.npcs[k];
       n.kit && (n.ch.visible = !stations || stations.includes(k));
     }
+    w.nav && w.updateDynamic(); // 3.13.0：藏起來的同學不擋路
   }
   function rsSwapNpcsOld(w, pid) {
     let used = new Set([pid]);
@@ -41912,12 +42602,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   function Of(s) {
     let e = new Re();
     s.add(e);
-    let t = [],
-      n = new ne(new Qe(300, 220), $s(Rh(), 300 / 8, 220 / 8));
-    ((n.rotation.x = -Math.PI / 2), n.position.set(-8, 0, -6), (n.receiveShadow = !0), e.add(n));
-    // v3.5.2：跑道、球場四周的地面。2.12.0 換成色調映射後，原本看起來的米黃色變成淺灰；
-    // 乘上這個顏色，畫出來回到 2.9.0 以前的米黃（首頁鳥瞰量到約 RGB 220,199,165）。只影響這一片地面。
-    n.material.color.setRGB(RS_GROUND_TINT[0], RS_GROUND_TINT[1], RS_GROUND_TINT[2]);
+    let t = [];
+    rsCampusGround(e, Rh()); // 3.13.0：地面只到圍牆
     let { innerRadius: r, straightLength: a, lanes: o, laneWidth: c } = ln,
       l = r + o * c;
     (e.add($r(zh(new An(), r, a), Ch(1 / 6, 1 / 6), 0.02)),
@@ -42244,6 +42930,20 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           vec3 cc = mix(vec3(0.74, 0.8, 0.9), vec3(1.0, 0.99, 0.96), smoothstep(0.35, 0.75, 1.0 - (lit - n) * 3.0 - n * 0.35));
           col = mix(col, cc, c * 0.9);
         }
+        // 3.13.0：遠山（三層，越遠越淡）；地平線以下是霧和雲海
+        vec2 rd = normalize(d.xz + vec2(1e-5));
+        for (int k = 0; k < 3; k++) {
+          float fk = float(k);
+          float rh = 0.115 - fk * 0.036 + (noise(rd * (3.1 + fk * 1.9) + 7.3 * fk) - 0.5) * (0.085 - fk * 0.02) + (noise(rd * (11.0 + fk * 9.0) + 3.1) - 0.5) * 0.017;
+          vec3 hc = mix(mix(uHor, vec3(0.42, 0.56, 0.68), 0.42 + fk * 0.1), vec3(0.4, 0.56, 0.42), fk * 0.24);
+          hc = mix(uHor * 1.02, hc, smoothstep(-0.05, rh + 0.02, d.y));
+          col = mix(col, hc, smoothstep(rh + 0.0025, rh - 0.0025, d.y));
+        }
+        if (d.y < 0.0) {
+          vec2 uv2 = d.xz / (0.22 - d.y) * 2.6 + vec2(uTime * 0.004, 0.0);
+          vec3 sea = mix(uHor * 0.97, vec3(1.0, 1.0, 1.0), uClouds > 0.5 ? smoothstep(0.35, 0.72, fbm(uv2)) * 0.75 : 0.3);
+          col = mix(col, sea, smoothstep(0.0, -0.09, d.y));
+        }
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -42503,8 +43203,85 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     ((m.castShadow = !0), (m.receiveShadow = !1), (m.userData.noOutline = !0), (m.userData.noMerge = !0), (m.userData.noRecv = !0));
     return m;
   }
+  // 樹皮：直的裂紋，深淺不一
+  var rsBarkTex = () =>
+    rsTex("rsBark", 256, 512, (g, W, H) => {
+      let r = Qi(823);
+      ((g.fillStyle = "#7d6049"), g.fillRect(0, 0, W, H));
+      for (let i = 0; i < 90; i++) {
+        let x = r() * W,
+          y = r() * H,
+          w = 10 + r() * 22,
+          h = 50 + r() * 120;
+        for (let ox of [0, -W, W]) for (let oy of [0, -H, H]) ((g.fillStyle = `rgba(${r() < 0.5 ? "154,124,98" : "92,68,50"},${0.16 + r() * 0.2})`), g.beginPath(), g.ellipse(x + ox, y + oy, w / 2, h / 2, (r() - 0.5) * 0.12, 0, 7), g.fill());
+      }
+      for (let i = 0; i < 190; i++) {
+        let x = r() * W,
+          y = r() * H,
+          h = 26 + r() * 90,
+          b = (r() - 0.5) * 14;
+        for (let oy of [0, -H]) {
+          ((g.lineCap = "round"), (g.lineWidth = 1.2 + r() * 2.6), (g.strokeStyle = `rgba(52,36,26,${0.24 + r() * 0.3})`), g.beginPath(), g.moveTo(x, y + oy), g.quadraticCurveTo(x + b, y + oy + h / 2, x + b * 0.3, y + oy + h), g.stroke());
+          ((g.lineWidth = 1), (g.strokeStyle = "rgba(188,158,128,0.3)"), g.beginPath(), g.moveTo(x + 2.4, y + oy), g.quadraticCurveTo(x + b + 2.4, y + oy + h / 2, x + b * 0.3 + 2.4, y + oy + h), g.stroke());
+        }
+      }
+    });
+  // 樹幹和分枝：根部有板根，往上收細，四根分枝伸進樹冠
+  function rsTrunk(seed, e) {
+    let r = Qi(900 + seed * 17),
+      pos = [],
+      uv = [],
+      idx = [],
+      ph = r() * 6,
+      tube = (A, B, C, ra, rb, M, N, root) => {
+        // A→C 的二次曲線（B 是中間的控制點）
+        let b0 = pos.length / 3,
+          p = new E(),
+          tg = new E(),
+          u = new E(),
+          v = new E(),
+          up = new E(0, 1, 0),
+          L = 0,
+          last = null;
+        for (let i = 0; i <= N; i++) {
+          let t = i / N,
+            k = 1 - t;
+          (p.set(0, 0, 0).addScaledVector(A, k * k).addScaledVector(B, 2 * k * t).addScaledVector(C, t * t), tg.copy(B).sub(A).multiplyScalar(2 * k).addScaledVector(C.clone().sub(B), 2 * t).normalize());
+          (u.copy(Math.abs(tg.y) > 0.95 ? new E(1, 0, 0) : up).cross(tg).normalize(), v.copy(tg).cross(u));
+          (last && (L += p.distanceTo(last)), (last = p.clone()));
+          let R = ra + (rb - ra) * Math.pow(t, 0.8);
+          for (let j = 0; j <= M; j++) {
+            let a = (j / M) * Math.PI * 2,
+              q = R * (1 + (root ? Math.exp(-(t * 2.6 * e) / (0.3 * e)) * (0.5 + 0.24 * Math.cos(a * 5 + ph)) + 0.035 * Math.cos(a * 3 + t * 5 + ph) : 0));
+            (pos.push(p.x + (u.x * Math.cos(a) + v.x * Math.sin(a)) * q, p.y + (u.y * Math.cos(a) + v.y * Math.sin(a)) * q, p.z + (u.z * Math.cos(a) + v.z * Math.sin(a)) * q), uv.push((j / M) * (root ? 2 : 1), L / (1.6 * e)));
+          }
+        }
+        for (let i = 0; i < N; i++)
+          for (let j = 0; j < M; j++) {
+            let a = b0 + i * (M + 1) + j,
+              c = a + M + 1;
+            idx.push(a, a + 1, c, a + 1, c + 1, c);
+          }
+      },
+      lx = (r() - 0.5) * 0.22 * e,
+      lz = (r() - 0.5) * 0.22 * e,
+      top = new E(lx, 2.75 * e, lz);
+    tube(new E(0, -0.02, 0), new E(-lx * 0.6, 1.3 * e, -lz * 0.6), top, 0.235 * e, 0.17 * e, 16, 11, !0);
+    for (let k = 0; k < 4; k++) {
+      let a = (k / 4) * Math.PI * 2 + r() * 0.7,
+        s0 = new E(lx * 0.8, (2.05 + 0.16 * k) * e, lz * 0.8),
+        s2 = new E(Math.cos(a) * (0.95 + r() * 0.35) * e, (3.15 + r() * 0.5) * e, Math.sin(a) * (0.95 + r() * 0.35) * e),
+        s1 = new E(s2.x * 0.42, s0.y + 0.34 * e, s2.z * 0.42);
+      tube(s0, s1, s2, 0.105 * e, 0.045 * e, 8, 6, !1);
+    }
+    let g = new it();
+    (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("uv", new ve(uv, 2)), g.setIndex(idx), g.computeVertexNormals());
+    let m = new ne(g, Te(16777215, { map: rsBarkTex() }));
+    return ((m.castShadow = m.receiveShadow = !0), m);
+  }
   // 樹冠（v3.12.0）：幾團裡面是深色的底，外面插滿一簇一簇的葉子；上面亮、下面深，邊緣有葉子的輪廓
-  function rsCrown(rand, e) {
+  // o.lumps＝自己指定幾團 [x, y, z, 半徑]（草叢用）、o.leaf 葉片大小、o.dens 葉片多密
+  function rsCrown(rand, e, o = {}) {
     let pos = [],
       nor = [],
       col = [],
@@ -42514,14 +43291,14 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       pal = [0x6f9242, 0x7d9f4a, 0x5f8439, 0x89a852].map((c) => new Se(c)),
       lumps = [],
       add = (x, y, z, R, c) => lumps.push({ x, y, z, R, sy: 0.84 + rand() * 0.14, c: pal[c % 4] });
-    add(0, 4.0 * e, 0, 1.6 * e, 0);
-    let ring = 5 + Math.floor(rand() * 2);
+    o.lumps ? o.lumps.forEach(([x, y, z, R], i) => add(x, y, z, R, i)) : add(0, 4.0 * e, 0, 1.6 * e, 0);
+    let ring = o.lumps ? 0 : 5 + Math.floor(rand() * 2);
     for (let c = 0; c < ring; c++) {
       let a = (c / ring) * Math.PI * 2 + rand() * 0.5,
         u = (1.15 + rand() * 0.4) * e;
       add(Math.cos(a) * u, (3.35 + rand() * 0.75) * e, Math.sin(a) * u * 0.92, (0.95 + rand() * 0.35) * e, c + 1);
     }
-    for (let c = 0; c < 3; c++) {
+    for (let c = 0; c < (o.lumps ? 0 : 3); c++) {
       let a = rand() * Math.PI * 2,
         u = (0.45 + rand() * 0.55) * e;
       add(Math.cos(a) * u, (4.85 + rand() * 0.45) * e, Math.sin(a) * u, (0.78 + rand() * 0.28) * e, c);
@@ -42549,7 +43326,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
       for (let i = 0; i < bi.length; i++) idx.push(bi[i] + off);
       // 外面的葉子
-      let N = Math.round(40 * (l.R / e) ** 2 + 16);
+      let N = Math.round((o.dens || 40) * (l.R / e) ** 2 + 16);
       for (let i = 0; i < N; i++) {
         let yy = 1 - (2 * (i + 0.5)) / N,
           rr = Math.sqrt(1 - yy * yy),
@@ -42563,7 +43340,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         n.set(v.x + (rand() - 0.5) * 1.1, v.y + (rand() - 0.5) * 1.1 + 0.15, v.z + (rand() - 0.5) * 1.1).normalize();
         a1.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(n).normalize();
         a2.copy(n).cross(a1);
-        let s = (0.44 + rand() * 0.2) * Math.sqrt(e),
+        let s = (0.44 + rand() * 0.2) * Math.sqrt(e) * (o.leaf || 1),
           b = pos.length / 3,
           h = (py - y0) / (y1 - y0),
           sh = (0.5 + 0.6 * h + 0.16 * v.y) * (0.86 + rand() * 0.28),
@@ -42638,15 +43415,74 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
     }
     if (!pts.length) return null;
-    let im = new ui(new Ki(0.085, 0), new nt({ color: 16777215 }), pts.length),
+    // 3.13.0：真的有花瓣、花心、莖和葉子（原本是一顆多面體，走近看像一團色塊）
+    let petal = rsFlowerGeo(),
+      stem = rsStemGeo(),
+      im = new ui(petal, Te(16777215, { side: _t }), pts.length),
+      sm = new ui(stem, Te(16777215, { vertexColors: !0, side: _t }), pts.length),
       m = new we(),
-      c = new Se();
+      q = new E(),
+      c = new Se(),
+      grp = new Re();
+    im.name = sm.name = "flower";
     pts.forEach(([x, z, s, co], i) => {
-      (m.makeScale(s, s * 0.75, s), m.setPosition(x, 0.2 + s * 0.05, z), im.setMatrixAt(i, m), im.setColorAt(i, c.set(co)));
+      let a = i * 2.4,
+        t = 0.22 + ((i * 37) % 10) * 0.025;
+      (m.makeRotationY(a), m.scale(q.set(s, s, s)), m.setPosition(x, 0.013, z), sm.setMatrixAt(i, m));
+      // 花朵微微朝外斜
+      (m.makeRotationX(t), m.premultiply(new we().makeRotationY(a)), m.scale(q.set(s, s, s)), m.setPosition(x, 0.013 + 0.2 * s, z), im.setMatrixAt(i, m), im.setColorAt(i, c.set(co)));
     });
-    ((im.instanceMatrix.needsUpdate = !0), im.instanceColor && (im.instanceColor.needsUpdate = !0));
-    ((im.userData.noOutline = !0), (im.userData.noMerge = !0), (im.frustumCulled = !1), (im.raycast = () => {}));
-    return im;
+    for (let o of [im, sm]) ((o.instanceMatrix.needsUpdate = !0), (o.userData.noOutline = !0), (o.userData.noMerge = !0), (o.frustumCulled = !1), (o.raycast = () => {}), grp.add(o));
+    im.instanceColor && (im.instanceColor.needsUpdate = !0);
+    return grp;
+  }
+  function rsFlowerGeo() {
+    let pos = [],
+      idx = [];
+    for (let k = 0; k < 5; k++) {
+      let a = (k / 5) * Math.PI * 2,
+        b = pos.length / 3,
+        P = (r, w, y) => pos.push(Math.cos(a) * r - Math.sin(a) * w, y, Math.sin(a) * r + Math.cos(a) * w);
+      (P(0.008, 0, 0), P(0.045, 0.024, 0.012), P(0.045, -0.024, 0.012), P(0.078, 0.02, 0.016), P(0.078, -0.02, 0.016), P(0.094, 0, 0.012));
+      idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2, b + 2, b + 3, b + 4, b + 3, b + 5, b + 4);
+    }
+    let g = new it();
+    return (g.setAttribute("position", new ve(pos, 3)), g.setIndex(idx), g.computeVertexNormals(), g);
+  }
+  function rsStemGeo() {
+    let pos = [],
+      col = [],
+      idx = [],
+      V = (x, y, z, c) => (pos.push(x, y, z), col.push(...c)),
+      gr = [0.16, 0.36, 0.1],
+      g2 = [0.28, 0.52, 0.16],
+      ye = [0.95, 0.62, 0.08];
+    // 莖（兩片交叉）
+    for (let k = 0; k < 2; k++) {
+      let b = pos.length / 3,
+        x = k ? 0 : 0.006,
+        z = k ? 0.006 : 0;
+      (V(-x, 0, -z, gr), V(x, 0, z, gr), V(x, 0.2, z, g2), V(-x, 0.2, -z, g2), idx.push(b, b + 1, b + 2, b, b + 2, b + 3));
+    }
+    // 三片葉子
+    for (let k = 0; k < 3; k++) {
+      let a = k * 2.1 + 0.4,
+        c = Math.cos(a),
+        s = Math.sin(a),
+        b = pos.length / 3,
+        L = 0.11 + k * 0.02;
+      (V(0, 0.01, 0, gr), V(c * L * 0.5 - s * 0.022, 0.075, s * L * 0.5 + c * 0.022, g2), V(c * L * 0.5 + s * 0.022, 0.075, s * L * 0.5 - c * 0.022, g2), V(c * L, 0.06, s * L, g2), idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2));
+    }
+    // 花心
+    let b = pos.length / 3;
+    V(0, 0.222, 0, ye);
+    for (let k = 0; k < 6; k++) {
+      let a = (k / 6) * Math.PI * 2;
+      V(Math.cos(a) * 0.022, 0.212, Math.sin(a) * 0.022, [0.86, 0.5, 0.05]);
+    }
+    for (let k = 0; k < 6; k++) idx.push(b, b + 1 + ((k + 1) % 6), b + 1 + k);
+    let g = new it();
+    return (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("color", new ve(col, 3)), g.setIndex(idx), g.computeVertexNormals(), g);
   }
   // 大型物件底下的接地陰影（貼在地面的柔邊暗塊）：沒有它，物件看起來像浮在地上
   function rsGroundShade(x, z, w, d, op = 0.55) {
@@ -43008,7 +43844,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     (rsFpTick(a), rsFpLog(a), rsFpRoundSave(a));
     let w = a.world;
     for (let s of F.spots) s.g && w.scene.remove(s.g);
-    for (let p of F.props) p.g && w.scene.remove(p.g);
+    for (let p of F.props) p.g && (w.scene.remove(p.g), p.g.traverse((o) => o.geometry && o.geometry.dispose())); // 3.13.0：一起釋放，玩很多次也不會越積越多
     for (let t of F.trail) w.scene.remove(t.m);
     F.marker && w.scene.remove(F.marker);
     ((w.speedMul = 1), a.removeOverlay(".fp-near, .fp-dash"), (a.free = null));
@@ -43122,33 +43958,22 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
+  // 草叢（3.13.0：和樹一樣是一簇一簇的葉子，原本是五顆光滑的綠球）
   function rsFpBushMesh() {
     let g = new Re(),
-      cols = [5216842, 4558392, 6205011];
-    [
-      [0, 0.38, 0, 0.55],
-      [-0.42, 0.3, 0.1, 0.4],
-      [0.4, 0.28, -0.08, 0.42],
-      [0.05, 0.62, -0.05, 0.36],
-      [-0.1, 0.25, 0.36, 0.34],
-    ].forEach(([x, y, z, r], i) => {
-      let m = new ne(new FpSphere(r, 10, 8), Te(cols[i % 3]));
-      (m.position.set(x, y, z), (m.scale.y = 0.85), (m.castShadow = !0), g.add(m));
-    });
-    g.traverse((o) => (o.userData.noOutline = !0));
+      r = Qi(4200 + Math.floor(Math.random() * 900)),
+      m = rsCrown(r, 1, {
+        lumps: [[0, 0.4, 0, 0.56], [-0.42, 0.31, 0.1, 0.42], [0.4, 0.29, -0.08, 0.43], [0.05, 0.64, -0.05, 0.38], [-0.1, 0.27, 0.36, 0.36], [0.1, 0.26, -0.36, 0.34]],
+        leaf: 0.36,
+        dens: 150,
+      });
+    (g.add(m), g.traverse((o) => (o.userData.noOutline = !0)));
     return g;
   }
+  // 3.13.0：和資源回收室裡的分類桶同一個樣子
   function rsFpBinMesh(col) {
-    let g = new Re(),
-      body = new ne(new Ze(0.72, 0.9, 0.72), Te(col)),
-      hinge = new Re(),
-      lid = new ne(new Ze(0.8, 0.1, 0.8), Te(col)),
-      label = new ne(new Qe(0.4, 0.4), new nt({ map: rsFpEmojiTex("recycle", "♻️", "#ffffff", "#ffffff"), transparent: !0 }));
-    (body.position.y = 0.45), (body.castShadow = !0);
-    (lid.position.set(0, 0.05, 0.4), hinge.position.set(0, 0.9, -0.4), hinge.add(lid));
-    (label.position.set(0, 0.48, 0.365), g.add(body, hinge, label));
+    let g = rsBinMesh(col);
     g.traverse((o) => (o.userData.noOutline = !0));
-    g.userData.hinge = hinge;
     return g;
   }
   function rsFpSpawn(a) {
@@ -44612,9 +45437,10 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         by = rsSeatY(rig, 0, 0),
         fx = Math.sin(s.face),
         fz = Math.cos(s.face),
+        // 3.13.0：平台只有 25 公分高，膝蓋拱起來、腳踩在下面一層
         ank = (i) => {
           let sd = (i ? 1 : -1) * 0.1 * k,
-            fw = (i ? 0.4 : 0.46) * k;
+            fw = (i ? 0.43 : 0.49) * k;
           return new E(s.x + fx * fw + fz * sd, s.foot + rig.gaitGeo.ankleH, s.z + fz * fw - fx * sd);
         },
         arm = (i) => ({ t: [(i ? 1 : -1) * 0.13 * k, rig.crotchY + 0.2 * k, 0.24 * k], p: [i ? 1 : -1, -0.35, -0.2], f: [(i ? -1 : 1) * 0.35, -0.35, 0.86], n: [(i ? -1 : 1) * 0.15, -1, -0.3], curl: [0.3, 0.35, 0.2] });
@@ -44627,7 +45453,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         dz = RS_SCH.front - 0.14 - s.z,
         arm = (i) => {
           let q = i ? 1 : -1;
-          return { t: [-q * 0.035, ry + 0.03 + (i ? 0.045 : 0), dz - 0.02], p: [q, 0.12, -0.12], f: [-q, 0, 0.12], n: [0, -1, 0.1], curl: [0.25, 0.3, 0.2] };
+          // 3.13.0：兩手扶在欄杆上緣（以前前臂會插進欄杆）
+          return { t: [q * 0.135 * k, ry + 0.062 + (rig.shY < ry - 0.1 ? 0.018 : 0) + 0.004 * Math.sin(t * 0.8 + i), dz - 0.1], p: [q, 0.05, -0.3], f: [-q * 0.35, -0.12, 0.93], n: [0, -1, -0.05], curl: [0.18, 0.28, 0.15] };
         };
       return { body: [0, -0.012, -0.02], rot: [0.05, 0, 0.02 * Math.sin(t * 0.4)], spine: [0.1, 0, 0], head: [-0.06 + 0.03 * Math.sin(t * 0.5), 0.5 * Math.sin(t * 0.28), 0.05 * Math.sin(t * 0.28)], legs: [{ h: 0.04, k: 0.1, o: 0.05, f: -0.12 }, { h: -0.12, k: 0.32, o: 0.05, f: 0.16 }], arms: [arm(0), arm(1)], mouth: "smile" };
     },
@@ -44669,6 +45496,9 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       dur = s.kind === "drink" ? 2.9 : 1 / 0;
     kit.emote(null);
     kit.fade(w.reduced ? 0.01 : 0.45);
+    // 3.13.0：靠欄杆、喝水、躺下時兩手都要用，手上的東西先收起來（不然會插進欄杆）
+    let put = /^(rail|drink|lie)$/.test(s.kind) && kit.stow && !kit.stowed;
+    put && kit.stow(!0);
     w.act = {
       kind: s.kind,
       t: 0,
@@ -44686,6 +45516,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       end(W) {
         if (W.act !== this) return;
         W.act = null;
+        put && kit.stow(!1);
         kit.fade(W.reduced ? 0.01 : 0.35);
         // 站起來的位置：回到走得到的地方
         let o = s.kind === "edge" ? { x: s.x, z: s.z - 0.35 } : s.kind === "deck" ? { x: s.x - Math.sin(s.face) * 0.3, z: s.z - Math.cos(s.face) * 0.3 } : { x: s.x, z: s.z };
@@ -45561,6 +46392,564 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", rsAlInit) : rsAlInit();
   window.__rsAl = { name: rsAlName, pic: rsAlPic, scene: rsAlScene, state: () => ({ big: RS_AL.big, reading: !!RS_AL.reading, hidden: !!(window.__pgm && window.__pgm.world && window.__pgm.world.sceneHidden) }) };
+  // ===================== v3.13.0：題目場景的道具重做（水壺、跳繩、碼錶、里程牌、車子……） =====================
+  // 每一種道具做成一個網格（頂點上色），同款共用；底下的寬、深和以前一樣，標籤位置不會變。題目內容完全沒有動。
+  function rsMold() {
+    let pos = [],
+      col = [],
+      idx = [],
+      C = (h) => {
+        if (Array.isArray(h)) return h;
+        let c = new Se(h);
+        return [c.r, c.g, c.b];
+      },
+      // 一圈一圈的環接起來：每一環是一串點
+      skin = (rings, cols, closeRing = !0) => {
+        let b = pos.length / 3,
+          M = rings[0].length;
+        rings.forEach((R, i) => R.forEach((p) => (pos.push(...p), col.push(...cols[i]))));
+        for (let r = 0; r < rings.length - 1; r++)
+          for (let k = 0; k < (closeRing ? M : M - 1); k++) {
+            let a = b + r * M + k,
+              a2 = b + r * M + ((k + 1) % M);
+            idx.push(a, a2, a + M, a2, a2 + M, a + M);
+          }
+      },
+      fan = (ring, co, flip) => {
+        let b = pos.length / 3,
+          n = ring.length,
+          c = [0, 1, 2].map((j) => ring.reduce((s, p) => s + p[j], 0) / n);
+        (pos.push(...c), col.push(...co));
+        ring.forEach((p) => (pos.push(...p), col.push(...co)));
+        for (let k = 0; k < n; k++) flip ? idx.push(b, b + 1 + ((k + 1) % n), b + 1 + k) : idx.push(b, b + 1 + k, b + 1 + ((k + 1) % n));
+      },
+      m = {
+        C,
+        // 車床：prof＝[[半徑, 高度, 顏色?]…]，由下往上；同一高度重複兩次就是硬邊
+        lathe(c, prof, co, M = 18, capB = !0, capT = !0) {
+          let R = prof.map(([r, y]) => Array.from({ length: M }, (_, k) => [c[0] + Math.sin((k / M) * Math.PI * 2) * r, c[1] + y, c[2] + Math.cos((k / M) * Math.PI * 2) * r])),
+            K = prof.map((p) => C(p[2] === void 0 ? co : p[2]));
+          (skin(R, K), capB && fan(R[0], K[0], !0), capT && fan(R[R.length - 1], K[K.length - 1], !1));
+          return m;
+        },
+        // 沿著一串點的圓管；頭尾封起來
+        tube(P, r, co, M = 8, closed = !1) {
+          let c = C(co),
+            V = P.map((p) => new E(...p)),
+            n = V.length,
+            up = new E(0, 1, 0),
+            last = null,
+            R = V.map((p, i) => {
+              let t = (closed ? V[(i + 1) % n].clone().sub(V[(i - 1 + n) % n]) : V[Math.min(n - 1, i + 1)].clone().sub(V[Math.max(0, i - 1)])).normalize(),
+                u = last ? last.clone().addScaledVector(t, -last.dot(t)) : (Math.abs(t.y) > 0.9 ? new E(1, 0, 0) : up).clone().cross(t);
+              (u.normalize(), (last = u));
+              let v = t.clone().cross(u),
+                rr = typeof r === "function" ? r(i / (n - 1)) : r;
+              return Array.from({ length: M }, (_, k) => {
+                let a = (k / M) * Math.PI * 2;
+                return [p.x + (u.x * Math.cos(a) + v.x * Math.sin(a)) * rr, p.y + (u.y * Math.cos(a) + v.y * Math.sin(a)) * rr, p.z + (u.z * Math.cos(a) + v.z * Math.sin(a)) * rr];
+              });
+            });
+          closed && R.push(R[0]);
+          (skin(R, R.map(() => c)), closed || (fan(R[0], c, !0), fan(R[n - 1], c, !1)));
+          return m;
+        },
+        // 方塊（每一面自己的法線），bev＝上緣倒角
+        box(c, [w, h, d], co, bev = 0) {
+          let q = C(co),
+            [x, y, z] = c,
+            X = w / 2,
+            Z = d / 2,
+            y0 = y - h / 2,
+            y1 = y + h / 2,
+            ring = (yy, e) => [[x - X + e, yy, z + Z - e], [x + X - e, yy, z + Z - e], [x + X - e, yy, z - Z + e], [x - X + e, yy, z - Z + e]],
+            side = (A, B) => {
+              for (let k = 0; k < 4; k++) {
+                let b = pos.length / 3,
+                  j = (k + 1) % 4;
+                for (let p of [A[k], A[j], B[j], B[k]]) (pos.push(...p), col.push(...q));
+                idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+              }
+            },
+            flat = (R, up) => {
+              let b = pos.length / 3;
+              for (let p of R) (pos.push(...p), col.push(...q));
+              up ? idx.push(b, b + 1, b + 2, b, b + 2, b + 3) : idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+            },
+            A = ring(y0, 0),
+            B = ring(y1 - bev, 0),
+            D = ring(y1, bev);
+          (side(A, B), bev && side(B, D), flat(bev ? D : B, !0), flat(A, !1));
+          return m;
+        },
+        // 側面輪廓（凸的，逆時針，x、y）沿 z 拉出厚度；bev＝前後面的倒角
+        slab(prof, z0, z1, co, bev = 0) {
+          let c = C(co),
+            n = prof.length,
+            cx = prof.reduce((s, p) => s + p[0], 0) / n,
+            cy = prof.reduce((s, p) => s + p[1], 0) / n,
+            R = (z, e) => prof.map(([x, y]) => [x - Math.sign(x - cx) * Math.min(e, Math.abs(x - cx)), y - Math.sign(y - cy) * Math.min(e, Math.abs(y - cy)), z]),
+            A = R(z0, bev),
+            B = R(z0 + bev, 0),
+            D = R(z1 - bev, 0),
+            F = R(z1, bev),
+            seg = (P, Q) => {
+              for (let k = 0; k < n; k++) {
+                let b = pos.length / 3,
+                  j = (k + 1) % n;
+                for (let p of [P[k], P[j], Q[j], Q[k]]) (pos.push(...p), col.push(...c));
+                idx.push(b, b + 1, b + 2, b, b + 2, b + 3);
+              }
+            };
+          (bev && seg(A, B), seg(B, D), bev && seg(D, F), fan(A, c, !0), fan(F, c, !1));
+          return m;
+        },
+        ball(c, r, co, M = 12, N = 8, half = !1) {
+          let q = C(co),
+            R = [];
+          for (let i = N; i >= 0; i--) {
+            let p = (i / N) * Math.PI * (half ? 0.5 : 1);
+            R.push(Array.from({ length: M }, (_, k) => [c[0] + Math.sin(p) * Math.sin((k / M) * Math.PI * 2) * r[0], c[1] + Math.cos(p) * r[1], c[2] + Math.sin(p) * Math.cos((k / M) * Math.PI * 2) * r[2]]));
+          }
+          return (skin(R, R.map(() => q)), m);
+        },
+        // 平面多邊形（z 固定，貼在表面的圖案），dir＝1 面向 +z、−1 面向 −z
+        face(P, z, co, dir = 1) {
+          return (fan(P.map(([x, y]) => [x, y, z]), C(co), dir < 0), m);
+        },
+        disc(x, y, z, r, co, dir = 1, n = 18, ry = r) {
+          return m.face(Array.from({ length: n }, (_, k) => [x + Math.cos((k / n) * Math.PI * 2) * r, y + Math.sin((k / n) * Math.PI * 2) * ry]), z, co, dir);
+        },
+        // 四邊形（任意位置），dir＝正反面
+        quad(P, co, dir = 1) {
+          let b = pos.length / 3,
+            c = C(co);
+          for (let p of P) (pos.push(...p), col.push(...c));
+          dir > 0 ? idx.push(b, b + 1, b + 2, b, b + 2, b + 3) : idx.push(b, b + 2, b + 1, b, b + 3, b + 2);
+          return m;
+        },
+        done() {
+          let g = new it();
+          (g.setAttribute("position", new ve(pos, 3)), g.setAttribute("color", new ve(col, 3)), g.setIndex(idx), g.computeVertexNormals(), g.computeBoundingSphere());
+          return g;
+        },
+      };
+    return m;
+  }
+  var RS_PROP = { geo: new Map(), mat: null, n: 0 };
+  function rsPropMesh(key, make) {
+    let G = RS_PROP.geo;
+    G.has(key) || G.set(key, make(rsMold()).done());
+    RS_PROP.mat || (RS_PROP.mat = Te(16777215, { vertexColors: !0 }));
+    let m = new ne(G.get(key), RS_PROP.mat);
+    return ((m.castShadow = m.receiveShadow = !0), m);
+  }
+  var rsArc = (cx, cy, rx, ry, a0, a1, n) => Array.from({ length: n + 1 }, (_, i) => [cx + Math.cos(a0 + ((a1 - a0) * i) / n) * rx, cy + Math.sin(a0 + ((a1 - a0) * i) / n) * ry]),
+    // 圓角長方形的輪廓（逆時針）
+    rsRound = (x0, y0, x1, y1, r, n = 4) => [].concat(rsArc(x1 - r, y0 + r, r, r, -Math.PI / 2, 0, n), rsArc(x1 - r, y1 - r, r, r, 0, Math.PI / 2, n), rsArc(x0 + r, y1 - r, r, r, Math.PI / 2, Math.PI, n), rsArc(x0 + r, y0 + r, r, r, Math.PI, Math.PI * 1.5, n));
+  // 輪子：胎皮、輪框、輪蓋（軸在 z 方向）
+  function rsWheel(m, x, y, z, r, w, dir = 0) {
+    let ring = (R, zz) => Array.from({ length: 18 }, (_, k) => [x + Math.cos((k / 18) * Math.PI * 2) * R, y + Math.sin((k / 18) * Math.PI * 2) * R, zz]);
+    m.slab(ring(r, 0).map((p) => [p[0], p[1]]), z - w / 2, z + w / 2, 0x26282c, r * 0.12);
+    for (let s of dir ? [dir] : [-1, 1]) (m.disc(x, y, z + s * (w / 2 + 0.002), r * 0.62, 0xc9ced2, s), m.disc(x, y, z + s * (w / 2 + 0.004), r * 0.24, 0x7b838a, s, 10));
+    return m;
+  }
+  function rsProp(s, e = {}) {
+    let out = (mesh, w, d) => ({ mesh, w, d }),
+      car = e.label && rsVehicle(String(e.label));
+    if (car && /^person/.test(s)) return car;
+    switch (s) {
+      case "volleyball": {
+        // 排球：六面、每面三條，黃藍白相間，接縫看得清楚
+        let b = new ne(ct("volley2", () => new dt(0.24, 26, 18)), Te(16777215, { map: rsVolleyTex() }));
+        return ((b.position.y = 0.24), (b.castShadow = !0), (RS_PROP.n = (RS_PROP.n + 1) % 997), b.rotation.set(RS_PROP.n * 0.9, RS_PROP.n * 1.7, 0.3), out(b, 0.62, 0.62));
+      }
+      case "jumpRope":
+      case "rope": {
+        // 收好的跳繩：繞兩圈，兩支握把放在前面
+        let c = [0xc84f8c, 0xe07a3a, 0x3d86c6][(RS_PROP.n = (RS_PROP.n + 1) % 997) % (s === "rope" ? 1 : 1)];
+        return out(
+          rsPropMesh("rope" + c, (m) => {
+            let P = [];
+            for (let i = 0; i <= 56; i++) {
+              let t = i / 56,
+                a = -0.9 + t * Math.PI * 4.1,
+                r = 0.27 + 0.035 * Math.sin(t * 9);
+              P.push([Math.sin(a) * r * 1.12, 0.022 + 0.022 * (0.5 - 0.5 * Math.cos(t * Math.PI * 4)) + t * 0.018, -0.05 + Math.cos(a) * r * 0.8]);
+            }
+            let a = P[0],
+              b = P[P.length - 1],
+              path = [[-0.2, 0.034, 0.3], [-0.24, 0.026, 0.2], ...P, [b[0] + 0.05, 0.035, b[2] + 0.12], [0.2, 0.036, 0.29]];
+            (m.tube(path, 0.0165, c, 7), a);
+            for (let [x, s2] of [[-0.2, -1], [0.2, 1]]) {
+              let h = (t) => [x + s2 * 0.035 * t, 0.034, 0.27 + 0.2 * t];
+              (m.tube([h(0), h(0.08), h(0.5), h(0.92), h(1)], (t) => [0.02, 0.031, 0.027, 0.032, 0.022][Math.round(t * 4)], 0x8e2a5a, 10), m.tube([h(-0.06), h(0.06)], 0.021, 0xf2e6ee, 10));
+            }
+            return m;
+          }),
+          0.95,
+          0.8,
+        );
+      }
+      case "juice":
+      case "water": {
+        // 透明水壺：看得到裡面的飲料、蓋子、把手，前面有貼紙
+        let J = s === "juice",
+          t = new Re(),
+          capC = e.tint === "red" ? 0xd2423a : 0xf4f6f4,
+          body = [[0.36, 0], [0.39, 0.02], [0.43, 0.2], [0.44, 0.46], [0.41, 0.72], [0.31, 0.92], [0.255, 1.0], [0.255, 1.06], [0.275, 1.1]];
+        t.add(
+          rsPropMesh("jug" + s + capC, (m) => {
+            let L = J ? 0xf58a1e : 0x4aa9db,
+              L2 = J ? 0xfbb14a : 0x8fd0ec;
+            m.lathe([0, 0.02, 0], [[0.33, 0], [0.365, 0.02], [0.405, 0.2], [0.415, 0.46], [0.39, 0.7], [0.36, 0.78], [0.36, 0.78, L2]], L, 24);
+            // 蓋子
+            m.lathe([0, 1.1, 0], [[0.3, 0], [0.31, 0.015], [0.31, 0.07], [0.29, 0.095], [0.1, 0.1], [0.095, 0.15], [0.075, 0.175]], capC, 22);
+            // 把手（接進壺身）
+            m.tube(new Zl([[0.27, 0.92, 0], [0.42, 0.96, 0], [0.56, 0.9, 0], [0.62, 0.74, 0], [0.61, 0.54, 0], [0.54, 0.36, 0], [0.4, 0.29, 0]].map((p) => new E(...p))).getPoints(24).map((v) => v.toArray()), 0.037, 0xf4f6f4, 10);
+            return m;
+          }),
+        );
+        let glass = new ne(ct("jugG", () => rsMold().lathe([0, 0, 0], body, 0xffffff, 24, !0, !1).done()), new Ct({ color: 0xf4fbff, transparent: !0, opacity: 0.17, depthWrite: !1 }));
+        ((glass.userData.noOutline = !0), (glass.castShadow = !1), (glass.renderOrder = 2), t.add(glass));
+        // 貼紙：柳橙片／水滴
+        let sticker = new ne(ct("jugS", () => new Le(0.447, 0.447, 0.34, 14, 1, !0, -0.62, 1.24)), new nt({ map: rsJugTex(J), transparent: !0 }));
+        ((sticker.position.y = 0.42), (sticker.userData.noOutline = !0), (sticker.renderOrder = 3), t.add(sticker));
+        return out(t, 1.3, 1.1);
+      }
+      case "cup": {
+        let t = new Re();
+        t.add(rsPropMesh("cup", (m) => m.lathe([0, 0.018, 0], [[0.118, 0], [0.128, 0.02], [0.152, 0.27], [0.152, 0.27, 0x9ad4ee]], 0x67b8de, 20)));
+        let g = new ne(ct("cupG", () => rsMold().lathe([0, 0, 0], [[0.13, 0], [0.135, 0.012], [0.172, 0.4], [0.166, 0.405], [0.158, 0.39]], 0xffffff, 22, !0, !1).done()), new Ct({ color: 0xeaf6fb, transparent: !0, opacity: 0.36, side: _t, depthWrite: !1 }));
+        return ((g.userData.noOutline = !0), (g.renderOrder = 2), t.add(g), out(t, 0.48, 0.48));
+      }
+      case "scoop":
+        return out(
+          rsPropMesh("scoop", (m) => {
+            (m.lathe([0, 0.012, 0], [[0.1, 0], [0.125, 0.012], [0.145, 0.05], [0.152, 0.115], [0.145, 0.118]], 0xf3c33c, 20, !0, !1), m.ball([0, 0.105, 0], [0.142, 0.085, 0.142], 0xf6e2b0, 18, 6, !0));
+            (m.tube([[0, 0.105, 0.14], [0, 0.12, 0.24], [0, 0.112, 0.36], [0, 0.1, 0.43]], (t) => 0.026 + 0.012 * t, 0xf3c33c, 10), m.ball([0, 0.1, 0.44], [0.04, 0.026, 0.04], 0xf3c33c, 12, 8));
+            for (let k = 0; k < 7; k++) m.ball([Math.sin(k * 2.4) * 0.07, 0.17 - 0.006 * (k % 3), Math.cos(k * 2.4) * 0.06], [0.014, 0.011, 0.014], 0xe5c98a, 6, 4);
+            return m;
+          }),
+          0.5,
+          0.7,
+        );
+      case "clock": {
+        // 碼錶：金屬邊、按鈕、有刻度的錶面
+        let t = new Re();
+        t.add(
+          rsPropMesh("clock", (m) => {
+            let R = (r, n = 30) => Array.from({ length: n }, (_, k) => [Math.cos((k / n) * Math.PI * 2) * r, 0.33 + Math.sin((k / n) * Math.PI * 2) * r]);
+            (m.slab(R(0.285), -0.055, 0.045, 0x5a4f94, 0.018), m.slab(R(0.262), 0.03, 0.058, 0xdfe3e8, 0.008));
+            m.box([0, 0.632, -0.005], [0.075, 0.05, 0.05], 0xc9ced6);
+            m.box([0, 0.672, -0.005], [0.12, 0.045, 0.075], 0xe2574c, 0.012);
+            for (let q of [-1, 1]) (m.tube([[q * 0.18, 0.54, 0], [q * 0.225, 0.6, 0]], 0.022, 0xc9ced6, 8), m.tube([[q * 0.222, 0.595, 0], [q * 0.245, 0.626, 0]], 0.036, 0x5a4f94, 10));
+            for (let q of [-1, 1]) m.tube([[q * 0.14, 0.09, 0], [q * 0.19, 0.012, 0.03]], 0.026, 0x5a4f94, 8);
+            return m;
+          }),
+        );
+        let f = new ne(ct("clockF", () => new sn(0.245, 32)), new nt({ map: Vh || (Vh = rsClockTex()) }));
+        return (f.position.set(0, 0.33, 0.0605), (f.userData.noOutline = !0), t.add(f), out(t, 0.66, 0.4));
+      }
+      case "coin":
+        return out(
+          rsPropMesh("coin", (m) => {
+            for (let n = 0; n < 5; n++) {
+              let x = [0, 0.03, -0.012, 0.022, 0][n],
+                y = 0.004 + n * 0.062;
+              m.lathe([x, y, n % 2 ? 0.012 : 0], [[0.205, 0], [0.22, 0.01], [0.22, 0.046], [0.205, 0.056], [0.185, 0.056], [0.18, 0.05, 0xe0a92a]], 0xf2c23c, 24);
+            }
+            // 最上面一枚：中間有星星
+            let S = Array.from({ length: 10 }, (_, k) => {
+                let a = (k / 10) * Math.PI * 2,
+                  r = k % 2 ? 0.05 : 0.11;
+                return [Math.sin(a) * r, Math.cos(a) * r];
+              }),
+              y = 0.004 + 4 * 0.062 + 0.054;
+            m.lathe([0, y, 0], [[0.12, 0], [0.118, 0.004]], 0xf7d56a, 24);
+            return (S, m);
+          }),
+          0.6,
+          0.6,
+        );
+      case "bottle":
+        return out(
+          rsPropMesh("bottle", (m) =>
+            m
+              .lathe([0, 0, 0], [[0.105, 0], [0.12, 0.015], [0.12, 0.12], [0.113, 0.135], [0.12, 0.15], [0.12, 0.17], [0.121, 0.17, 0xf7f7f2], [0.121, 0.34, 0xf7f7f2], [0.12, 0.34], [0.12, 0.38], [0.1, 0.45], [0.055, 0.5], [0.052, 0.53]], 0x56b99a, 20)
+              .lathe([0, 0.53, 0], [[0.066, 0], [0.068, 0.01], [0.068, 0.055], [0.055, 0.068]], 0x2f6fb3, 16)
+              .lathe([0, 0.225, 0], [[0.1218, 0], [0.1218, 0.055]], 0x2f9d74, 20, !1, !1),
+          ),
+          0.4,
+          0.4,
+        );
+      case "cone":
+        return out(
+          rsPropMesh("cone", (m) => (m.box([0, 0.02, 0], [0.4, 0.04, 0.4], 0xf0771e, 0.012), m.lathe([0, 0.04, 0], [[0.168, 0], [0.16, 0.02], [0.127, 0.15], [0.127, 0.15, 0xf8f8f4], [0.098, 0.265, 0xf8f8f4], [0.098, 0.265], [0.04, 0.45], [0.024, 0.462]], 0xf5812a, 20))),
+          0.44,
+          0.44,
+        );
+      case "hoop": {
+        let c = [0x36b9a5, 0xf4c338, 0xd2443c, 0x27a8d5][(RS_PROP.n = (RS_PROP.n + 1) % 997) % 4];
+        return out(
+          rsPropMesh("hoop" + c, (m) => {
+            let n = 40,
+              P = Array.from({ length: n }, (_, k) => [Math.sin((k / n) * Math.PI * 2) * 0.36, 0.032, Math.cos((k / n) * Math.PI * 2) * 0.36]);
+            m.tube(P, 0.027, c, 9, !0);
+            // 白色的止滑帶
+            for (let q = 0; q < 6; q++) {
+              let A = (q / 6) * Math.PI * 2;
+              m.tube([-0.09, -0.03, 0.03, 0.09].map((d) => [Math.sin(A + d) * 0.36, 0.032, Math.cos(A + d) * 0.36]), 0.0285, 0xf6f4ec, 9);
+            }
+            return m;
+          }),
+          0.8,
+          0.8,
+        );
+      }
+      case "lapFlag":
+        return out(
+          rsPropMesh("lapFlag", (m) => {
+            (m.lathe([0, 0, 0], [[0.12, 0], [0.12, 0.02], [0.05, 0.045]], 0x6f7a80, 16), m.tube([[0, 0.03, 0], [0, 0.45, 0], [0, 0.93, 0]], 0.0165, 0xe3dcc2, 10), m.ball([0, 0.95, 0], [0.032, 0.032, 0.032], 0xf2c23c, 12, 8));
+            // 飄起來的三角旗（有厚度）
+            let n = 10;
+            for (let i = 0; i < n; i++) {
+              let a = i / n,
+                b = (i + 1) / n,
+                y = (t) => [0.9 - 0.075 * t, 0.62 + 0.075 * t],
+                z = (t) => 0.035 * Math.sin(t * 5.2) * t;
+              for (let d of [1, -1]) {
+                let P = [[0.014 + 0.36 * a, y(a)[1], z(a) + d * 0.006], [0.014 + 0.36 * b, y(b)[1], z(b) + d * 0.006], [0.014 + 0.36 * b, y(b)[0], z(b) + d * 0.006], [0.014 + 0.36 * a, y(a)[0], z(a) + d * 0.006]];
+                m.quad(P, i % 5 === 2 ? 0xf6f6f2 : 0x2aa3cf, d);
+              }
+            }
+            return m;
+          }),
+          0.5,
+          0.3,
+        );
+      case "meterSign": {
+        let t = new Re();
+        t.add(rsPropMesh("meterSign", (m) => (m.lathe([0, 0, 0], [[0.13, 0], [0.13, 0.022], [0.05, 0.05]], 0x6f7a80, 16), m.tube([[0, 0.03, 0], [0, 0.66, 0]], 0.022, 0x9aa3a8, 10), m.slab(rsRound(-0.33, 0.63, 0.33, 1.0, 0.05), -0.024, 0.024, 0xf4f1e6, 0.008), m)));
+        let f = new ne(ct("meterF", () => new Qe(0.6, 0.31)), new nt({ map: rsMeterTex() }));
+        return (f.position.set(0, 0.815, 0.0255), (f.userData.noOutline = !0), t.add(f), out(t, 0.7, 0.3));
+      }
+      case "paperBox":
+        return out(
+          rsPropMesh("paperBox", (m) => {
+            (m.box([0, 0.175, 0], [0.55, 0.35, 0.44], 0xc79a63), m.box([0, 0.353, 0], [0.09, 0.006, 0.442], 0xe6cfa0), m.box([0, 0.3, 0.2215], [0.09, 0.1, 0.003], 0xe6cfa0), m.box([0, 0.356, 0], [0.004, 0.005, 0.44], 0x8c6738));
+            // 紙箱上的回收、朝上符號
+            for (let q of [-0.17, -0.1]) (m.face([[q - 0.024, 0.1], [q + 0.024, 0.1], [q, 0.145]], 0.2213, 0x7a5529), m.face([[q - 0.007, 0.06], [q + 0.007, 0.06], [q + 0.007, 0.1], [q - 0.007, 0.1]], 0.2213, 0x7a5529));
+            return m;
+          }),
+          0.62,
+          0.5,
+        );
+    }
+    return null;
+  }
+  // 第七單元「換成相同單位再比較」：遊覽車、回收車、機車……原本都用人偶代替，改成真的車子（只換模型，題目和標籤不變）
+  function rsVehicle(label) {
+    let L = label.split(/\s/)[0],
+      out = (k, w, d, make) => ({ mesh: rsPropMesh("car" + k, make), w, d }),
+      GL = 0x8fc3da,
+      GD = 0x4f7f98;
+    if (/^遊覽車/.test(L))
+      return out("bus", 1.75, 0.7, (m) => {
+        m.slab(rsRound(-0.86, 0.13, 0.86, 0.82, 0.1), -0.27, 0.27, 0xf3f0e6, 0.03);
+        m.slab([[-0.865, 0.24], [0.865, 0.24], [0.865, 0.4], [-0.865, 0.4]], -0.274, 0.274, 0x2f7fb8);
+        for (let s of [-1, 1]) {
+          for (let i = 0; i < 6; i++) m.face(rsRound(-0.76 + i * 0.235, 0.47, -0.555 + i * 0.235, 0.71, 0.02, 2), s * 0.2745, i % 2 ? GL : 0x9fd0e4, s);
+          m.face(rsRound(0.655, 0.2, 0.8, 0.71, 0.02, 2), s * 0.2755, GD, s);
+          m.face([[-0.8, 0.3], [0.6, 0.3], [0.6, 0.325], [-0.8, 0.325]], s * 0.2755, 0xf2c23c, s);
+        }
+        (m.box([0.862, 0.58, 0], [0.012, 0.26, 0.46], GL), m.box([-0.862, 0.6, 0], [0.012, 0.2, 0.42], GD), m.box([-0.15, 0.85, 0], [0.5, 0.07, 0.3], 0xdcd8cb, 0.02));
+        for (let z of [-0.19, 0.19]) (m.box([0.868, 0.3, z], [0.014, 0.06, 0.09], 0xfff0b8), m.box([-0.868, 0.3, z], [0.014, 0.06, 0.07], 0xd2443c));
+        for (let x of [-0.52, 0.5]) for (let z of [-1, 1]) rsWheel(m, x, 0.135, z * 0.245, 0.135, 0.09, z);
+        return m;
+      });
+    if (/^腳踏車隊/.test(L))
+      return out("bikes", 1.7, 0.75, (m) => {
+        for (let [ox, oz, c] of [[-0.36, 0.16, 0xd2443c], [0.34, -0.14, 0x2f7fb8]]) {
+          let P = (x, y, z = 0) => [ox + x, y, oz + z],
+            wheel = (x) => {
+              let n = 26;
+              m.tube(Array.from({ length: n }, (_, k) => P(x + Math.cos((k / n) * Math.PI * 2) * 0.2, 0.215 + Math.sin((k / n) * Math.PI * 2) * 0.2)), 0.0155, 0x2a2c30, 7, !0);
+              for (let k = 0; k < 5; k++) m.tube([P(x + Math.cos((k * Math.PI) / 5) * 0.19, 0.215 + Math.sin((k * Math.PI) / 5) * 0.19), P(x - Math.cos((k * Math.PI) / 5) * 0.19, 0.215 - Math.sin((k * Math.PI) / 5) * 0.19)], 0.0035, 0xc5cbd0, 4);
+              m.ball(P(x, 0.215), [0.026, 0.026, 0.03], 0x8b9399, 8, 6);
+            };
+          (wheel(-0.27), wheel(0.27));
+          let bb = [-0.03, 0.2],
+            st = [-0.11, 0.5],
+            hd = [0.185, 0.5];
+          for (let [A, B, r] of [[bb, st, 0.017], [st, hd, 0.017], [bb, hd, 0.018], [[-0.27, 0.215], bb, 0.012], [[-0.27, 0.215], st, 0.012], [[0.17, 0.56], [0.27, 0.215], 0.015]]) m.tube([P(...A), P(...B)], r, c, 8);
+          (m.tube([P(-0.11, 0.5), P(-0.125, 0.575)], 0.012, 0xb9c0c5, 7), m.ball(P(-0.13, 0.585), [0.075, 0.022, 0.042], 0x2a2c30, 10, 6));
+          (m.tube([P(0.165, 0.55), P(0.15, 0.62)], 0.012, 0xb9c0c5, 7), m.tube([P(0.13, 0.625, -0.13), P(0.155, 0.63, -0.05), P(0.155, 0.63, 0.05), P(0.13, 0.625, 0.13)], 0.011, 0xb9c0c5, 7));
+          for (let z of [-0.13, 0.13]) m.tube([P(0.135, 0.626, z * 0.8), P(0.105, 0.622, z * 1.12)], 0.017, 0x2a2c30, 8);
+          (m.lathe(P(-0.03, 0.2 - 0.004), [[0.045, 0], [0.045, 0.008]], 0x8b9399, 14), m.tube([P(-0.03, 0.2, 0.03), P(0.03, 0.1, 0.045)], 0.009, 0x8b9399, 6), m.tube([P(-0.03, 0.2, -0.03), P(-0.09, 0.3, -0.045)], 0.009, 0x8b9399, 6));
+        }
+        return m;
+      });
+    if (/^回收車/.test(L))
+      return out("truck", 1.6, 0.7, (m) => {
+        m.box([0, 0.2, 0], [1.46, 0.07, 0.42], 0x4b5157);
+        (m.slab([[0.3, 0.2], [0.76, 0.2], [0.76, 0.42], [0.66, 0.74], [0.3, 0.74]], -0.25, 0.25, 0xf4f1e6, 0.025), m.slab(rsRound(-0.76, 0.24, 0.27, 0.86, 0.06), -0.27, 0.27, 0x3b9a55, 0.025));
+        for (let s of [-1, 1]) {
+          (m.face([[0.38, 0.46], [0.7, 0.46], [0.63, 0.68], [0.38, 0.68]], s * 0.2525, GL, s), m.face([[0.36, 0.26], [0.5, 0.26], [0.5, 0.42], [0.36, 0.42]], s * 0.2525, 0xe6e2d4, s));
+          // 回收標誌
+          (m.disc(-0.25, 0.55, s * 0.2725, 0.165, 0xf4f8f2, s, 26));
+          for (let k = 0; k < 3; k++) {
+            let a = (k / 3) * Math.PI * 2 + 0.3,
+              q = (r, b) => [-0.25 + s * Math.cos(b) * r, 0.55 + Math.sin(b) * r];
+            (m.face([q(0.068, a), q(0.112, a), q(0.115, a + 0.5), q(0.112, a + 1), q(0.068, a + 1), q(0.07, a + 0.5)], s * 0.2735, 0x2c7d43, 1), m.face([q(0.045, a + 1), q(0.137, a + 1), q(0.09, a + 1.55)], s * 0.2735, 0x2c7d43, 1));
+          }
+        }
+        (m.box([0.735, 0.555, 0], [0.012, 0.2, 0.42], GL), m.box([-0.775, 0.5, 0], [0.03, 0.42, 0.44], 0x2c7d43), m.box([0.77, 0.27, 0], [0.03, 0.08, 0.48], 0x8b9399));
+        for (let z of [-0.18, 0.18]) (m.box([0.772, 0.36, z], [0.014, 0.055, 0.08], 0xfff0b8), m.box([-0.795, 0.28, z], [0.014, 0.05, 0.07], 0xd2443c));
+        (m.box([0.48, 0.765, 0], [0.12, 0.05, 0.2], 0xf2a52c, 0.012));
+        for (let x of [-0.5, -0.24, 0.52]) for (let z of [-1, 1]) rsWheel(m, x, 0.13, z * 0.235, 0.13, 0.09, z);
+        return m;
+      });
+    if (/^送貨的機車/.test(L))
+      return out("scooter", 1.05, 0.55, (m) => {
+        // 踏板機車＋後面的外送箱
+        (m.slab([[-0.36, 0.2], [0.14, 0.17], [0.16, 0.22], [-0.05, 0.25], [-0.09, 0.44], [-0.4, 0.46], [-0.46, 0.36]], -0.085, 0.085, 0xd2443c, 0.03), m.slab([[0.1, 0.17], [0.27, 0.19], [0.24, 0.62], [0.15, 0.63]], -0.09, 0.09, 0xd2443c, 0.03));
+        (m.slab(rsRound(-0.4, 0.46, -0.05, 0.53, 0.03, 3), -0.08, 0.08, 0x2a2c30, 0.02), m.box([-0.33, 0.68, 0], [0.3, 0.27, 0.28], 0xf2a52c, 0.015), m.box([-0.33, 0.825, 0], [0.32, 0.03, 0.3], 0xd98b16), m.box([-0.33, 0.53, 0], [0.24, 0.03, 0.16], 0x4b5157));
+        (m.tube([[0.2, 0.6, 0], [0.16, 0.74, 0]], 0.022, 0x4b5157, 8), m.tube([[0.1, 0.75, -0.2], [0.16, 0.755, -0.08], [0.16, 0.755, 0.08], [0.1, 0.75, 0.2]], 0.016, 0x4b5157, 8), m.ball([0.235, 0.66, 0], [0.05, 0.05, 0.055], 0xfff0b8, 12, 8));
+        for (let z of [-1, 1]) (m.tube([[0.125, 0.753, z * 0.15], [0.09, 0.748, z * 0.22]], 0.022, 0x2a2c30, 8), m.tube([[0.13, 0.76, z * 0.13], [0.15, 0.86, z * 0.17]], 0.007, 0x4b5157, 5), m.disc(0.15, 0.885, z * 0.17, 0.04, 0xb9d9e6, 1, 14), m.disc(0.15, 0.885, z * 0.17 - 0.003, 0.043, 0x2a2c30, -1, 14), m.tube([[0.3, 0.14, z * 0.05], [0.24, 0.4, z * 0.05]], 0.016, 0xb9c0c5, 7));
+        (rsWheel(m, -0.3, 0.135, 0, 0.135, 0.085), rsWheel(m, 0.31, 0.135, 0, 0.135, 0.075), m.slab([[0.2, 0.27], [0.42, 0.24], [0.4, 0.29], [0.3, 0.31]], -0.06, 0.06, 0xd2443c, 0.01));
+        return m;
+      });
+    if (/遙控車/.test(L)) {
+      let c = /小真/.test(L) ? 0xf2a52c : 0x2f7fb8;
+      return out("rc" + c, 0.95, 0.6, (m) => {
+        (m.slab([[-0.4, 0.1], [0.42, 0.1], [0.44, 0.17], [0.2, 0.22], [-0.38, 0.24], [-0.42, 0.2]], -0.17, 0.17, c, 0.03), m.slab([[-0.22, 0.22], [0.14, 0.22], [0.02, 0.36], [-0.14, 0.36]], -0.12, 0.12, 0x2a2f36, 0.02));
+        (m.box([-0.4, 0.34, 0], [0.09, 0.02, 0.36], c), m.box([-0.36, 0.28, -0.12], [0.03, 0.12, 0.02], 0x2a2f36), m.box([-0.36, 0.28, 0.12], [0.03, 0.12, 0.02], 0x2a2f36));
+        for (let s of [-1, 1]) (m.disc(-0.06, 0.165, s * 0.1725, 0.055, 0xf6f4ec, s, 16), m.face([[0.1, 0.14], [0.4, 0.13], [0.4, 0.15], [0.1, 0.17]], s * 0.1722, 0xf6f4ec, s));
+        for (let z of [-0.1, 0.1]) m.ball([0.41, 0.155, z], [0.025, 0.025, 0.03], 0xfff0b8, 8, 6);
+        (m.tube([[-0.24, 0.24, 0.08], [-0.27, 0.72, 0.08]], 0.006, 0x2a2c30, 6), m.ball([-0.27, 0.73, 0.08], [0.016, 0.016, 0.016], 0xd2443c, 8, 6));
+        for (let x of [-0.27, 0.28]) for (let z of [-1, 1]) rsWheel(m, x, 0.115, z * 0.2, 0.115, 0.1, z);
+        return m;
+      });
+    }
+    if (/^花車/.test(L))
+      return out("float", 1.7, 0.72, (m) => {
+        (m.box([0, 0.2, 0], [1.6, 0.09, 0.5], 0x4b5157), m.slab([[0.42, 0.22], [0.78, 0.22], [0.78, 0.42], [0.7, 0.68], [0.42, 0.68]], -0.23, 0.23, 0xf2a7b8, 0.025), m.box([-0.2, 0.3, 0], [1.16, 0.13, 0.56], 0xf6f4ec), m.box([-0.2, 0.42, 0], [0.86, 0.12, 0.42], 0xf7d56a), m.box([-0.2, 0.53, 0], [0.5, 0.1, 0.3], 0xf2a7b8));
+        for (let s of [-1, 1]) {
+          m.face([[0.48, 0.45], [0.73, 0.45], [0.67, 0.63], [0.48, 0.63]], s * 0.2325, GL, s);
+          for (let i = 0; i < 9; i++) {
+            let x = -0.74 + i * 0.135,
+              c = [0xe2574c, 0xf4c338, 0xffffff, 0xb77fd6][i % 4];
+            (m.ball([x, 0.3, s * 0.285], [0.042, 0.042, 0.03], c, 8, 6), m.ball([x, 0.3, s * 0.312], [0.014, 0.014, 0.01], 0xf4a91e, 6, 4));
+          }
+        }
+        for (let i = 0; i < 7; i++) {
+          let a = (i / 7) * Math.PI * 2;
+          m.ball([-0.2 + Math.cos(a) * 0.2, 0.6, Math.sin(a) * 0.11], [0.05, 0.045, 0.05], [0xe2574c, 0xf4c338, 0xffffff][i % 3], 8, 6);
+        }
+        // 拱門
+        m.tube(rsArc(-0.2, 0.46, 0.34, 0.46, 0, Math.PI, 16).map(([x, y]) => [x, y, 0]), 0.03, 0x5fae57, 8);
+        for (let i = 1; i < 8; i++) {
+          let a = (i / 8) * Math.PI;
+          m.ball([-0.2 + Math.cos(a) * 0.34, 0.46 + Math.sin(a) * 0.46, 0.03], [0.04, 0.04, 0.03], [0xe2574c, 0xffffff, 0xf4c338, 0xb77fd6][i % 4], 8, 6);
+        }
+        (m.box([0.787, 0.3, 0], [0.014, 0.05, 0.36], 0xfff0b8), m.box([0.745, 0.53, 0], [0.012, 0.18, 0.38], GL));
+        for (let x of [-0.55, 0.56]) for (let z of [-1, 1]) rsWheel(m, x, 0.125, z * 0.235, 0.125, 0.09, z);
+        return m;
+      });
+    if (/^電動器材車/.test(L) || /^推車/.test(L)) {
+      let el = /^電動/.test(L);
+      return out(el ? "ecart" : "cart", 1.25, 0.65, (m) => {
+        (m.box([0, 0.25, 0], [1.0, 0.06, 0.5], el ? 0x2f7fb8 : 0xb98a52, 0.01), m.box([0, 0.215, 0], [0.9, 0.03, 0.4], 0x4b5157));
+        for (let x of [-0.47, el ? 0.18 : 0.47]) for (let z of [-0.23, 0.23]) m.tube([[x, 0.28, z], [x, 0.56, z]], 0.013, 0xb9c0c5, 7);
+        for (let y of [0.42, 0.56]) (m.tube([[-0.47, y, -0.23], [el ? 0.18 : 0.47, y, -0.23], [el ? 0.18 : 0.47, y, 0.23], [-0.47, y, 0.23], [-0.47, y, -0.23]], 0.011, 0xb9c0c5, 7));
+        // 器材：球和三角錐
+        for (let [x, z, c] of [[-0.32, 0.08, 0xe07a3a], [-0.12, -0.08, 0xf4f2ea], [-0.13, 0.12, 0xe07a3a], [0.06, 0.05, 0x4aa3d8]]) m.ball([x, 0.385, z], [0.105, 0.105, 0.105], c, 14, 10);
+        if (el) {
+          // 駕駛座、方向桿、車燈、閃電
+          (m.box([0.3, 0.4, 0], [0.08, 0.28, 0.4], 0x2f7fb8, 0.01), m.box([0.2, 0.34, 0], [0.16, 0.06, 0.36], 0x2a2c30, 0.015), m.slab([[0.42, 0.22], [0.56, 0.22], [0.56, 0.42], [0.5, 0.56], [0.44, 0.56]], -0.23, 0.23, 0x2f7fb8, 0.02), m.tube([[0.46, 0.55, 0], [0.4, 0.72, 0]], 0.014, 0x4b5157, 7), m.tube([[0.39, 0.72, -0.13], [0.39, 0.735, 0], [0.39, 0.72, 0.13]], 0.016, 0x2a2c30, 7));
+          for (let z of [-0.15, 0.15]) m.ball([0.565, 0.36, z], [0.02, 0.032, 0.032], 0xfff0b8, 10, 6);
+          for (let s of [-1, 1]) m.face([[0.485, 0.48], [0.455, 0.37], [0.485, 0.375], [0.47, 0.29], [0.525, 0.4], [0.495, 0.4]].map(([x, y]) => [x, y]), s * 0.2325, 0xf7d56a, s);
+        } else m.tube([[-0.5, 0.26, -0.2], [-0.62, 0.6, -0.2], [-0.66, 0.72, -0.18], [-0.66, 0.72, 0.18], [-0.62, 0.6, 0.2], [-0.5, 0.26, 0.2]], 0.017, 0x4b5157, 8);
+        for (let x of [-0.34, 0.36]) for (let z of [-1, 1]) rsWheel(m, x, 0.1, z * 0.21, 0.1, 0.06, z);
+        return m;
+      });
+    }
+    return null;
+  }
+  function rsVolleyTex() {
+    return rsTex("rsVolley", 512, 256, (g, W, H) => {
+      let im = g.createImageData(W, H),
+        cs = [[250, 250, 245], [244, 196, 48], [47, 111, 181]];
+      for (let j = 0; j < H; j++)
+        for (let i = 0; i < W; i++) {
+          let p = ((j + 0.5) / H) * Math.PI,
+            a = ((i + 0.5) / W) * Math.PI * 2,
+            v = [-Math.cos(a) * Math.sin(p), Math.cos(p), Math.sin(a) * Math.sin(p)],
+            q = v.map(Math.abs),
+            f = q[0] > q[1] && q[0] > q[2] ? 0 : q[1] > q[2] ? 1 : 2,
+            m = q[f],
+            // 每一面的條紋方向輪流換
+            s = Math.atan(v[(f + 1) % 3] / m) / (Math.PI / 4),
+            t = Math.atan(v[(f + 2) % 3] / m) / (Math.PI / 4),
+            k = Math.min(2, Math.floor(((s + 1) / 2) * 3)),
+            e = Math.min(1 - Math.abs(s), 1 - Math.abs(t), Math.abs(s - 1 / 3), Math.abs(s + 1 / 3)),
+            c = cs[k === 1 ? 0 : (f + (k ? 1 : 0)) % 2 ? 1 : 2],
+            d = e < 0.035 ? 0.42 : e < 0.07 ? 0.86 : 1,
+            o = (j * W + i) * 4;
+          ((im.data[o] = c[0] * d), (im.data[o + 1] = c[1] * d), (im.data[o + 2] = c[2] * d), (im.data[o + 3] = 255));
+        }
+      g.putImageData(im, 0, 0);
+    });
+  }
+  // 水壺貼紙
+  function rsJugTex(juice) {
+    return rsTex("rsJug" + (juice ? "J" : "W"), 320, 200, (g, W, H) => {
+      ((g.fillStyle = "#fffdf6"), g.beginPath(), g.roundRect(6, 6, W - 12, H - 12, 26), g.fill(), (g.lineWidth = 6), (g.strokeStyle = juice ? "#d9731c" : "#2f86b8"), g.stroke());
+      if (juice) {
+        // 柳橙切片
+        let x = W / 2,
+          y = H / 2 + 2,
+          r = 68;
+        ((g.fillStyle = "#f08a24"), g.beginPath(), g.arc(x, y, r, 0, 7), g.fill(), (g.fillStyle = "#fff1d6"), g.beginPath(), g.arc(x, y, r - 9, 0, 7), g.fill(), (g.fillStyle = "#f7a23c"));
+        for (let k = 0; k < 8; k++) (g.beginPath(), g.moveTo(x + Math.cos((k + 0.5) * 0.785) * 5, y + Math.sin((k + 0.5) * 0.785) * 5), g.arc(x, y, r - 15, k * 0.785 + 0.07, (k + 1) * 0.785 - 0.07), g.closePath(), g.fill());
+        ((g.fillStyle = "#5c9a3c"), g.beginPath(), g.ellipse(x + 62, y - 58, 30, 13, -0.6, 0, 7), g.fill());
+      } else {
+        // 水滴
+        let x = W / 2,
+          y = H / 2 + 14,
+          drop = (dx, dy, k, c) => ((g.fillStyle = c), g.beginPath(), g.moveTo(x + dx, y + dy - 76 * k), g.bezierCurveTo(x + dx + 14 * k, y + dy - 44 * k, x + dx + 46 * k, y + dy - 18 * k, x + dx + 46 * k, y + dy + 12 * k), g.arc(x + dx, y + dy + 12 * k, 46 * k, 0, Math.PI), g.bezierCurveTo(x + dx - 46 * k, y + dy - 18 * k, x + dx - 14 * k, y + dy - 44 * k, x + dx, y + dy - 76 * k), g.fill());
+        (drop(0, 0, 1, "#4aa9db"), drop(74, 22, 0.42, "#8fd0ec"), drop(-74, 22, 0.42, "#8fd0ec"));
+        ((g.strokeStyle = "rgba(255,255,255,0.85)"), (g.lineWidth = 7), (g.lineCap = "round"), g.beginPath(), g.arc(x, y + 12, 30, 2.5, 3.6), g.stroke());
+      }
+    });
+  }
+  // 碼錶的錶面
+  function rsClockTex() {
+    return rsTex("rsClock", 256, 256, (g, W) => {
+      ((g.fillStyle = "#ffffff"), g.fillRect(0, 0, W, W), g.translate(128, 128));
+      let q = g.createRadialGradient(0, 0, 20, 0, 0, 128);
+      (q.addColorStop(0, "#ffffff"), q.addColorStop(1, "#eceaf4"), (g.fillStyle = q), g.beginPath(), g.arc(0, 0, 128, 0, 7), g.fill());
+      for (let k = 0; k < 60; k++) (g.save(), g.rotate((k / 60) * Math.PI * 2), (g.fillStyle = k % 5 ? "#9a94b8" : "#45397a"), g.fillRect(k % 5 ? -1.5 : -4, -118, k % 5 ? 3 : 8, k % 5 ? 10 : 22), g.restore());
+      ((g.fillStyle = "rgba(226,87,76,0.2)"), g.beginPath(), g.moveTo(0, 0), g.arc(0, 0, 86, -Math.PI / 2, 0.35), g.fill());
+      ((g.lineCap = "round"), (g.strokeStyle = "#45397a"), (g.lineWidth = 11), g.beginPath(), g.moveTo(0, 0), g.lineTo(0, -58), g.stroke(), (g.strokeStyle = "#e2574c"), (g.lineWidth = 7), g.beginPath(), g.moveTo(-18 * Math.cos(0.35), -18 * Math.sin(0.35)), g.lineTo(88 * Math.cos(0.35), 88 * Math.sin(0.35)), g.stroke());
+      ((g.fillStyle = "#45397a"), g.beginPath(), g.arc(0, 0, 12, 0, 7), g.fill());
+    });
+  }
+  // 里程牌：紅白刻度尺和來回箭頭
+  function rsMeterTex() {
+    return rsTex("rsMeter", 384, 200, (g, W, H) => {
+      ((g.fillStyle = "#fffdf6"), g.fillRect(0, 0, W, H), (g.lineWidth = 8), (g.strokeStyle = "#c8372d"), g.strokeRect(8, 8, W - 16, H - 16));
+      for (let k = 0; k < 8; k++) ((g.fillStyle = k % 2 ? "#ffffff" : "#d2443c"), g.fillRect(32 + k * 40, 120, 40, 34));
+      ((g.lineWidth = 4), (g.strokeStyle = "#8e2a1e"), g.strokeRect(32, 120, 320, 34));
+      ((g.lineWidth = 11), (g.strokeStyle = "#2b2a26"), (g.lineCap = "round"), g.beginPath(), g.moveTo(58, 74), g.lineTo(W - 58, 74), g.stroke(), (g.fillStyle = "#2b2a26"));
+      for (let s of [-1, 1]) {
+        let x = W / 2 + s * 158;
+        (g.beginPath(), g.moveTo(x, 74), g.lineTo(x - s * 38, 50), g.lineTo(x - s * 38, 98), g.fill());
+      }
+    });
+  }
+  window.__rsProp = (k, o) => jf(k, o); // 測試用
   // ===== v0.8.5：人物配件（眼鏡、背包、玩偶、計算機、斜背水壺、助聽器、頸掛風扇、鉛筆） =====
   function avAccessories(s, n, r, m, A, R) {
     let has = (k) => (s.acc || []).includes(k),
@@ -46086,6 +47475,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
   var Vh = null,
     cc = 0;
   function jf(s, e = {}) {
+    let q = rsProp(s, e); // v3.13.0：重做的道具
+    if (q) return q;
     switch (s) {
       case "basketball":
       case "ballIn":
@@ -46284,138 +47675,219 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
     }
   }
-  // v3.12.0：題目裡的「人」：用已經做好的同學模型縮小、簡化成一個網格，校服外面套上隊伍顏色的號碼衣
-  var RS_KIDTOK = { base: new Map(), geo: new Map(), mat: null, n: 0 };
-  // 做一位同學的簡化網格（每人只做一次；顏色分衣服、皮膚、深色……分開併點，邊界才清楚）
-  function rsKidBase(id) {
-    if (RS_KIDTOK.base.has(id)) return RS_KIDTOK.base.get(id);
-    let ch = rsKitChar(id),
-      rig = ch.userData.rig,
-      kit = rig.kit;
-    (kit.stow(!0), kit.reset(), ch.updateMatrixWorld(!0));
-    RS_KIDTOK.mat || ((RS_KIDTOK.mat = rig.skinned.material.clone()), (RS_KIDTOK.mat.vertexColors = !0));
-    let sk = rig.skinned.skeleton,
-      g0 = rig.lodG[1],
-      BM = sk.bones.map((b, i) => new we().multiplyMatrices(b.matrixWorld, sk.boneInverses[i])),
-      JI = g0.attributes.skinIndex,
-      JW = g0.attributes.skinWeight,
-      P = g0.attributes.position,
-      C = g0.attributes.color,
-      I = g0.index,
-      H = rig.H,
-      sc = 0.98 / H,
-      nV = P.count,
-      v = new E(),
-      tv = new E(),
-      t2 = new E(),
-      cells = new Map(),
-      verts = new Map(),
-      cp = [],
-      cn = [],
-      vc = [],
-      col = [],
-      cnt = [],
-      cat = [],
-      to = new Int32Array(nV),
-      // 0 上衣米色 1 綠色 2 皮膚 3 深色 4 白色 5 其他
-      kind = (r, g, b, y) => {
-        let m = Math.max(r, g, b);
-        if (m < 0.1) return 3;
-        if (g > r * 1.35 && g > b) return 1;
-        if (r > b * 1.18 && r < b * 2.4 && g > r * 0.8 && y > H * 0.42 && y < H * 0.83) return 0;
-        if (r > b * 1.25 && r > g * 1.12) return 2;
-        return Math.abs(r - b) < m * 0.16 ? 4 : 5;
-      },
-      mask = [];
-    for (let i = 0; i < nV; i++) {
-      // 照骨架現在的姿勢算出每一點的位置
-      (tv.fromBufferAttribute(P, i), v.set(0, 0, 0));
-      for (let j = 0; j < 4; j++) {
-        let wj = JW.getComponent(i, j);
-        wj && v.addScaledVector(t2.copy(tv).applyMatrix4(BM[JI.getComponent(i, j)]), wj);
-      }
-      let r = C.getX(i),
-        g = C.getY(i),
-        b = C.getZ(i),
-        q = kind(r, g, b, v.y),
-        c = v.y > H * 0.8 ? 0.03 : 0.044;
-      // 細小的白線、名牌在這個大小只會變成雜點：併到旁邊的顏色
-      if (q === 2 && v.y > H * 0.45 && v.y < H * 0.815 && Math.abs(v.x) < 0.115) q = 5; // 書包背帶的粉紅色不是皮膚
-      if (q === 4 && v.y > H * 0.1 && v.y < H * 0.36) ((q = 3), (r = g = b = 0.025));
-      else if (q === 4 && v.y >= H * 0.36 && v.y < H * 0.8) Math.abs(v.x) < H * 0.085 && v.z > 0 ? ((q = 0), (r = 0.9), (g = 0.86), (b = 0.57)) : ((q = 1), (r = 0.017), (g = 0.25), (b = 0.07));
-      let
-        key = ((Math.round(v.x / c) + 64) * 256 + Math.round(v.y / c) + 32) * 128 + Math.round(v.z / c) + 64 + (c < 0.04 ? 8388608 : 0),
-        k = cells.get(key);
-      k === void 0 && (cells.set(key, (k = cn.length)), cn.push(0), cp.push(0, 0, 0), mask.push(0));
-      (cn[k]++, (cp[k * 3] += v.x), (cp[k * 3 + 1] += v.y), (cp[k * 3 + 2] += v.z), (mask[k] |= 1 << q));
-      let k2 = verts.get(key * 8 + q);
-      k2 === void 0 && (verts.set(key * 8 + q, (k2 = cnt.length)), cnt.push(0), vc.push(k), cat.push(q), col.push(0, 0, 0));
-      (cnt[k2]++, (col[k2 * 3] += r), (col[k2 * 3 + 1] += g), (col[k2 * 3 + 2] += b), (to[i] = k2));
-    }
-    let pos = [];
-    for (let k = 0; k < cnt.length; k++) for (let j = 0; j < 3; j++) (pos.push((cp[vc[k] * 3 + j] / cn[vc[k]]) * sc), (col[k * 3 + j] /= cnt[k]));
-    let idx = [],
-      seen = new Set();
-    for (let i = 0; i < I.count; i += 3) {
-      let a = to[I.getX(i)],
-        b = to[I.getX(i + 1)],
-        c = to[I.getX(i + 2)],
-        A = vc[a],
-        B = vc[b],
-        D = vc[c];
-      if (A === B || B === D || A === D) continue;
-      // 一個三角形只用一種顏色（多數決），邊界才不會暈開
-      let m = cat[a] === cat[b] || cat[a] === cat[c] ? cat[a] : cat[b] === cat[c] ? cat[b] : cat[a];
-      // 皮膚被衣服、襪子、頭髮蓋住的地方不畫
-      if (m === 2 && mask[A] & 11 && mask[B] & 11 && mask[D] & 11) continue;
-      let fix = (x) => {
-          if (cat[x] === m) return x;
-          let o = cat[a] === m ? a : cat[b] === m ? b : c,
-            key = vc[x] * 8 + m + 4e9,
-            y = verts.get(key);
-          y === void 0 && (verts.set(key, (y = vc.length)), vc.push(vc[x]), cat.push(m), pos.push(pos[x * 3], pos[x * 3 + 1], pos[x * 3 + 2]), col.push(col[o * 3], col[o * 3 + 1], col[o * 3 + 2]));
-          return y;
-        };
-      let q = [A, B, D].sort((x, y) => x - y),
-        qk = (q[0] * 8192 + q[1]) * 8192 + q[2];
-      seen.has(qk) || (seen.add(qk), idx.push(fix(a), fix(b), fix(c)));
-    }
-    // 兩隻眼睛
-    let ey = (rig.chinY + (H - rig.chinY) * 0.47) * sc;
-    for (let s of [-1, 1]) {
-      let ex = s * 0.041 * sc,
-        zf = 0;
-      for (let k = 0; k < pos.length; k += 3) Math.abs(pos[k] - ex) < 0.022 && Math.abs(pos[k + 1] - ey) < 0.022 && (zf = Math.max(zf, pos[k + 2]));
-      let b0 = pos.length / 3;
-      for (let k = 0; k < 8; k++) (pos.push(ex + Math.cos((k * Math.PI) / 4) * 0.0085, ey + Math.sin((k * Math.PI) / 4) * 0.0125, zf + 0.004), col.push(0.018, 0.012, 0.01), cat.push(3), vc.push(-1));
-      for (let k = 1; k < 7; k++) idx.push(b0, b0 + k, b0 + k + 1);
-    }
-    let base = { pos, col, cat, idx };
-    return (RS_KIDTOK.base.set(id, base), base);
-  }
+  /* v3.13.0：題目裡的「人」：六位同學的小人偶（一個網格）。以前是把大模型自動減面，衣服和頭髮會破洞，
+     改成直接用圓滑的零件拼：頭大一點、臉看得清楚，髮型和六位同學一樣，上衣是隊伍顏色 */
+  var RS_KIDTOK = { geo: new Map(), mat: null, n: 0 };
+  var RS_KIDLOOK = {
+    boyA: { hair: "short" },
+    boyB: { hair: "long" },
+    girlA: { hair: "tails", h: 0.93 },
+    boyC: { hair: "buzz", skin: 0xd9a878 },
+    boyD: { hair: "fluffy", glass: 0x23252a },
+    girlB: { hair: "bob", glass: 0x5c3a2c, h: 0.96 },
+  };
   function rsKidGeo(id, tint) {
     let key = id + "|" + tint,
       G = RS_KIDTOK.geo;
     if (G.has(key)) return G.get(key);
-    let B = rsKidBase(id),
-      vest = new Se(tint),
-      col = B.col.slice(),
-      out = new it();
-    for (let k = 0; k < B.cat.length; k++)
-      if (B.cat[k] === 0) {
-        let s = Math.min(1.04, col[k * 3] / 0.86);
-        ((col[k * 3] = vest.r * s), (col[k * 3 + 1] = vest.g * s), (col[k * 3 + 2] = vest.b * s));
+    let L = RS_KIDLOOK[id] || {},
+      pos = [],
+      col = [],
+      idx = [],
+      C = (h) => {
+        let c = new Se(h);
+        return [c.r, c.g, c.b];
+      },
+      skin = C(L.skin || 0xefc3a0),
+      green = C(0x1f7a45),
+      sock = C(0x26282d),
+      white = C(0xf6f4ee),
+      hair = C(0x2a2422),
+      hairHi = C(0x57483f),
+      vest = C(tint),
+      ink = C(0x2b211c),
+      // 一圈一圈疊起來的零件：rings＝[[中心], x 半徑, z 半徑, 顏色]，cap＝頭尾封起來
+      loft = (rings, M = 12, cap = 3) => {
+        let b = pos.length / 3;
+        for (let [c, rx, rz, co] of rings) for (let k = 0; k <= M; k++) (pos.push(c[0] + Math.sin((k / M) * Math.PI * 2) * rx, c[1], c[2] + Math.cos((k / M) * Math.PI * 2) * rz), col.push(...co));
+        for (let r = 0; r < rings.length - 1; r++)
+          for (let k = 0; k < M; k++) {
+            let a = b + r * (M + 1) + k;
+            idx.push(a, a + 1, a + M + 1, a + 1, a + M + 2, a + M + 1);
+          }
+        for (let [on, r, up] of [[cap & 1, 0, 0], [cap & 2, rings.length - 1, 1]]) {
+          if (!on) continue;
+          let q = pos.length / 3,
+            [c, , , co] = rings[r],
+            a = b + r * (M + 1);
+          (pos.push(...c), col.push(...co));
+          for (let k = 0; k < M; k++) up ? idx.push(q, a + k, a + k + 1) : idx.push(q, a + k + 1, a + k);
+        }
+      },
+      // 兩點之間的圓管（手臂、腿）
+      limb = (A, B, ra, rb, co, M = 9, n = 3) => {
+        let b = pos.length / 3,
+          d = new E(B[0] - A[0], B[1] - A[1], B[2] - A[2]),
+          t = d.clone().normalize(),
+          u = new E(0, 0, 1).cross(t).normalize(),
+          v = t.clone().cross(u);
+        for (let i = 0; i <= n; i++)
+          for (let k = 0; k <= M; k++) {
+            let a = (k / M) * Math.PI * 2,
+              f = i / n,
+              r = ra + (rb - ra) * f;
+            (pos.push(A[0] + d.x * f + (u.x * Math.cos(a) + v.x * Math.sin(a)) * r, A[1] + d.y * f + (u.y * Math.cos(a) + v.y * Math.sin(a)) * r, A[2] + d.z * f + (u.z * Math.cos(a) + v.z * Math.sin(a)) * r), col.push(...co));
+          }
+        for (let i = 0; i < n; i++)
+          for (let k = 0; k < M; k++) {
+            let a = b + i * (M + 1) + k;
+            idx.push(a, a + 1, a + M + 1, a + 1, a + M + 2, a + M + 1);
+          }
+      },
+      // 橢球；shape(x,y,z) 可以再捏形狀
+      ball = (c, r, co, M = 12, N = 8, shape) => {
+        let b = pos.length / 3;
+        for (let i = 0; i <= N; i++)
+          for (let k = 0; k <= M; k++) {
+            let p = (i / N) * Math.PI,
+              a = (k / M) * Math.PI * 2,
+              d = [Math.sin(p) * Math.sin(a), Math.cos(p), Math.sin(p) * Math.cos(a)];
+            shape && (d = shape(...d));
+            (pos.push(c[0] + d[0] * r[0], c[1] + d[1] * r[1], c[2] + d[2] * r[2]), col.push(...(typeof co === "function" ? co(d) : co)));
+          }
+        for (let i = 0; i < N; i++)
+          for (let k = 0; k < M; k++) {
+            let a = b + i * (M + 1) + k;
+            idx.push(a, a + M + 1, a + 1, a + 1, a + M + 1, a + M + 2);
+          }
+      },
+      HC = [0, 0.795, 0],
+      HR = [0.112, 0.12, 0.107],
+      jaw = (x, y, z) => (y < 0 ? [x * (1 - 0.2 * y * y), y, z * (1 - 0.1 * y * y)] : [x, y, z]),
+      // 頭表面的位置（往外 e）
+      on = (az, pol, e = 0) => {
+        let d = jaw(Math.sin(pol) * Math.sin(az), Math.cos(pol), Math.sin(pol) * Math.cos(az));
+        return [HC[0] + d[0] * (HR[0] + e), HC[1] + d[1] * (HR[1] + e), HC[2] + d[2] * (HR[2] + e)];
+      },
+      disc = (az, pol, rx, ry, co, e, n = 10) => {
+        // 貼在臉上的小圓片（眼睛、腮紅）
+        let b = pos.length / 3;
+        (pos.push(...on(az, pol, e)), col.push(...co));
+        for (let k = 0; k < n; k++) {
+          let a = (k / n) * Math.PI * 2;
+          (pos.push(...on(az + (Math.cos(a) * rx) / HR[0], pol - (Math.sin(a) * ry) / HR[1], e)), col.push(...co));
+        }
+        for (let k = 0; k < n; k++) idx.push(b, b + 1 + k, b + 1 + ((k + 1) % n));
+      };
+    // ---- 腳、襪子、腿、褲子 ----
+    for (let s of [-1, 1]) {
+      (ball([s * 0.058, 0.03, 0.02], [0.037, 0.031, 0.066], white, 10, 6, (x, y, z) => [x, Math.max(-0.8, y), z]), limb([s * 0.056, 0.05, 0], [s * 0.054, 0.176, 0], 0.028, 0.034, sock), limb([s * 0.054, 0.176, 0], [s * 0.054, 0.186, 0], 0.0355, 0.0355, white, 9, 1), limb([s * 0.054, 0.186, 0], [s * 0.05, 0.34, 0], 0.0315, 0.04, skin), limb([s * 0.054, 0.318, 0], [s * 0.046, 0.402, 0], 0.056, 0.05, green, 11, 2));
+      // ---- 袖子、手臂、手 ----
+      (limb([s * 0.075, 0.655, 0], [s * 0.128, 0.548, 0.004], 0.034, 0.038, green, 10, 3), ball([s * 0.078, 0.652, 0], [0.037, 0.033, 0.036], green, 10, 6), limb([s * 0.124, 0.558, 0.004], [s * 0.139, 0.405, 0.016], 0.0215, 0.0175, skin), ball([s * 0.141, 0.385, 0.018], [0.0205, 0.026, 0.0215], skin, 8, 6));
+    }
+    // ---- 身體：上衣＝隊伍顏色；下襬和領口是綠色 ----
+    loft([[[0, 0.372, 0], 0.096, 0.066, vest], [[0, 0.392, 0], 0.1, 0.069, vest], [[0, 0.47, 0], 0.092, 0.063, vest], [[0, 0.55, 0], 0.096, 0.066, vest], [[0, 0.62, 0], 0.097, 0.064, vest], [[0, 0.662, 0], 0.076, 0.053, vest], [[0, 0.682, 0], 0.045, 0.041, vest], [[0, 0.683, 0], 0.043, 0.04, green], [[0, 0.692, 0], 0.037, 0.037, green]], 16);
+    limb([0, 0.67, 0], [0, 0.72, 0], 0.029, 0.029, skin, 9, 1);
+    // ---- 頭、耳朵 ----
+    ball(HC, HR, skin, 18, 14, jaw);
+    for (let s of [-1, 1]) ball([s * 0.11, 0.785, -0.004], [0.013, 0.024, 0.017], skin, 8, 6);
+    // ---- 頭髮 ----
+    let H = L.hair,
+      front = { short: 0.385, long: 0.4, tails: 0.33, buzz: 0.36, fluffy: 0.4, bob: 0.415 }[H],
+      side = { short: 0.49, long: 0.52, tails: 0.5, buzz: 0.485, fluffy: 0.44, bob: 0.52 }[H],
+      back = { short: 0.65, long: 0.66, tails: 0.68, buzz: 0.63, fluffy: 0.56, bob: 0.66 }[H],
+      thick = { short: 0.0125, long: 0.0135, tails: 0.0085, buzz: 0.0045, fluffy: 0.0185, bob: 0.0135 }[H],
+      M = 32,
+      N = 9,
+      b0 = pos.length / 3;
+    for (let k = 0; k <= M; k++) {
+      let az = (k / M) * Math.PI * 2,
+        f = Math.abs(az > Math.PI ? az - Math.PI * 2 : az) / Math.PI,
+        sm = (a, b, x) => ((x = Math.min(1, Math.max(0, (x - a) / (b - a)))), x * x * (3 - 2 * x)),
+        lim = Math.PI * (f < 0.5 ? front + (side - front) * sm(0.2, 0.42, f) : side + (back - side) * sm(0.52, 0.85, f)),
+        zig = H === "buzz" || H === "tails" ? 0 : H === "bob" ? 0.01 : 0.06 * (k % 2 ? 1 : -0.4);
+      for (let i = 0; i <= N; i++) {
+        let t = i / N,
+          pol = t * (lim + zig * t),
+          e = i === N ? 0.0015 : thick * (0.75 + 0.35 * Math.sin(Math.PI * Math.min(1, t * 1.1))) + (H === "fluffy" && t > 0.2 ? 0.004 * (k % 2) : 0),
+          g = Math.exp(-(((pol / Math.PI - 0.27) / 0.055) ** 2)) * 0.75;
+        (pos.push(...on(az, pol, e)), col.push(hair[0] + (hairHi[0] - hair[0]) * g, hair[1] + (hairHi[1] - hair[1]) * g, hair[2] + (hairHi[2] - hair[2]) * g));
       }
-    (out.setAttribute("position", new ve(B.pos, 3)), out.setAttribute("color", new ve(col, 3)), out.setIndex(B.idx), out.computeVertexNormals(), out.computeBoundingSphere());
+    }
+    for (let k = 0; k < M; k++)
+      for (let i = 0; i < N; i++) {
+        let a = b0 + k * (N + 1) + i;
+        idx.push(a, a + 1, a + N + 1, a + 1, a + N + 2, a + N + 1);
+      }
+    if (H === "long" || H === "bob") {
+      // 垂下來的頭髮：從太陽穴繞到後面的一片，內外兩面
+      let A0 = 0.3 * Math.PI,
+        n = 18,
+        y1 = H === "bob" ? 0.695 : 0.655,
+        q = pos.length / 3;
+      for (let k = 0; k <= n; k++) {
+        let az = A0 + (k / n) * (Math.PI * 2 - A0 * 2),
+          p = on(az, 0.47 * Math.PI, 0.015),
+          tipY = y1 + (H === "long" ? (k % 2 ? 0.012 : -0.006) : 0),
+          fl = H === "bob" ? 1.02 : 1.04;
+        for (let [y, w, d] of [[p[1] + 0.05, 0.97, 1], [p[1], 1, 1], [(p[1] + tipY) / 2, 1.05, 1], [tipY, fl, 0.95], [tipY + 0.004, fl - 0.12, 0.6], [p[1], 0.86, 0.5]]) (pos.push(p[0] * w, y, p[2] * w), col.push(hair[0] * d, hair[1] * d, hair[2] * d));
+      }
+      for (let k = 0; k < n; k++)
+        for (let i = 0; i < 5; i++) {
+          let a = q + k * 6 + i;
+          idx.push(a, a + 1, a + 6, a + 1, a + 7, a + 6);
+        }
+    }
+    if (H === "tails")
+      for (let s of [-1, 1]) {
+        (ball([s * 0.118, 0.83, -0.035], [0.016, 0.016, 0.016], C(0xd9545a), 8, 5), ball([s * 0.15, 0.755, -0.045], [0.032, 0.085, 0.034], hair, 10, 8, (x, y, z) => (y < 0 ? [x * (1 + y * 0.55), y, z * (1 + y * 0.55)] : [x, y, z])));
+        // 中分的瀏海
+        ball(on(s * 0.42, 0.36 * Math.PI, 0.006), [0.05, 0.022, 0.018], hair, 9, 6);
+      }
+    // ---- 臉：眼睛（有亮點）、眉毛、腮紅、嘴巴 ----
+    for (let s of [-1, 1]) {
+      (disc(s * 0.4, 0.525 * Math.PI, 0.0135, 0.0205, ink, 0.0016, 12), disc(s * 0.4 - 0.03, 0.5 * Math.PI, 0.0048, 0.0062, white, 0.0028, 8), disc(s * 0.62, 0.61 * Math.PI, 0.016, 0.0095, C(0xf0a594), 0.0014, 10));
+      disc(s * 0.41, 0.438 * Math.PI, 0.0165, 0.003, ink, 0.002, 8);
+    }
+    {
+      // 微笑的嘴巴
+      let q = pos.length / 3,
+        c = C(0xa8483e),
+        n = 6;
+      for (let i = 0; i <= n; i++) {
+        let u = (i / n) * 2 - 1,
+          y = 0.645 * Math.PI + (0.0085 * (1 - u * u)) / HR[1],
+          h = (0.0026 * (1 - 0.7 * u * u)) / HR[1];
+        (pos.push(...on((u * 0.019) / HR[0], y - h, 0.0016), ...on((u * 0.019) / HR[0], y + h, 0.0016)), col.push(...c, ...c));
+      }
+      for (let i = 0; i < n; i++) idx.push(q + i * 2, q + i * 2 + 1, q + i * 2 + 2, q + i * 2 + 1, q + i * 2 + 3, q + i * 2 + 2);
+    }
+    if (L.glass) {
+      let c = C(L.glass);
+      for (let s of [-1, 1]) {
+        let n = 14,
+          q = pos.length / 3;
+        for (let k = 0; k <= n; k++) {
+          let a = (k / n) * Math.PI * 2;
+          for (let r of [0.0225, 0.029]) (pos.push(...on(s * 0.4 + (Math.cos(a) * r) / HR[0], 0.525 * Math.PI - (Math.sin(a) * r) / HR[1], 0.0065)), col.push(...c));
+        }
+        for (let k = 0; k < n; k++) idx.push(q + k * 2, q + k * 2 + 1, q + k * 2 + 2, q + k * 2 + 1, q + k * 2 + 3, q + k * 2 + 2);
+      }
+      disc(0, 0.52 * Math.PI, 0.02, 0.0028, c, 0.0085, 8);
+    }
+    let k = (L.h || 1) * 0.98,
+      out = new it();
+    for (let i = 0; i < pos.length; i++) pos[i] *= k;
+    (out.setAttribute("position", new ve(pos, 3)), out.setAttribute("color", new ve(col, 3)), out.setIndex(idx), out.computeVertexNormals(), out.computeBoundingSphere());
     return (G.set(key, out), out);
   }
   // 六位同學輪流出現；人物還沒做好（例如省電模式剛開）就回傳 null，用原本的小人偶
   function rsKidTok(tint) {
     try {
       let id = CHAR_ORDER[RS_KIDTOK.n++ % CHAR_ORDER.length],
-        m = new ne(rsKidGeo(id, tint), RS_KIDTOK.mat),
+        m = new ne(rsKidGeo(id, tint), RS_KIDTOK.mat || (RS_KIDTOK.mat = Te(16777215, { vertexColors: !0, side: _t }))),
         n = new Re();
-      ((m.castShadow = !0), n.add(m), (n.rotation.y = 0));
+      ((m.castShadow = !0), Zs(m, { width: 0.42, important: !1 }), n.add(m), (n.rotation.y = 0));
       return n;
     } catch (e) {
       return null;
@@ -46530,7 +48002,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       );
     }
     let n = s.groups.map((c) => {
-      let l = Lh(c.kind, c.qty, { tint: c.tint }),
+      let l = Lh(c.kind, c.qty, { tint: c.tint, label: c.qty === 1 ? c.label : "" }),
         h = c.kind === "water" && c.tint === "red" ? "personRed" : c.kind,
         d = _h(h, c.label);
       return { ...l, label: d, kind: c.kind, qty: c.qty, labelText: c.label, chipKind: h };
@@ -46547,14 +48019,16 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         e.add(c.group, c.label),
         (a += c.w + i),
         (o = Math.max(o, c.d)));
+    // v3.13.0：標籤比東西寬的時候，鏡頭要照標籤的寬度抓
+    let hw = n.reduce((m, c) => Math.max(m, Math.abs(c.label.position.x) + c.label.scale.x / 2), 0);
     return (
-      t.size.set(r, 1.5, o + 0.6),
+      t.size.set(Math.max(r, hw * 2), 1.5, o + 0.6),
       s.flags &&
         ((t.flags = s.flags.map((c, l) => {
           let h = nx(c.color, c.text);
           return (h.position.set((l === 0 ? -1 : 1) * (r / 2 + 0.9), 0, 0), (h.userData.home = h.position.clone()), e.add(h), h);
         })),
-        (t.size.x += 3.6)),
+        (t.size.x = Math.max(t.size.x + 3.6, ...t.flags.map((h) => 2 * (Math.abs(h.position.x) + Math.max(...h.children.map((q) => (q.isSprite ? q.scale.x / 2 : 0.84))) + 0.1))))),
       (t.shadows = n.map((c) => {
         let l = Dn(c.w + 0.6, c.d + 0.6, 0.55);
         return (l.position.set(c.group.position.x, 0.004, 0), e.add(l), l);
@@ -46988,6 +48462,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       // v2.12.0：畫一格（有後製就走後製）。測試與錄影也呼叫這個，畫面才和實際一樣
       draw(t) {
         rsSchoolSee(this.camera);
+        rsNear(this);
         rsLookDraw(this, t);
       }
       checkFps(e) {
@@ -46998,8 +48473,22 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         ((t.acc = 0), (t.n = 0), n < 24 && ((this.quality = this.quality === "high" ? "standard" : "low"), this.applyQuality()));
       }
       updateDynamic() {
-        let e = Object.entries(this.npcs).map(([t, n]) => Zo(t, n.ch.position.x, n.ch.position.z));
+        // 3.13.0：只有看得到的人才擋路（原本藏起來的同學還占著 2 公尺見方，跑道、草地上像有看不見的牆）；
+        // 另外三位體育老師原本可以直接穿過去，現在也擋住
+        let e = Object.entries(this.npcs)
+          .filter(([, n]) => n.ch.visible)
+          .map(([t, n]) => Zo(t, n.ch.position.x, n.ch.position.z))
+          .concat((this.rsTeachers || []).filter((n) => n.ch.visible).map((n) => Zo(n.id, n.ch.position.x, n.ch.position.z)));
         this.nav.setDynamic([...e, ...Qo(this.litCount)]);
+        this.unstick();
+      }
+      // 3.13.0：老師換到別的場地時，如果剛好站到學生的位置，把學生移到旁邊，不會卡住不能走
+      unstick() {
+        if (!this.player || this.mode !== "explore" || !this.pos) return;
+        let y = this.pos.y === void 0 ? rsGroundY(this.pos.x, this.pos.z) : this.pos.y;
+        if (y > 1.4 || this.nav.surf(this.pos.x, this.pos.z, y) !== null) return;
+        let q = this.nav.nearestFree(this.pos.x, this.pos.z);
+        ((this.path = null), (this.pos = { x: q.x, z: q.z }), this.snapY());
       }
       isFree(e, t) {
         return this.nav.free(e, t);
@@ -47037,6 +48526,12 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
             ? ((n = this.answerFit.center.x), (i = this.answerFit.center.z), (r = 16))
             : ((n = this.pos.x), (i = this.pos.z), (r = 30)),
           this.rig.focus(n, i, r),
+          // 3.13.0：場地名稱牌是遠遠找地方用的：首頁從高處看小到看不清楚，不畫；走到旁邊（7～12 公尺）慢慢淡掉，不會擋住畫面
+          this.labels &&
+            this.labels.forEach((l) => {
+              let a = this.mode === "home" ? 0 : Math.max(0, Math.min(1, (l.position.distanceTo(this.camera.position) - 7) / 5));
+              ((l.material.opacity = a), (l.material.visible = a > 0.02));
+            }),
           this.grass.show(this.mode !== "home"), // v3.12.0：首頁從高處看，立體草只長在一小圈裡會像一塊補丁，先不畫
           this.grass.update(t, n, i),
           this.fx.update(e, this.camera));
@@ -47221,7 +48716,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           r = 2 * Math.atan(Math.tan(i / 2) * this.camera.aspect),
           a = (n.x * 0.5 + 0.5) / Math.tan(r / 2),
           o = (Math.max(n.z, 1.6) * 0.36 + 1) / Math.tan(i / 2),
-          c = Math.max(a, o, 7.5),
+          c = Math.max(a, o, 5.7), // v3.13.0：東西少的場景鏡頭靠近一點（原本最近 7.5 公尺，只看得到一小點）
           l = new E(0, 0.66, 0.75).normalize(),
           h = new E(t.center.x, 0.45, t.center.z - 0.3),
           d = h.clone().addScaledVector(l, c);
@@ -47236,6 +48731,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         else if (e === "explore") {
           (this.clearProps(), this.player && (this.player.visible = !0));
           this.snapY();
+          this.unstick();
           this.player && this.player.position.set(this.pos.x, this.feetY, this.pos.z);
           let t = this.followTarget();
           // v2.14.0：從首頁進操場時，鏡頭從空中慢慢飛到人物身後（約 2 秒）；其他時候維持原本的 0.8 秒
@@ -47532,7 +49028,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
       }
       avatarThumbs() {
         let t = new _s({ antialias: !0, alpha: !0, preserveDrawingBuffer: !0 });
-        (t.setSize(256, 256, !1), t.setPixelRatio(1));
+        (t.setSize(384, 384, !1), t.setPixelRatio(1));
         let n = new Br();
         n.add(new qs(16777215, 9080682, 1.7));
         let i = new Zi(16777215, 1.4);
@@ -47543,7 +49039,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
         for (let o of Ai) {
           let c = Nh(ic(o)),
             H = (c.userData.rig && c.userData.rig.H) || 1.5;
-          (r.position.set(0.32, H - 0.13, 2.05), r.lookAt(0, H - 0.2, 0));
+          (r.position.set(0.27, H - 0.16, 1.74), r.lookAt(0, H - 0.222, 0)); // 3.13.0：再近一點，臉看得清楚
           ((c.rotation.y = 0.3), n.add(c), t.render(n, r), (a[o.id] = t.domElement.toDataURL("image/png")), n.remove(c));
         }
         return (t.dispose(), a);
@@ -47570,7 +49066,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
           fit = () => {
             let w = cv.clientWidth || 260,
               h = cv.clientHeight || 380;
-            (R.setSize(w, h, !1), (cam.aspect = w / h), cam.updateProjectionMatrix());
+            ((st.w = w), (st.h = h), R.setSize(w, h, !1), (cam.aspect = w / h), cam.updateProjectionMatrix());
           },
           frame = (ms) => {
             if (st.dead) return;
@@ -47578,6 +49074,8 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
             let dt = Math.min(0.05, (ms - (st.last || ms)) / 1e3);
             st.last = ms;
             if (!st.ch) return;
+            // 3.13.0：選角畫面重畫時，六張小圖先清空再放回去，量到的畫布高度會太矮；放回去之後要重算，不然人物會被拉長（3.8.0～3.12.0 是 1.59 倍高）
+            cv.clientWidth && cv.clientHeight && (cv.clientWidth !== st.w || cv.clientHeight !== st.h) && fit();
             (st.drag || (st.idle > 0 ? (st.idle -= dt) : (st.yaw += dt * 0.45)), (st.ch.rotation.y = st.yaw));
             let k = st.ch.userData.rig && st.ch.userData.rig.kit;
             k && k.walk(dt, !1);
@@ -47600,7 +49098,7 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
             if (!o) return ((st.ch = null), (st.id = null), R.clear());
             ((st.ch = Nh(ic(o, { cos }))), (st.yaw = st.id === id ? st.yaw : 0.45), (st.id = id), (st.idle = 1.2), sc.add(st.ch));
             let H = (st.ch.userData.rig && st.ch.userData.rig.H) || 1.5;
-            (cam.position.set(0, 0.95, 3.75 * Math.max(1, H / 1.5)), cam.lookAt(0, 0.84 * Math.max(1, H / 1.5), 0), fit());
+            (cam.position.set(0, 0.95, 4 * Math.max(1, H / 1.5)), cam.lookAt(0, 0.795 * Math.max(1, H / 1.5), 0), fit()); // 3.13.0：腳和腳下的圓盤不要被切掉
           },
           dispose() {
             ((st.dead = !0), cancelAnimationFrame(st.raf));
@@ -47637,7 +49135,9 @@ var TEACHER_ORDER = ["pe_male_01", "pe_female_01", "pe_male_02", "pe_female_02"]
     for (let a of RS_AMB)
       for (let o of Object.keys($e))
         for (let [nm, q] of [["站位", $e[o].stand], ["觀看位置", $e[o].watch]]) Math.hypot(q.x - a.x, q.z - a.z) < 1.2 && s.push(`老師太靠近${nm}：${a.id}（${o}）`);
-    for (let o = 0; o < n.length; o++) for (let c = o + 1; c < n.length; c++) Xr(n[o], n[c]) && s.push(`重疊：${n[o].id} 和 ${n[c].id}`);
+    // 3.13.0：同一座設施自己的幾塊（圍牆轉角、涼亭扶手、旋轉塔底座、球網和網柱、回收室三面牆）本來就相接，不算重疊
+    let grp = (id) => (/^(wall|school)/.test(id) ? "wall" : (/^(gazebo|spinnet|volley|recycle)/.exec(id) || [id])[0]);
+    for (let o = 0; o < n.length; o++) for (let c = o + 1; c < n.length; c++) Xr(n[o], n[c]) && grp(n[o].id) !== grp(n[c].id) && s.push(`重疊：${n[o].id} 和 ${n[c].id}`);
     let i = {};
     for (let [uk, o] of Object.entries(wc))
       for (let c of o.types)
